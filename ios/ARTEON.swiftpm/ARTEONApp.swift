@@ -13,6 +13,8 @@ struct ARTEONApp: App {
     /// L'apparence choisie dans les réglages : « auto » suit l'appareil, « light » et « dark »
     /// la forcent (comme le menu Apparence du site).
     @AppStorage("apparence") private var appearance = "auto"
+    /// La langue choisie dans les réglages : « auto » suit l'appareil, sinon « fr », « en », « es ».
+    @AppStorage(AppLanguage.preferenceKey) private var language = "auto"
 
     init() {
         // Rien d'une visite précédente : la mémoire de la visite repart de zéro.
@@ -22,6 +24,9 @@ struct ARTEONApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                // Une autre langue : un nouveau musée (voir plus bas), et tout l'affichage se
+                // refait avec lui, une fois la langue changée.
+                .id(ObjectIdentifier(store))
                 .environment(store)
                 .environment(narrator)
                 .tint(.arteonBlue)
@@ -29,6 +34,13 @@ struct ARTEONApp: App {
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.willTerminateNotification)) { _ in
                     SessionStore.purgeNow()
                 }
+        }
+        .onChange(of: language) { _, choice in
+            // Le catalogue, ses index et les collections se rechargent dans la nouvelle langue ;
+            // les favoris et l'historique restent (ils sont gardés dans les préférences).
+            narrator.stop()
+            AppLanguage.choose(preference: choice)
+            store = CatalogueStore()
         }
         .onChange(of: scenePhase) { _, phase in
             // On quitte ARTEON : la mémoire de la visite (SQLite) est effacée.

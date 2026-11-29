@@ -16,9 +16,33 @@ import Foundation
 enum AppLanguage: String, CaseIterable, Sendable {
     case fr, en, es
 
-    /// La langue de l'application, fixée au lancement (iOS relance l'application quand on
-    /// change sa langue).
-    static let current: AppLanguage = resolve(Locale.preferredLanguages)
+    /// La langue de l'application : celle choisie dans les réglages d'ARTEON, sinon celle de
+    /// l'appareil (ou celle choisie pour ARTEON dans les Réglages d'iOS).
+    static var current: AppLanguage {
+        lock.lock()
+        defer { lock.unlock() }
+        return chosen
+    }
+
+    /// La clé du choix dans les préférences : « auto » (l'appareil), « fr », « en » ou « es ».
+    static let preferenceKey = "langue"
+
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var chosen: AppLanguage = from(preference: UserDefaults.standard.string(forKey: preferenceKey))
+
+    /// La langue d'un choix des réglages : la sienne, ou celle de l'appareil pour « auto ».
+    static func from(preference: String?, device: [String] = Locale.preferredLanguages) -> AppLanguage {
+        preference.flatMap(AppLanguage.init(rawValue:)) ?? resolve(device)
+    }
+
+    /// Change la langue de l'application (le choix des réglages). Le musée se recharge
+    /// ensuite dans cette langue (ARTEONApp).
+    static func choose(preference: String?) {
+        let language = from(preference: preference)
+        lock.lock()
+        chosen = language
+        lock.unlock()
+    }
 
     /// La première langue connue parmi les langues préférées (`en-GB`, `es-419`…), le
     /// français sinon.
@@ -181,25 +205,25 @@ func displayArtist(_ name: String) -> String {
 /// Les noms d'artistes dans la langue de l'application (« Le Caravage » → « Caravaggio »,
 /// « Inde du Sud, époque chola » → « South India, Chola period »), appris du catalogue de la
 /// langue (`artist_label`, `name_label`) quand il est lu. Les données gardent le nom français :
-/// il range les artistes et interroge les musées ; seul l'affichage change. La langue est
-/// fixée au lancement : la table ne fait que grandir.
+/// il range les artistes et interroge les musées ; seul l'affichage change. Une table par
+/// langue : on peut changer de langue pendant la visite.
 enum ArtistNames {
     private static let lock = NSLock()
-    nonisolated(unsafe) private static var table: [String: String] = [:]
+    nonisolated(unsafe) private static var tables: [AppLanguage: [String: String]] = [:]
 
-    /// Ajoute des noms traduits (nom français → nom affiché).
-    static func learn(_ names: [String: String]) {
+    /// Ajoute des noms traduits (nom français → nom affiché) dans la langue de l'application.
+    static func learn(_ names: [String: String], in language: AppLanguage = .current) {
         guard !names.isEmpty else { return }
         lock.lock()
         defer { lock.unlock() }
-        table.merge(names) { _, new in new }
+        tables[language, default: [:]].merge(names) { _, new in new }
     }
 
     /// Le nom affiché d'un artiste : sa traduction, ou le nom tel quel.
-    static func label(_ name: String) -> String {
+    static func label(_ name: String, in language: AppLanguage = .current) -> String {
         lock.lock()
         defer { lock.unlock() }
-        return table[name] ?? name
+        return tables[language]?[name] ?? name
     }
 }
 

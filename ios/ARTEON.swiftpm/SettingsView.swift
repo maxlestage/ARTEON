@@ -9,6 +9,7 @@ struct SettingsView: View {
     @Environment(Narrator.self) private var narrator
     @State private var confirmFavorites = false
     @AppStorage("apparence") private var appearance = "auto"
+    @AppStorage(AppLanguage.preferenceKey) private var language = "auto"
     @State private var visitSize: Int64 = 0
 
     var body: some View {
@@ -41,8 +42,23 @@ struct SettingsView: View {
             }
 
             Section {
+                Picker(L("Langue", "Language", "Idioma"), selection: $language) {
+                    Text(L("Celle de l'appareil", "Device language", "La del dispositivo")).tag("auto")
+                    // Chaque langue sous son propre nom.
+                    ForEach(AppLanguage.allCases, id: \.self) { language in
+                        Text(language.name).tag(language.rawValue)
+                    }
+                }
+            } header: {
+                Text(L("Langue", "Language", "Idioma"))
+            } footer: {
+                Text(L("Le musée se recharge aussitôt dans la langue choisie ; vos favoris et votre historique restent.",
+                       "The museum reloads straight away in the chosen language; your favourites and history are kept.",
+                       "El museo se recarga enseguida en el idioma elegido; tus favoritos y tu historial se conservan."))
+            }
+
+            Section {
                 LabeledContent(L("Site", "Website", "Sitio"), value: Site.base.host ?? "")
-                LabeledContent(L("Langue", "Language", "Idioma"), value: AppLanguage.current.name)
                 LabeledContent(L("API Paquets", "Paquets API", "API Paquets"), value: Api.server.host ?? "")
                 Button {
                     Task { await store.update() }
@@ -69,9 +85,9 @@ struct SettingsView: View {
             } header: {
                 Text(L("L'API ARTEON", "The ARTEON API", "La API de ARTEON"))
             } footer: {
-                Text(L("Tout passe par l'API : le musée, ses images, les galeries 3D et les collections viennent du site ARTEON, et toutes les œuvres de chaque artiste de l'API Paquets, en direct des musées. Pendant la visite, une copie compressée (SQLite) évite de tout redemander ; elle est effacée quand on quitte ARTEON. La langue est celle de l'appareil (ou celle choisie pour ARTEON dans les Réglages d'iOS).",
-                       "Everything comes from the API: the museum, its images, the 3D galleries and the collections come from the ARTEON website, and all the works of each artist from the Paquets API, live from the museums. During the visit, a compressed copy (SQLite) avoids asking for everything again; it is erased when you leave ARTEON. The language is the device's (or the one chosen for ARTEON in iOS Settings).",
-                       "Todo pasa por la API: el museo, sus imágenes, las galerías 3D y las colecciones vienen del sitio ARTEON, y todas las obras de cada artista de la API Paquets, en directo desde los museos. Durante la visita, una copia comprimida (SQLite) evita volver a pedirlo todo; se borra al salir de ARTEON. El idioma es el del dispositivo (o el elegido para ARTEON en los Ajustes de iOS)."))
+                Text(L("Tout passe par l'API : le musée, ses images, les galeries 3D et les collections viennent du site ARTEON, et toutes les œuvres de chaque artiste de l'API Paquets, en direct des musées. Pendant la visite, une copie compressée (SQLite) évite de tout redemander ; elle est effacée quand on quitte ARTEON.",
+                       "Everything comes from the API: the museum, its images, the 3D galleries and the collections come from the ARTEON website, and all the works of each artist from the Paquets API, live from the museums. During the visit, a compressed copy (SQLite) avoids asking for everything again; it is erased when you leave ARTEON.",
+                       "Todo pasa por la API: el museo, sus imágenes, las galerías 3D y las colecciones vienen del sitio ARTEON, y todas las obras de cada artista de la API Paquets, en directo desde los museos. Durante la visita, una copia comprimida (SQLite) evita volver a pedirlo todo; se borra al salir de ARTEON."))
             }
 
             Section {

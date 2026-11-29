@@ -128,8 +128,8 @@ struct ArtistsView: View {
     }
 
     /// La ligne d'un artiste des collections du monde, ou de l'annuaire, sans dates connues.
-    static let inWorldCollections = L("Dans les collections du monde", "In the world collections", "En las colecciones del mundo")
-    static let inWorldMuseums = L("Dans les musées du monde", "In the world's museums", "En los museos del mundo")
+    static var inWorldCollections: String { L("Dans les collections du monde", "In the world collections", "En las colecciones del mundo") }
+    static var inWorldMuseums: String { L("Dans les musées du monde", "In the world's museums", "En los museos del mundo") }
 
     /// Les artistes des expositions, des collections et de l'annuaire, réunis par clé, de A à Z.
     static func merge(_ museum: [ArtistEntry], _ world: CollectionIndex?, _ directory: [String: DirectoryArtist] = [:]) -> [ArtistItem] {

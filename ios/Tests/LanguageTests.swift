@@ -49,3 +49,16 @@ import Testing
     #expect(CollectionCategory.display("Peinture", in: .fr) == "Peinture")
     #expect(CollectionCategory.display("Inconnue", in: .en) == "Inconnue")
 }
+
+@Test func laLangueChoisieDansLesReglagesPasseAvantCelleDeLAppareil() {
+    // « auto » (ou rien) : la langue de l'appareil ; sinon celle choisie dans ARTEON.
+    #expect(AppLanguage.from(preference: nil, device: ["en-GB"]) == .en)
+    #expect(AppLanguage.from(preference: "auto", device: ["es-ES"]) == .es)
+    #expect(AppLanguage.from(preference: "es", device: ["en-GB"]) == .es)
+    #expect(AppLanguage.from(preference: "fr", device: ["en-US"]) == .fr)
+    #expect(AppLanguage.from(preference: "de", device: ["de-DE"]) == .fr)
+    // Les noms d'artistes traduits sont rangés par langue : changer de langue n'en mélange pas.
+    ArtistNames.learn(["Maître du réglage": "Maestro del ajuste"], in: .es)
+    #expect(ArtistNames.label("Maître du réglage", in: .es) == "Maestro del ajuste")
+    #expect(ArtistNames.label("Maître du réglage", in: .en) == "Maître du réglage")
+}
