@@ -191,7 +191,7 @@ struct WorkText: View {
             } else if !work.artist.isEmpty {
                 heading(L("L'artiste", "The artist", "El artista"))
                 NavigationLink(value: Route.artist(work.artist)) {
-                    Label(work.artist, systemImage: "person.crop.rectangle.stack")
+                    Label(work.artistName, systemImage: "person.crop.rectangle.stack")
                 }
             }
 

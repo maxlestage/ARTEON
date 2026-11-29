@@ -6,6 +6,11 @@ Une traduction est une copie du fichier de l'exposition où seuls les textes son
 murs, noms des artistes) est identique. build.rs la lit à la place du français pour les
 pages en anglais (/en/) et en espagnol (/es/) ; sans traduction, la page reste en français.
 
+Les noms d'artistes restent ceux du français dans ces fichiers (ils relient les œuvres aux
+biographies) ; leur nom dans chaque langue, quand il diffère (« Le Caravage » → « Caravaggio »,
+« Inde du Sud, époque chola » → « South India, Chola period »), est dans
+expositions/traductions/<langue>/noms.toml.
+
   python3 outils/traductions.py verifier [langue] [nom…]   vérifie (toutes par défaut)
   python3 outils/traductions.py manque                      ce qui reste à traduire
 

@@ -368,7 +368,11 @@ struct Work: Decodable, Hashable, Sendable, Identifiable {
     var kind: Kind
     var slug: String
     var title: String
+    /// Le nom de l'artiste en français, dans toutes les langues : il range les artistes et
+    /// interroge l'API. Le nom à afficher est `artistName`.
     var artist: String
+    /// Le nom de l'artiste dans la langue du catalogue, quand il diffère (« Caravaggio »).
+    var artistLabel: String?
     var year: String
     var technique: String
     var collection: String
@@ -389,8 +393,11 @@ struct Work: Decodable, Hashable, Sendable, Identifiable {
     /// Largeur / hauteur de l'œuvre (pour réserver la place de son image).
     var aspect: Double { width > 0 && height > 0 ? width / height : 0.8 }
 
+    /// Le nom de l'artiste à afficher, dans la langue de l'application.
+    var artistName: String { artistLabel ?? artist }
+
     /// « Vincent van Gogh · 1888 ».
-    var byline: String { [artist, year].filter { !$0.isEmpty }.joined(separator: " · ") }
+    var byline: String { [artistName, year].filter { !$0.isEmpty }.joined(separator: " · ") }
 }
 
 struct Exhibition: Decodable, Hashable, Sendable, Identifiable {

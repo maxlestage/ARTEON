@@ -792,9 +792,9 @@ impl MuseumUi {
                 }
             });
         ui.horizontal(|ui| {
-            ui.label("Mur");
+            ui.label(crate::langue::t("Mur", "Wall", "Muro"));
             for side in Side::ALL {
-                ui.selectable_value(&mut e.side, side, side.french());
+                ui.selectable_value(&mut e.side, side, side_name(side));
             }
         });
         let room = &ex.rooms[e.room];
@@ -852,7 +852,7 @@ impl MuseumUi {
         ui.add(
             egui::Slider::new(&mut e.rotation, -180.0..=180.0)
                 .step_by(5.0)
-                .text("rotation (°)"),
+                .text(crate::langue::t("rotation (°)", "rotation (°)", "rotación (°)")),
         );
         ui.add(
             egui::Slider::new(&mut e.height, 0.1..=(room.height - 0.5).max(0.2))
@@ -989,5 +989,16 @@ impl eframe::App for MuseumUi {
 
     fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
         [0.0, 0.0, 0.0, 0.0]
+    }
+}
+
+/// Le nom d'un mur dans l'éditeur, dans la langue de la page (le fichier écrit garde
+/// nord, sud, est ou ouest).
+fn side_name(side: Side) -> &'static str {
+    match side {
+        Side::North => crate::langue::t("nord", "north", "norte"),
+        Side::South => crate::langue::t("sud", "south", "sur"),
+        Side::East => crate::langue::t("est", "east", "este"),
+        Side::West => crate::langue::t("ouest", "west", "oeste"),
     }
 }

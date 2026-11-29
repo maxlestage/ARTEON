@@ -67,22 +67,22 @@ pub(crate) fn focus_from_hash(ex: &'static Exhibition) -> Option<crate::tour::Fo
 }
 
 async fn fetch_bytes(url: &str) -> Result<Vec<u8>, String> {
-    let window = web_sys::window().ok_or("pas de fenêtre")?;
+    let window = web_sys::window().ok_or(crate::langue::t("pas de fenêtre", "no window", "sin ventana"))?;
     let response: web_sys::Response = JsFuture::from(window.fetch_with_str(url))
         .await
-        .map_err(|_| "le réseau ne répond pas".to_owned())?
+        .map_err(|_| crate::langue::t("le réseau ne répond pas", "the network is not responding", "la red no responde").to_owned())?
         .dyn_into()
-        .map_err(|_| "réponse inattendue".to_owned())?;
+        .map_err(|_| crate::langue::t("réponse inattendue", "unexpected response", "respuesta inesperada").to_owned())?;
     if !response.ok() {
-        return Err(format!("{url} : erreur {}", response.status()));
+        return Err(crate::tf!("{} : erreur {}", "{}: error {}", "{}: error {}", url, response.status()));
     }
     let buffer = JsFuture::from(
         response
             .array_buffer()
-            .map_err(|_| "réponse illisible".to_owned())?,
+            .map_err(|_| crate::langue::t("réponse illisible", "unreadable response", "respuesta ilegible").to_owned())?,
     )
     .await
-    .map_err(|_| "téléchargement interrompu".to_owned())?;
+    .map_err(|_| crate::langue::t("téléchargement interrompu", "download interrupted", "descarga interrumpida").to_owned())?;
     Ok(js_sys::Uint8Array::new(&buffer).to_vec())
 }
 
@@ -128,8 +128,11 @@ pub fn start_when_loaded(
             }
             Err(message) => {
                 if let Some(text) = shell.as_ref().and_then(|s| find(s, "viewer-loading")) {
-                    text.set_text_content(Some(&format!(
-                        "Le musée n'a pas pu s'ouvrir : {message}"
+                    text.set_text_content(Some(&crate::tf!(
+                        "Le musée n'a pas pu s'ouvrir : {}",
+                        "The museum could not open: {}",
+                        "El museo no pudo abrirse: {}",
+                        message
                     )));
                 }
             }

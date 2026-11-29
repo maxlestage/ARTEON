@@ -100,6 +100,29 @@ pub fn t(fr: &'static str, en: &'static str, es: &'static str) -> &'static str {
     }
 }
 
+/// La licence d'une reproduction dans la langue de la page : les fichiers des expositions
+/// l'écrivent en français (« Domaine public »), les licences libres gardent leur nom (CC0,
+/// CC BY-SA 4.0…).
+pub fn licence(licence: &'static str) -> &'static str {
+    match licence {
+        "" | "Domaine public" => t("Domaine public", "Public domain", "Dominio público"),
+        "Aucune restriction connue (Brooklyn Museum)" => t(
+            licence,
+            "No known copyright restrictions (Brooklyn Museum)",
+            "Sin restricciones de derechos conocidas (Brooklyn Museum)",
+        ),
+        other => other,
+    }
+}
+
+/// L'auteur d'une reproduction dans la langue de la page (« Photo : … » → « Photo: … »).
+pub fn credit_author(author: &str) -> String {
+    match author.strip_prefix("Photo : ") {
+        Some(who) => crate::tf!("Photo : {}", "Photo: {}", "Foto: {}", who),
+        None => author.to_owned(),
+    }
+}
+
 /// Une adresse du site dans la langue de la page (`/credits` → `/en/credits`).
 pub fn u(path: &str) -> String {
     let prefix = lang().prefix();

@@ -515,16 +515,26 @@ fn main() {
     // Les mêmes expositions en anglais et en espagnol (expositions/traductions/<langue>/) :
     // les textes traduits, tout le reste identique ; sans traduction, le français.
     let mut traduites: Vec<(&str, String)> = LANGUES.iter().map(|l| (*l, String::new())).collect();
+    // Les noms d'artistes dans chaque langue (« Le Caravage » → « Caravaggio », « Inde du
+    // Sud, époque chola » → « South India, Chola period ») : expositions/traductions/<langue>/noms.toml.
+    let noms: Vec<(String, Vec<(String, String)>)> = LANGUES.iter().map(|l| noms_traduits(l)).collect();
     for (name, slug, file) in &parsed {
         let debut_fr = out.len();
         francais(&mut out, &data_dir, name, slug, file);
         let code_fr = out[debut_fr..].to_owned();
-        for (langue, code) in &mut traduites {
+        for ((langue, code), (texte_noms, noms)) in traduites.iter_mut().zip(&noms) {
             let chemin = format!("expositions/traductions/{langue}/{slug}.toml");
             match traduction(&chemin, file) {
-                Some(tr) => {
+                Some(mut tr) => {
+                    renommer(&mut tr, noms);
                     let cle = format!("{slug}.{langue}");
-                    let cache = cache_root().join(format!("{cle}-{:016x}", cache_key(&chemin, slug, &tr)));
+                    let cle_noms = {
+                        use std::hash::{Hash, Hasher};
+                        let mut h = std::collections::hash_map::DefaultHasher::new();
+                        texte_noms.hash(&mut h);
+                        h.finish()
+                    };
+                    let cache = cache_root().join(format!("{cle}-{:016x}", cache_key(&chemin, slug, &tr) ^ cle_noms));
                     if let Ok(c) = std::fs::read_to_string(cache.join("code.rs")) {
                         code.push_str(&c);
                         for entry in std::fs::read_dir(cache.join("files")).into_iter().flatten().flatten() {
@@ -557,6 +567,50 @@ fn main() {
 
 /// Les langues traduites (le français est la langue d'origine).
 const LANGUES: [&str; 2] = ["en", "es"];
+
+/// Les noms d'artistes traduits d'une langue (`expositions/traductions/<langue>/noms.toml`,
+/// une table `[noms]` : le nom français, puis le nom dans la langue) et le texte du fichier
+/// (pour le cache). Les fichiers des expositions gardent le nom français, qui les relie.
+fn noms_traduits(langue: &str) -> (String, Vec<(String, String)>) {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Noms {
+        noms: std::collections::BTreeMap<String, String>,
+    }
+    let chemin = format!("expositions/traductions/{langue}/noms.toml");
+    println!("cargo::rerun-if-changed={chemin}");
+    let Ok(texte) = std::fs::read_to_string(&chemin) else {
+        return (String::new(), Vec::new());
+    };
+    match toml::from_str::<Noms>(&texte) {
+        Ok(n) => (texte, n.noms.into_iter().collect()),
+        Err(e) => {
+            println!("cargo::warning={chemin} : noms mal écrits, ignorés ({})", e.to_string().lines().next().unwrap_or(""));
+            (String::new(), Vec::new())
+        }
+    }
+}
+
+/// Les noms d'artistes d'une exposition traduite, dans sa langue : ceux des œuvres, des
+/// sculptures et des biographies, ensemble (ils restent reliés entre eux).
+fn renommer(tr: &mut File, noms: &[(String, String)]) {
+    let nom = |n: &mut String| {
+        if let Some((_, traduit)) = noms.iter().find(|(fr, _)| fr == n.trim()) {
+            *n = traduit.clone();
+        }
+    };
+    for o in &mut tr.oeuvres {
+        if let Some(a) = o.artiste.as_mut() {
+            nom(a);
+        }
+    }
+    for s in &mut tr.sculptures {
+        nom(&mut s.artiste);
+    }
+    for a in &mut tr.artistes {
+        nom(&mut a.nom);
+    }
+}
 
 /// La traduction d'une exposition, si elle existe et qu'elle a la même structure que le
 /// français (mêmes œuvres, mêmes salles, mêmes artistes) ; sinon, un avertissement.

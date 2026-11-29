@@ -202,7 +202,9 @@ def carte_oeuvre(site, langue, ex, w, domaine, sortie):
     surtitre(d, x, 182, textes["work_kicker"].format(ex.get("short_name") or ex["title"]), encre(accent), W - 48 - x)
     haut = 204
     bas = titre(d, w["title"], x + 26, haut, largeur, tailles=(52, 48, 44, 40, 36, 32), maximum=3)
-    sous = ", ".join(p for p in (w.get("artist") or ex.get("artist") or "", w.get("year") or "") if p)
+    # Le nom de l'artiste dans la langue de la carte (`artist_label`), sinon celui du catalogue.
+    artiste = w.get("artist_label") or w.get("artist") or ex.get("artist") or ""
+    sous = ", ".join(p for p in (artiste, w.get("year") or "") if p)
     y = bas + 44
     if sous:
         d.text((x + 26, y), sous, font=ajuste(d, sous, "Regular", 26, largeur), fill=FG, anchor="ls")

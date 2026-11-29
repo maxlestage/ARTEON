@@ -635,13 +635,9 @@ fn sculpture_card(ex: &Exhibition, s: &Sculpture, index: usize) -> Element {
 fn credit_line(credit: &arteon::artworks::Credit) -> Element {
     let mut parts = span().class("credit");
     if !credit.author.is_empty() {
-        parts = parts.child(span().text(format!("{} · ", credit.author)));
+        parts = parts.child(span().text(format!("{} · ", arteon::langue::credit_author(credit.author))));
     }
-    parts = parts.child(span().text(if credit.licence.is_empty() {
-        t("Domaine public", "Public domain", "Dominio público")
-    } else {
-        credit.licence_or_default()
-    }));
+    parts = parts.child(span().text(arteon::langue::licence(credit.licence)));
     if credit.source.is_empty() {
         parts.child(span().class("muted").text(" · Wikimedia Commons"))
     } else {
@@ -649,7 +645,7 @@ fn credit_line(credit: &arteon::artworks::Credit) -> Element {
             a().href(credit.source)
                 .attr("target", "_blank")
                 .attr("rel", "noopener")
-                .text("source"),
+                .text(t("source", "source", "fuente")),
         )
     }
 }
@@ -691,7 +687,7 @@ fn artwork_card(ex: &Exhibition, art: &Artwork, index: usize) -> Element {
         .child(p().text(art.note))
         .child(if art.credit.requires_attribution() {
             p().class("muted small")
-                .text(format!("{} · {}", art.credit.author, art.credit.licence))
+                .text(format!("{} · {}", arteon::langue::credit_author(art.credit.author), arteon::langue::licence(art.credit.licence)))
         } else {
             p()
         })
@@ -1731,7 +1727,7 @@ async fn credits(_req: Request) -> Page {
                     "https://github.com/maxlestage/Paquets",
                 ))
                 .child(tool(
-                    "egui et eframe",
+                    t("egui et eframe", "egui and eframe", "egui y eframe"),
                     t("Emil Ernerfeldt et contributeurs", "Emil Ernerfeldt and contributors", "Emil Ernerfeldt y colaboradores"),
                     t("MIT ou Apache 2.0", "MIT or Apache 2.0", "MIT o Apache 2.0"),
                     "https://github.com/emilk/egui",
@@ -1967,7 +1963,10 @@ fn slots_table(ex: &'static Exhibition) -> Element {
 }
 
 async fn add_artwork(_req: Request) -> Page {
-    const EXAMPLE: &str = r#"[[oeuvres]]
+    // Les exemples : les clés et les valeurs à choisir (fond, sud, marbre…) restent en
+    // français, comme dans les fichiers ; les commentaires et les textes d'exemple se traduisent.
+    const EXAMPLE: [&str; 3] = [
+        r#"[[oeuvres]]
 titre = "Le Déjeuner sur l'herbe"
 annee = "1866"
 image = "dejeuner-sur-l-herbe.jpg"
@@ -1977,8 +1976,32 @@ note = "Une partie de campagne en forêt de Fontainebleau, peinte en plein air."
 salle = 1
 mur = "fond"
 place = 1
-largeur = 1.6"#;
-    const PLAN: &str = r##"[[salles]]
+largeur = 1.6"#,
+        r#"[[oeuvres]]
+titre = "Le Déjeuner sur l'herbe"
+annee = "1866"
+image = "dejeuner-sur-l-herbe.jpg"
+technique = "Oil on canvas, 130 × 181 cm"
+collection = "Musée d'Orsay, Paris"
+note = "A country outing in the forest of Fontainebleau, painted outdoors."
+salle = 1
+mur = "fond"
+place = 1
+largeur = 1.6"#,
+        r#"[[oeuvres]]
+titre = "Le Déjeuner sur l'herbe"
+annee = "1866"
+image = "dejeuner-sur-l-herbe.jpg"
+technique = "Óleo sobre lienzo, 130 × 181 cm"
+collection = "Musée d'Orsay, Paris"
+note = "Una excursión campestre en el bosque de Fontainebleau, pintada al aire libre."
+salle = 1
+mur = "fond"
+place = 1
+largeur = 1.6"#,
+    ];
+    const PLAN: [&str; 3] = [
+        r##"[[salles]]
 nom = "La grande galerie"
 theme = "Une longue galerie haute, éclairée par le haut."
 murs = "#e9e3d6"
@@ -1995,8 +2018,46 @@ x = 8.5          # contre le mur est de la galerie
 z = -5
 largeur = 8
 profondeur = 8
-hauteur = 4.5    # sa porte vers la galerie est ajoutée d'elle-même"##;
-    const SCULPTURE: &str = r##"[[sculptures]]
+hauteur = 4.5    # sa porte vers la galerie est ajoutée d'elle-même"##,
+        r##"[[salles]]
+nom = "The Great Gallery"
+theme = "A long, tall gallery, lit from above."
+murs = "#e9e3d6"
+x = 0            # the centre of the room, in metres
+z = 0
+largeur = 9      # east-west
+profondeur = 30  # north-south
+hauteur = 7
+portes = ["sud", "nord", { mur = "est", position = -5 }]
+
+[[salles]]
+nom = "The Cabinet"
+x = 8.5          # against the east wall of the gallery
+z = -5
+largeur = 8
+profondeur = 8
+hauteur = 4.5    # its door to the gallery is added automatically"##,
+        r##"[[salles]]
+nom = "La gran galería"
+theme = "Una galería larga y alta, iluminada desde arriba."
+murs = "#e9e3d6"
+x = 0            # el centro de la sala, en metros
+z = 0
+largeur = 9      # este-oeste
+profondeur = 30  # norte-sur
+hauteur = 7
+portes = ["sud", "nord", { mur = "est", position = -5 }]
+
+[[salles]]
+nom = "El gabinete"
+x = 8.5          # junto al muro este de la galería
+z = -5
+largeur = 8
+profondeur = 8
+hauteur = 4.5    # su puerta hacia la galería se añade sola"##,
+    ];
+    const SCULPTURE: [&str; 3] = [
+        r##"[[sculptures]]
 titre = "The Greek Slave"
 artiste = "Hiram Powers"
 annee = "1843"
@@ -2010,8 +2071,40 @@ z = 4
 hauteur = 1.66               # la sculpture, sans le socle
 rotation = 0                 # 0 : elle regarde le sud (l'entrée)
 matiere = "marbre"           # marbre, platre, pierre, bronze, or ou #rrggbb
-socle = 0.6"##;
-    const NOTICE: &str = r##"# Dans le bloc [[oeuvres]] (ou [[sculptures]]), après note :
+socle = 0.6"##,
+        r##"[[sculptures]]
+titre = "The Greek Slave"
+artiste = "Hiram Powers"
+annee = "1843"
+modele = "greek-slave.stl"   # in modeles/
+technique = "Plaster"
+collection = "Smithsonian American Art Museum"
+note = "The most famous sculpture of its time."
+salle = 1
+x = 0                        # from the centre of the room
+z = 4
+hauteur = 1.66               # the sculpture, without its plinth
+rotation = 0                 # 0: it faces south (the entrance)
+matiere = "marbre"           # marbre (marble), platre (plaster), pierre (stone), bronze, or (gold) or #rrggbb
+socle = 0.6"##,
+        r##"[[sculptures]]
+titre = "The Greek Slave"
+artiste = "Hiram Powers"
+annee = "1843"
+modele = "greek-slave.stl"   # en modeles/
+technique = "Yeso"
+collection = "Smithsonian American Art Museum"
+note = "La escultura más célebre de su tiempo."
+salle = 1
+x = 0                        # desde el centro de la sala
+z = 4
+hauteur = 1.66               # la escultura, sin el pedestal
+rotation = 0                 # 0: mira al sur (la entrada)
+matiere = "marbre"           # marbre (mármol), platre (yeso), pierre (piedra), bronze, or (oro) o #rrggbb
+socle = 0.6"##,
+    ];
+    const NOTICE: [&str; 3] = [
+        r##"# Dans le bloc [[oeuvres]] (ou [[sculptures]]), après note :
 description = """
 Ce que l'on voit : la scène, les personnages, la composition…"""
 evocation = """
@@ -2034,7 +2127,57 @@ vie = "Groot-Zundert, 1853 – Auvers-sur-Oise, 1890"
 biographie = """
 Sa vie…"""
 style = """
-Sa manière…""""##;
+Sa manière…""""##,
+        r##"# In the [[oeuvres]] (or [[sculptures]]) block, after note:
+description = """
+What you see: the scene, the figures, the composition…"""
+evocation = """
+What it evokes: the meaning, the emotions, the symbols…"""
+histoire = """
+Its story: why, for whom, how it was received, its journey to the museum…"""
+facture = """
+The technique: the brushwork, the colours, the light, the framing…"""
+details = [
+  "A precise detail to look for in the work.",
+  "Another one.",
+]
+themes = ["night", "landscape", "Japonisme"]
+anecdote = "Did you know? A striking fact."
+
+# At the end of the file, one block per artist (the exact name used in the works):
+[[artistes]]
+nom = "Vincent van Gogh"
+vie = "Groot-Zundert, 1853 – Auvers-sur-Oise, 1890"
+biographie = """
+Their life…"""
+style = """
+Their style…""""##,
+        r##"# En el bloque [[oeuvres]] (o [[sculptures]]), después de note:
+description = """
+Lo que se ve: la escena, los personajes, la composición…"""
+evocation = """
+Lo que evoca: el sentido, las emociones, los símbolos…"""
+histoire = """
+Su historia: por qué, para quién, su acogida, su recorrido hasta el museo…"""
+facture = """
+La técnica: la pincelada, los colores, la luz, el encuadre…"""
+details = [
+  "Un detalle preciso que buscar en la obra.",
+  "Otro.",
+]
+themes = ["noche", "paisaje", "japonismo"]
+anecdote = "¿Sabía que…? Un hecho destacado."
+
+# Al final del archivo, un bloque por artista (el nombre exacto de las obras):
+[[artistes]]
+nom = "Vincent van Gogh"
+vie = "Groot-Zundert, 1853 – Auvers-sur-Oise, 1890"
+biographie = """
+Su vida…"""
+style = """
+Su estilo…""""##,
+    ];
+    let [example, plan, sculpture, notice] = [EXAMPLE, PLAN, SCULPTURE, NOTICE].map(|[fr, en, es]| t(fr, en, es));
     let step = |n: &'static str, title: &'static str, body: Element| {
         div()
             .class("card how-step reveal")
@@ -2121,7 +2264,7 @@ Sa manière…""""##;
         )))
             ))
             .child(fold(t("Un exemple", "An example", "Un ejemplo"), false, div()
-        .child(pre().class("example").child(code().text(EXAMPLE)))
+        .child(pre().class("example").child(code().text(example)))
         .child(
             ul().class("rules")
                 .child(li().child(strong().text("mur")).child(span().text(t(" : \"nord\", \"sud\", \"est\" ou \"ouest\" (le visiteur entre par le sud et avance vers le nord) ; \"gauche\", \"droite\" et \"fond\" marchent aussi.", ": \"nord\" (north), \"sud\" (south), \"est\" (east) or \"ouest\" (west) — visitors enter from the south and walk north; \"gauche\" (left), \"droite\" (right) and \"fond\" (back) also work.", ": \"nord\" (norte), \"sud\" (sur), \"est\" (este) u \"ouest\" (oeste) — el visitante entra por el sur y avanza hacia el norte; \"gauche\" (izquierda), \"droite\" (derecha) y \"fond\" (fondo) también funcionan."))))
@@ -2144,7 +2287,7 @@ Sa manière…""""##;
              museo 3D. Muestran los campos opcionales de abajo: lo que se ve, lo que evoca, su historia, la técnica, los \
              detalles para mirar, los temas y una anécdota, así como la biografía del artista.",
         )))
-        .child(pre().class("example").child(code().text(NOTICE)))
+        .child(pre().class("example").child(code().text(notice)))
             ))
             .child(fold(t("Dessiner le plan du musée", "Draw the museum plan", "Dibujar el plano del museo"), false, div()
         .child(p().class("lead").text(t(
@@ -2158,7 +2301,7 @@ Sa manière…""""##;
              el este, z hacia el sur, en metros desde el centro del museo), su tamaño y sus puertas: se dibuja una galería \
              de honor, una nave, un atrio… Una puerta se declara en un solo lado: la sala vecina recibe la suya.",
         )))
-        .child(pre().class("example").child(code().text(PLAN)))
+        .child(pre().class("example").child(code().text(plan)))
             ))
             .child(fold(t("Présenter le bâtiment, choisir les cadres", "Present the building, choose the frames", "Presentar el edificio, elegir los marcos"), false, div()
         .child(p().class("lead").text(t(
@@ -2188,7 +2331,7 @@ Sa manière…""""##;
              se coloca sobre un pedestal y se dibuja una miniatura para el catálogo. Hay escaneos libres de derechos, por \
              ejemplo, en el Smithsonian (3d.si.edu, licencia CC0).",
         )))
-        .child(pre().class("example").child(code().text(SCULPTURE)))
+        .child(pre().class("example").child(code().text(sculpture)))
             ))
             .child(fold(t("Les emplacements", "The places", "Los lugares"), false, div()
         .children(exhibitions().iter().map(|ex| {
