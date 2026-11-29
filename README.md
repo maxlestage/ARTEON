@@ -267,6 +267,14 @@ ARTEON s'installe comme une application, sur téléphone comme sur ordinateur (i
 - Le service worker est généré en Rust par Paquets (pas une ligne de JavaScript écrite à la main) : les pages viennent du réseau d'abord, et de la copie gardée hors ligne ; les images, les données des expositions et les îlots 3D, du cache d'abord, mis à jour en arrière-plan ; une page jamais visitée hors ligne ouvre l'accueil. Chaque déploiement installe une nouvelle version, qui remplace les anciennes copies.
 - L'export pour GitHub Pages écrit le manifeste et le service worker avec le préfixe du site (`/ARTEON`) ; sur Heroku, ils sont servis à la racine.
 
+## Les images de partage
+
+Un lien vers ARTEON partagé dans Messages, WhatsApp, Instagram ou Facebook — depuis le site, ou depuis l'application, qui partage l'adresse de la page — s'affiche avec une carte aux couleurs du site (1200 × 630), dans la langue de la page : celle du musée pour l'accueil et les pages générales, celle de l'exposition (l'œuvre de sa vitrine, ses chiffres), ou celle de l'œuvre (son image et son cartel).
+
+- [`outils/partage.py`](outils/partage.py) les dessine d'après le site exporté (les trois `catalogue.json` et les images), en moins d'une minute : `python3 outils/partage.py dist`. Police Inter ([`assets/fonts/`](assets/fonts), licence OFL), Pillow.
+- Chaque page y renvoie par `og:image` (`share_image` dans `src/main.rs`), avec l'adresse complète du site (`SITE_URL`, GitHub Pages par défaut) : le site servi par Heroku montre les mêmes cartes.
+- Le compte Instagram du musée : [@arteon.virtuel](https://www.instagram.com/arteon.virtuel/) (pied de page du site, Réglages de l'application).
+
 ## Les styles, les genres, les techniques et les sujets
 
 Explorer → « Styles et genres » : toutes les catégories de Wikidata qui ont au moins douze œuvres libres de droits, plus de 5 000 en cinq familles (styles et mouvements, genres, techniques, sujets représentés, musées et collections), et pour chacune ses œuvres, les plus connues d'abord, en mosaïque ou avec les titres, ouvertes en grand dans la visionneuse.

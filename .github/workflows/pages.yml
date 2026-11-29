@@ -143,10 +143,30 @@ jobs:
       - name: Export statique
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path || format('/{0}', github.event.repository.name) }}
+          # L'adresse complète du site, pour les images de partage (src/main.rs, share_image).
+          SITE_URL: ${{ steps.pages.outputs.base_url || format('https://{0}.github.io/{1}', github.repository_owner, github.event.repository.name) }}
         run: |
-          echo "BASE_PATH=$BASE_PATH"
+          echo "BASE_PATH=$BASE_PATH SITE_URL=$SITE_URL"
           cargo run --locked --release -- export dist
           ls -R dist
+
+      # Les images de partage (Open Graph) de chaque page, en français, anglais et espagnol :
+      # l'accueil, chaque exposition et chaque œuvre (outils/partage.py, moins d'une minute).
+      # Les pages exportées y renvoient : sans elles, un lien partagé n'aurait pas d'image.
+      - name: Images de partage
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url || format('https://{0}.github.io/{1}', github.repository_owner, github.event.repository.name) }}
+        run: |
+          python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet pillow \
+            || python3 -m pip install --quiet --break-system-packages pillow
+          python3 outils/partage.py dist "$SITE_URL"
+          for l in fr en es; do
+            test -s "dist/partage/$l/arteon.jpg" || { echo "carte de partage manquante : $l"; exit 1; }
+            for toml in expositions/*.toml; do
+              test -s "dist/partage/$l/$(basename "$toml" .toml).jpg" || { echo "carte manquante : $l/$(basename "$toml" .toml)"; exit 1; }
+            done
+          done
+          du -sh dist/partage
 
       # Les collections du monde (des dizaines de milliers d'œuvres du domaine public) : la
       # page /monde/, ses données et ses vignettes. Le cache est celui de l'application iOS
