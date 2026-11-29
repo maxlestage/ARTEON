@@ -5,14 +5,19 @@ import SwiftUI
 /// œuvre) ; réunis par leur clé (`ArtistKey`).
 struct ArtistItem: Identifiable, Hashable, Sendable {
     let id: String
+    /// Le nom qui ouvre sa page (en français pour les artistes des expositions).
     let name: String
+    /// Le nom affiché, dans la langue de l'application (« Caravaggio »).
+    let label: String
     let line: String
     let museumWorks: Int
     let worldWorks: Int
     /// Les œuvres que les musées montrent ailleurs (l'annuaire).
     let elsewhere: Int
-    /// Le nom sans accents ni majuscules (le tri, la recherche), et sa lettre.
+    /// Le nom affiché sans accents ni majuscules (le tri, la recherche), et sa lettre.
     let sort: String
+    /// Ce que la recherche parcourt : le nom affiché, et le nom français s'il diffère.
+    let search: String
     let initial: String
 
     var total: Int { max(museumWorks + worldWorks, elsewhere) }
@@ -20,12 +25,16 @@ struct ArtistItem: Identifiable, Hashable, Sendable {
     init(id: String, name: String, line: String, museumWorks: Int, worldWorks: Int, elsewhere: Int = 0, sort: String? = nil) {
         self.id = id
         self.name = name
+        let label = displayArtist(name)
+        self.label = label
         self.line = line
         self.museumWorks = museumWorks
         self.worldWorks = worldWorks
         self.elsewhere = elsewhere
-        let key = sort ?? folded(name)
+        // Un nom traduit se range sous sa traduction (« Caravaggio » à la lettre C).
+        let key = label == name ? (sort ?? folded(name)) : folded(label)
         self.sort = key
+        self.search = label == name ? key : key + " " + (sort ?? folded(name))
         let first = key.first { $0.isLetter || $0.isNumber }.map(String.init)?.uppercased() ?? "#"
         self.initial = first.first?.isLetter == true && first.first?.isASCII == true ? first : "#"
     }
@@ -49,7 +58,7 @@ struct ArtistsView: View {
     /// par le style et les dates ; 300 au plus.
     private var found: [ArtistItem] {
         let q = folded(query)
-        let byName = all.filter { $0.sort.contains(q) }.sorted { $0.total > $1.total }
+        let byName = all.filter { $0.search.contains(q) }.sorted { $0.total > $1.total }
         if byName.count >= 300 { return Array(byName.prefix(300)) }
         let names = Set(byName.map(\.id))
         return Array((byName + all.filter { !names.contains($0.id) && ($0.museumWorks > 0 ? folded($0.line) : $0.line).contains(q) }).prefix(300))
@@ -142,7 +151,7 @@ struct ArtistsView: View {
             if let known = items[key] {
                 items[key] = ArtistItem(
                     id: key, name: known.name, line: known.line == inWorldCollections && !d.life.isEmpty ? d.life : known.line,
-                    museumWorks: known.museumWorks, worldWorks: known.worldWorks, elsewhere: d.works, sort: known.sort
+                    museumWorks: known.museumWorks, worldWorks: known.worldWorks, elsewhere: d.works
                 )
             } else {
                 items[key] = ArtistItem(
@@ -191,7 +200,7 @@ struct ArtistListRow: View {
             .frame(width: 52, height: 52)
             .clipShape(.rect(cornerRadius: 10))
             VStack(alignment: .leading, spacing: 2) {
-                Text(artist.name)
+                Text(artist.label)
                     .font(.headline)
                 if !artist.line.isEmpty {
                     Text(artist.line)
@@ -227,7 +236,7 @@ struct ArtistView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(artist.name)
+                        Text(displayArtist(artist.name))
                             .font(.largeTitle.bold())
                         let line = [artist.life, artist.style].filter { !$0.isEmpty }
                         if !line.isEmpty {
@@ -241,7 +250,7 @@ struct ArtistView: View {
                         HStack(spacing: 12) {
                             ListenButton(
                                 id: "artiste/\(artist.name)",
-                                text: { "\(artist.name). \(artist.life). \(artist.biography)" },
+                                text: { "\(displayArtist(artist.name)). \(artist.life). \(artist.biography)" },
                                 label: L("Écouter la biographie", "Listen to the biography", "Escuchar la biografía")
                             )
                             .buttonStyle(.glass)
@@ -299,13 +308,13 @@ struct ArtistView: View {
                 .padding(.bottom, 32)
             }
             .background(Color(uiColor: .systemGroupedBackground))
-            .navigationTitle(artist.name)
+            .navigationTitle(displayArtist(artist.name))
             .navigationBarTitleDisplayMode(.inline)
         } else if let world = store.collections?.works(.artist(name)), !world.isEmpty {
             // Un artiste des collections du monde seulement : tout son catalogue, par date.
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text(name)
+                    Text(displayArtist(name))
                         .font(.largeTitle.bold())
                     if let life = world.first?.life, !life.isEmpty {
                         Text(life).font(.headline).foregroundStyle(.secondary)
@@ -323,13 +332,13 @@ struct ArtistView: View {
                 .padding(.bottom, 32)
             }
             .background(Color(uiColor: .systemGroupedBackground))
-            .navigationTitle(name)
+            .navigationTitle(displayArtist(name))
             .navigationBarTitleDisplayMode(.inline)
         } else {
             // Un artiste qu'ARTEON ne montre pas encore : tout son catalogue vient des musées.
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text(name)
+                    Text(displayArtist(name))
                         .font(.largeTitle.bold())
                     if let life = store.directory[ArtistKey.of(name)]?.life, !life.isEmpty {
                         Text(life).font(.headline).foregroundStyle(.secondary)
@@ -340,7 +349,7 @@ struct ArtistView: View {
                 .padding(.bottom, 32)
             }
             .background(Color(uiColor: .systemGroupedBackground))
-            .navigationTitle(name)
+            .navigationTitle(displayArtist(name))
             .navigationBarTitleDisplayMode(.inline)
         }
     }

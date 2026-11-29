@@ -323,7 +323,10 @@ struct Room: Decodable, Hashable, Sendable {
 }
 
 struct Artist: Decodable, Hashable, Sendable, Identifiable {
+    /// Le nom en français, dans toutes les langues (il relie l'artiste à ses œuvres et à l'API).
     var name: String
+    /// Le nom dans la langue du catalogue, quand il diffère (« Caravaggio »).
+    var nameLabel: String?
     var life: String
     var biography: String
     var style: String

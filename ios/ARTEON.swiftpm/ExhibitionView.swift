@@ -208,7 +208,7 @@ struct ArtistRow: View {
                 .padding(.vertical, 8)
         } label: {
             VStack(alignment: .leading, spacing: 2) {
-                Text(artist.name).font(.headline)
+                Text(artist.nameLabel ?? artist.name).font(.headline)
                 let line = [artist.life, artist.style].filter { !$0.isEmpty }
                 if !line.isEmpty {
                     Text(line.joined(separator: " · "))

@@ -49,6 +49,8 @@ fn credit(c: &Credit) -> Value {
 fn artist(a: &Artist, name: &str) -> Value {
     json!({
         "name": name,
+        // Le nom à afficher dans la langue du catalogue, quand il diffère (« Caravaggio »).
+        "name_label": Some(a.name).filter(|l| *l != name),
         "life": a.life,
         "biography": a.biography,
         "style": a.style,

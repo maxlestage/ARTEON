@@ -155,7 +155,7 @@ struct ArtistEntry: Identifiable, Hashable, Sendable {
 
     /// La lettre de l'index (« É » → « E »).
     var initial: String {
-        let first = folded(name).first.map(String.init)?.uppercased() ?? "#"
+        let first = folded(displayArtist(name)).first.map(String.init)?.uppercased() ?? "#"
         return first.first?.isLetter == true ? first : "#"
     }
 }
@@ -190,6 +190,13 @@ struct MuseumIndex: Sendable {
         // Les places des œuvres et les textes de recherche du catalogue, calculés ici, en
         // arrière-plan, plutôt qu'à la première demande de l'affichage.
         catalogue.prepareLookup()
+        // Les noms traduits des artistes (notices et cartels), pour tout l'affichage.
+        var labels: [String: String] = [:]
+        for ex in catalogue.exhibitions {
+            for a in ex.artists { if let label = a.nameLabel { labels[a.name] = label } }
+            for w in ex.works { if let label = w.artistLabel { labels[w.artist] = label } }
+        }
+        ArtistNames.learn(labels)
         // Les artistes : ceux des notices et ceux des cartels.
         var byName: [String: ArtistEntry] = [:]
         var order: [String] = []
@@ -227,12 +234,16 @@ struct MuseumIndex: Sendable {
         // Les noms pliés une fois chacun, pas à chaque comparaison du tri.
         artists = order.compactMap { byName[$0] }
             .filter { !$0.works.isEmpty }
-            .map { (key: folded($0.name), entry: $0) }
+            .map { (key: folded(displayArtist($0.name)), entry: $0) }
             .sorted { $0.key.compare($1.key) == .orderedAscending }
             .map(\.entry)
         artistKeys = Set(artists.map { ArtistKey.of($0.name) })
         artistPlaces = Dictionary(artists.enumerated().map { ($1.name, $0) }, uniquingKeysWith: { first, _ in first })
-        artistSearch = artists.map { folded("\($0.name) \($0.style)") }
+        // Le nom affiché et le nom français : on trouve « Caravaggio » comme « Le Caravage ».
+        artistSearch = artists.map { a in
+            let label = displayArtist(a.name)
+            return folded(label == a.name ? "\(a.name) \(a.style)" : "\(label) \(a.name) \(a.style)")
+        }
 
         // La chronologie.
         var dated: [(year: Int, key: WorkKey)] = []

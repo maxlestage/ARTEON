@@ -55,7 +55,7 @@ struct QuizView: View {
                                 answer(choice, for: question)
                             } label: {
                                 HStack {
-                                    Text(choice)
+                                    Text(displayArtist(choice))
                                         .multilineTextAlignment(.leading)
                                     Spacer()
                                     if let chosen {

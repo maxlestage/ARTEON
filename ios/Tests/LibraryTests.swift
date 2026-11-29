@@ -363,3 +363,36 @@ private func worldFixture() throws -> WorldCollections {
     #expect(DirectoryArtist.parse(data, language: .es)[1].life == "murió en 1444")
     #expect(artists[0].key == ArtistKey.of("Rembrandt van Rijn") || artists[0].key == "rembrandt")
 }
+
+@Test func lesNomsDArtistesTraduitsSAffichentEtSeCherchent() throws {
+    // Un catalogue anglais : l'artiste garde son nom français (il relie ses œuvres et l'API),
+    // et donne celui à afficher (`name_label`, `artist_label`). Un artiste inventé pour le
+    // test : la table des noms est commune à toute l'application.
+    let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/catalogue.json")
+    var json = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+    var exhibitions = try #require(json["exhibitions"] as? [[String: Any]])
+    var first = exhibitions[0]
+    var artists = try #require(first["artists"] as? [[String: Any]])
+    var works = try #require(first["works"] as? [[String: Any]])
+    artists.append(["name": "Maître de l'essai", "name_label": "Zeta Test Master", "life": "", "biography": "", "style": "Essai"])
+    var work = works[0]
+    work["slug"] = "oeuvre-de-l-essai"
+    work["artist"] = "Maître de l'essai"
+    work["artist_label"] = "Zeta Test Master"
+    works.append(work)
+    first["artists"] = artists
+    first["works"] = works
+    exhibitions[0] = first
+    json["exhibitions"] = exhibitions
+    let catalogue = try Catalogue.decode(JSONSerialization.data(withJSONObject: json))
+
+    let index = MuseumIndex(catalogue)
+    #expect(displayArtist("Maître de l'essai") == "Zeta Test Master")
+    let entry = try #require(index.artist(named: "Maître de l'essai"))
+    #expect(entry.initial == "Z")
+    // Rangé sous son nom affiché (à la fin, à la lettre Z), trouvé sous ses deux noms.
+    #expect(index.artists.last?.name == "Maître de l'essai")
+    #expect(index.searchArtists("zeta test").map(\.name) == ["Maître de l'essai"])
+    #expect(index.searchArtists("maitre de l'essai").map(\.name) == ["Maître de l'essai"])
+    #expect(catalogue.exhibitions[0].works.last?.byline.hasPrefix("Zeta Test Master") == true)
+}

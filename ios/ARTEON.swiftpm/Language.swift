@@ -175,7 +175,32 @@ enum CollectionCategory {
 /// « Artiste inconnu » : la valeur des données (et la clé des recherches), affichée dans la
 /// langue de l'application.
 func displayArtist(_ name: String) -> String {
-    name == "Artiste inconnu" ? L(name, "Unknown artist", "Artista desconocido") : name
+    name == "Artiste inconnu" ? L(name, "Unknown artist", "Artista desconocido") : ArtistNames.label(name)
+}
+
+/// Les noms d'artistes dans la langue de l'application (« Le Caravage » → « Caravaggio »,
+/// « Inde du Sud, époque chola » → « South India, Chola period »), appris du catalogue de la
+/// langue (`artist_label`, `name_label`) quand il est lu. Les données gardent le nom français :
+/// il range les artistes et interroge les musées ; seul l'affichage change. La langue est
+/// fixée au lancement : la table ne fait que grandir.
+enum ArtistNames {
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var table: [String: String] = [:]
+
+    /// Ajoute des noms traduits (nom français → nom affiché).
+    static func learn(_ names: [String: String]) {
+        guard !names.isEmpty else { return }
+        lock.lock()
+        defer { lock.unlock() }
+        table.merge(names) { _, new in new }
+    }
+
+    /// Le nom affiché d'un artiste : sa traduction, ou le nom tel quel.
+    static func label(_ name: String) -> String {
+        lock.lock()
+        defer { lock.unlock() }
+        return table[name] ?? name
+    }
 }
 
 /// Les villes et licences des musées des collections (`monde/donnees/index.json`), écrites

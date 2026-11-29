@@ -496,7 +496,7 @@ struct CollectionWorkView: View {
             }
             if store.index?.artist(named: work.artist) != nil {
                 NavigationLink(value: Route.artist(work.artist)) {
-                    Label(L("\(work.artist) dans les expositions d'ARTEON", "\(work.artist) in the ARTEON exhibitions", "\(work.artist) en las exposiciones de ARTEON"), systemImage: "person.crop.rectangle.stack")
+                    Label(L("\(work.artist) dans les expositions d'ARTEON", "\(displayArtist(work.artist)) in the ARTEON exhibitions", "\(displayArtist(work.artist)) en las exposiciones de ARTEON"), systemImage: "person.crop.rectangle.stack")
                 }
                 .padding(.top, 12)
             }
