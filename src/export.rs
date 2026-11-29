@@ -9,6 +9,7 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
+use arteon::langue::Lang;
 use paquets::App;
 
 use crate::routes;
@@ -80,18 +81,20 @@ pub async fn export(mut app: App, out: &Path, base: &str) -> io::Result<usize> {
     }
     // GitHub Pages ne sert qu'un 404.html, quelle que soit la langue de l'adresse : celui du
     // français, qui se remplace lui-même par celui de la langue quand l'adresse commence par
-    // /en/ ou /es/ (l'adresse reste celle que le visiteur a demandée).
-    for lang in ["en", "es"] {
+    // /en/, /es/, /de/… (l'adresse reste celle que le visiteur a demandée).
+    let autres: Vec<&str> = Lang::ALL.iter().filter(|l| !l.prefix().is_empty()).map(|l| l.code()).collect();
+    for lang in &autres {
         let page = client.get(&format!("/{lang}/cette-page-n-existe-pas")).await;
         if page.status() == 404 {
             write(&format!("{lang}/404.html"), with_base(&page.text(), &base, &pages).as_bytes())?;
         }
     }
     let script = format!(
-        "<script>(function(){{var m=location.pathname.slice({len}).match(/^\\/(en|es)\\//);\
+        "<script>(function(){{var m=location.pathname.slice({len}).match(/^\\/({codes})\\//);\
          if(m&&document.documentElement.lang!==m[1])fetch(\"{base}/\"+m[1]+\"/404.html\").then(function(r){{return r.ok?r.text():null}})\
          .then(function(h){{if(h){{document.open();document.write(h);document.close()}}}})}})();</script></head>",
-        len = base.len()
+        len = base.len(),
+        codes = autres.join("|")
     );
     let html = with_base(&res.text(), &base, &pages).replacen("</head>", &script, 1);
     write("404.html", html.as_bytes())?;
@@ -132,7 +135,8 @@ pub async fn export(mut app: App, out: &Path, base: &str) -> io::Result<usize> {
     }
     // Le catalogue de l'application iPhone et iPad, dans chaque langue : ses chemins sont
     // relatifs, il est écrit tel quel. Et la feuille de style, commune à toutes les pages.
-    for path in ["/catalogue.json", "/en/catalogue.json", "/es/catalogue.json", "/style.css"] {
+    let catalogues: Vec<String> = Lang::ALL.iter().map(|l| format!("{}/catalogue.json", l.prefix())).collect();
+    for path in catalogues.iter().map(String::as_str).chain(["/style.css"]) {
         let res = client.get(path).await;
         if res.status() == 200 {
             write(path, res.text().as_bytes())?;
@@ -159,8 +163,9 @@ fn prefix_urls(text: &str, base: &str) -> String {
 /// copie, le titre d'une œuvre se retrouverait sous l'image d'une autre. Ils ont leur
 /// propre mémoire, qui suit la version du site (outils/monde/memoire.js).
 fn network_only(worker: &str, base: &str) -> String {
-    let prefixes: Vec<String> = ["/monde/", "/api/", "/catalogue.json", "/en/catalogue.json", "/es/catalogue.json"]
-        .iter()
+    let prefixes: Vec<String> = ["/monde/".to_owned(), "/api/".to_owned()]
+        .into_iter()
+        .chain(Lang::ALL.iter().map(|l| format!("{}/catalogue.json", l.prefix())))
         .map(|p| format!("\"{base}{p}\""))
         .collect();
     worker.replace(
@@ -324,7 +329,7 @@ mod tests {
         let worker = "const NETWORK_ONLY = [];const OFFLINE = \"/\";";
         assert_eq!(
             network_only(worker, "/ARTEON"),
-            "const NETWORK_ONLY = [\"/ARTEON/monde/\",\"/ARTEON/api/\",\"/ARTEON/catalogue.json\",\"/ARTEON/en/catalogue.json\",\"/ARTEON/es/catalogue.json\"];const OFFLINE = \"/\";"
+            "const NETWORK_ONLY = [\"/ARTEON/monde/\",\"/ARTEON/api/\",\"/ARTEON/catalogue.json\",\"/ARTEON/en/catalogue.json\",\"/ARTEON/es/catalogue.json\",\"/ARTEON/de/catalogue.json\",\"/ARTEON/it/catalogue.json\",\"/ARTEON/pt/catalogue.json\"];const OFFLINE = \"/\";"
         );
     }
 

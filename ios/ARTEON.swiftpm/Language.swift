@@ -14,7 +14,7 @@ import Foundation
 
 /// Une langue de l'application.
 enum AppLanguage: String, CaseIterable, Sendable {
-    case fr, en, es
+    case fr, en, es, de, it, pt
 
     /// La langue de l'application : celle choisie dans les réglages d'ARTEON, sinon celle de
     /// l'appareil (ou celle choisie pour ARTEON dans les Réglages d'iOS).
@@ -67,6 +67,9 @@ enum AppLanguage: String, CaseIterable, Sendable {
         case .fr: "fr-FR"
         case .en: "en-GB"
         case .es: "es-ES"
+        case .de: "de-DE"
+        case .it: "it-IT"
+        case .pt: "pt-PT"
         }
     }
 
@@ -76,40 +79,126 @@ enum AppLanguage: String, CaseIterable, Sendable {
         case .fr: "Français"
         case .en: "English"
         case .es: "Español"
+        case .de: "Deutsch"
+        case .it: "Italiano"
+        case .pt: "Português"
         }
     }
 
     /// La locale des textes (tri, accents).
     var locale: Locale { Locale(identifier: rawValue) }
 
-    /// Le texte de cette langue.
+    /// Une langue ajoutée : ses textes viennent de `traductions/<langue>.json` (Interface.swift).
+    var isAdded: Bool { !(self == .fr || self == .en || self == .es) }
+
+    /// Le texte de cette langue. Une langue ajoutée le traduit d'après le français, sinon
+    /// elle prend l'anglais.
     func pick(_ fr: String, _ en: String, _ es: String) -> String {
         switch self {
         case .fr: fr
         case .en: en
         case .es: es
+        case .de, .it, .pt: InterfaceText.translate(fr, in: self) ?? en
         }
     }
 
     /// « 1 œuvre », « 12 œuvres » : le singulier pour 0 et 1 en français, pour 1 seulement
-    /// en anglais et en espagnol. Le nombre est écrit à la manière de l'appareil (« 1 234 »).
+    /// dans les autres langues. Le nombre est écrit à la manière de l'appareil (« 1 234 »).
     func count(_ n: Int, _ fr: (String, String), _ en: (String, String), _ es: (String, String)) -> String {
         let one = self == .fr ? abs(n) <= 1 : n == 1
         let words: (String, String) = switch self {
         case .fr: fr
         case .en: en
         case .es: es
+        case .de, .it, .pt: (pick(fr.0, en.0, es.0), pick(fr.1, en.1, es.1))
         }
         return "\(n.formatted()) \(one ? words.0 : words.1)"
     }
 
-    /// Une citation : « … » en français, “…” en anglais, «…» en espagnol.
+    /// Une citation : « … » en français, “…” en anglais, «…» en espagnol, „…“ en allemand.
     func quote(_ text: String) -> String {
         switch self {
         case .fr: "« \(text) »"
         case .en: "“\(text)”"
-        case .es: "«\(text)»"
+        case .es, .it, .pt: "«\(text)»"
+        case .de: "„\(text)“"
         }
+    }
+}
+
+/// Les textes de l'interface dans les langues ajoutées (allemand, italien, portugais) : la table
+/// `traductions/<langue>.json` (le texte français → sa traduction), recopiée dans
+/// Interface.swift par outils/interface.py. Un texte variable y est écrit avec `%@` à la place
+/// de chaque `\(…)` : « Effacer les %@ favoris » traduit « Effacer les 12 favoris ».
+enum InterfaceText {
+    private struct Table {
+        var exact: [String: String]
+        /// Les modèles à trous : les morceaux du français autour des `%@`, et la traduction.
+        var templates: [(parts: [String], translation: String)]
+    }
+
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var tables: [AppLanguage: Table] = [:]
+    /// Les textes variables déjà traduits (ou absents : `nil`), pour ne pas refaire la recherche.
+    nonisolated(unsafe) private static var memo: [AppLanguage: [String: String?]] = [:]
+
+    private static func table(_ language: AppLanguage) -> Table {
+        if let table = tables[language] { return table }
+        let json = InterfaceTables.json[language.rawValue] ?? "{}"
+        let exact = (try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: String]) ?? [:]
+        let templates = exact.filter { $0.key.contains("%@") }
+            .map { (parts: $0.key.components(separatedBy: "%@"), translation: $0.value) }
+            // Les plus longs d'abord : le modèle le plus précis gagne.
+            .sorted { $0.parts.joined().count > $1.parts.joined().count }
+        let table = Table(exact: exact, templates: templates)
+        tables[language] = table
+        return table
+    }
+
+    /// La traduction d'un texte français dans une langue ajoutée, ou `nil` si elle manque.
+    static func translate(_ french: String, in language: AppLanguage) -> String? {
+        lock.lock()
+        defer { lock.unlock() }
+        let table = table(language)
+        if let exact = table.exact[french] { return exact }
+        if let known = memo[language]?[french] { return known }
+        var found: String?
+        for template in table.templates {
+            if let values = match(french, template.parts) {
+                var output = ""
+                var rest = Substring(template.translation)
+                for value in values {
+                    guard let r = rest.range(of: "%@") else { break }
+                    output += String(rest[..<r.lowerBound]) + value
+                    rest = rest[r.upperBound...]
+                }
+                found = output + String(rest)
+                break
+            }
+        }
+        memo[language, default: [:]][french] = .some(found)
+        return found
+    }
+
+    /// Les valeurs des trous si `text` suit le modèle (`parts` : les morceaux autour des trous).
+    private static func match(_ text: String, _ parts: [String]) -> [String]? {
+        guard let first = parts.first, let last = parts.last, parts.count >= 2,
+              text.hasPrefix(first), text.hasSuffix(last),
+              text.count >= first.count + last.count else { return nil }
+        var values: [String] = []
+        var index = text.index(text.startIndex, offsetBy: first.count)
+        let end = text.index(text.endIndex, offsetBy: -last.count)
+        for k in 1..<parts.count {
+            if k == parts.count - 1 {
+                guard index <= end else { return nil }
+                values.append(String(text[index..<end]))
+            } else {
+                guard let r = text.range(of: parts[k], range: index..<end) else { return nil }
+                values.append(String(text[index..<r.lowerBound]))
+                index = r.upperBound
+            }
+        }
+        return values
     }
 }
 

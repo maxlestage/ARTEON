@@ -113,6 +113,12 @@ func centuryLabel(_ year: Int, in language: AppLanguage = .current) -> String {
         return "\(n)\(suffix) century" + (before ? " BC" : "")
     case .es:
         return "Siglo \(roman)" + (before ? " a. C." : "")
+    case .de:
+        return "\(n). Jahrhundert" + (before ? " v. Chr." : "")
+    case .it:
+        return "\(roman) secolo" + (before ? " a.C." : "")
+    case .pt:
+        return "Século \(roman)" + (before ? " a.C." : "")
     }
 }
 

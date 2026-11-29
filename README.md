@@ -267,6 +267,14 @@ ARTEON s'installe comme une application, sur téléphone comme sur ordinateur (i
 - Le service worker est généré en Rust par Paquets (pas une ligne de JavaScript écrite à la main) : les pages viennent du réseau d'abord, et de la copie gardée hors ligne ; les images, les données des expositions et les îlots 3D, du cache d'abord, mis à jour en arrière-plan ; une page jamais visitée hors ligne ouvre l'accueil. Chaque déploiement installe une nouvelle version, qui remplace les anciennes copies.
 - L'export pour GitHub Pages écrit le manifeste et le service worker avec le préfixe du site (`/ARTEON`) ; sur Heroku, ils sont servis à la racine.
 
+## Six langues
+
+Le site et l'application parlent français (à `/`), anglais (`/en/`), espagnol (`/es/`), allemand (`/de/`), italien (`/it/`) et portugais (`/pt/`). Dans l'application, la langue suit celle de l'appareil, ou celle choisie dans Réglages → Langue.
+
+- **L'interface.** Le code écrit chaque texte dans les trois langues d'origine, côte à côte (`t("Accueil", "Home", "Inicio")` en Rust, `L(…)` en Swift, `t(…)` dans l'explorateur). Les langues ajoutées ont une table par langue, [`traductions/<langue>.json`](traductions) : le texte français → sa traduction (666 textes). `python3 outils/interface.py extraire` relève tous les textes du code (`traductions/textes.json`), `manque` dit ce qui reste à traduire, `generer` recopie les tables pour l'application et l'explorateur ; `build.rs` les lit lui-même pour le site. Un texte absent d'une table s'affiche en anglais.
+- **Les expositions.** L'anglais et l'espagnol ont une traduction complète de chaque exposition (`expositions/traductions/en/`, `es/`). Les langues ajoutées partent de la traduction anglaise, et leurs fichiers (`expositions/traductions/de/`, `it/`, `pt/`, écrits par [`outils/superposer.py`](outils/superposer.py)) en remplacent les textes déjà traduits : titres et présentations des expositions, bâtiments, salles, titres des œuvres, noms des artistes (`noms.toml`). Les notices longues (descriptions, biographies) restent pour l'instant en anglais.
+- Les cartes de partage existent dans les six langues ; dans les langues ajoutées, une œuvre partage la carte de son exposition.
+
 ## Les images de partage
 
 Un lien vers ARTEON partagé dans Messages, WhatsApp, Instagram ou Facebook — depuis le site, ou depuis l'application, qui partage l'adresse de la page — s'affiche avec une carte aux couleurs du site (1200 × 630), dans la langue de la page : celle du musée pour l'accueil et les pages générales, celle de l'exposition (l'œuvre de sa vitrine, ses chiffres), ou celle de l'œuvre (son image et son cartel).

@@ -13,8 +13,10 @@ import Testing
     #expect(AppLanguage.resolve(["ES_es"]) == .es)
     #expect(AppLanguage.resolve(["en"]) == .en)
     // Une autre langue : la suivante qu'ARTEON parle, sinon le français.
-    #expect(AppLanguage.resolve(["de-DE", "en-US"]) == .en)
-    #expect(AppLanguage.resolve(["de-DE"]) == .fr)
+    #expect(AppLanguage.resolve(["de-DE", "en-US"]) == .de)
+    #expect(AppLanguage.resolve(["nl-NL", "en-US"]) == .en)
+    #expect(AppLanguage.resolve(["nl-NL"]) == .fr)
+    #expect(AppLanguage.resolve(["pt-BR"]) == .pt)
     #expect(AppLanguage.resolve(["zh-Hans-CN", "ja-JP"]) == .fr)
     #expect(AppLanguage.resolve([]) == .fr)
 }
@@ -56,9 +58,24 @@ import Testing
     #expect(AppLanguage.from(preference: "auto", device: ["es-ES"]) == .es)
     #expect(AppLanguage.from(preference: "es", device: ["en-GB"]) == .es)
     #expect(AppLanguage.from(preference: "fr", device: ["en-US"]) == .fr)
-    #expect(AppLanguage.from(preference: "de", device: ["de-DE"]) == .fr)
+    #expect(AppLanguage.from(preference: "de", device: ["fr-FR"]) == .de)
+    #expect(AppLanguage.from(preference: "nl", device: ["nl-NL"]) == .fr)
     // Les noms d'artistes traduits sont rangés par langue : changer de langue n'en mélange pas.
     ArtistNames.learn(["Maître du réglage": "Maestro del ajuste"], in: .es)
     #expect(ArtistNames.label("Maître du réglage", in: .es) == "Maestro del ajuste")
     #expect(ArtistNames.label("Maître du réglage", in: .en) == "Maître du réglage")
+}
+
+@Test func lesLanguesAjouteesTraduisentDApresLeFrancais() {
+    // Un texte de la table, un texte à trous (« %@ »), et un texte absent : l'anglais.
+    #expect(AppLanguage.de.pick("Avant l'histoire", "Prehistory", "Prehistoria") == "Vorgeschichte")
+    #expect(AppLanguage.it.pick("Réglages", "Settings", "Ajustes") != "Settings")
+    let source = "Effacer les 12 favoris"
+    let german = AppLanguage.de.pick(source, "Clear 12 favourites", "Borrar 12 favoritos")
+    #expect(german.contains("12") && german != "Clear 12 favourites")
+    #expect(AppLanguage.pt.pick("Un texte qui n'existe nulle part", "A text that exists nowhere", "Un texto") == "A text that exists nowhere")
+    #expect(AppLanguage.de.count(3, ("œuvre", "œuvres"), ("work", "works"), ("obra", "obras")).hasSuffix("Werke"))
+    #expect(AppLanguage.de.quote("Kuss") == "„Kuss“")
+    #expect(centuryLabel(1850, in: .de) == "19. Jahrhundert")
+    #expect(centuryLabel(1850, in: .it) == "XIX secolo")
 }

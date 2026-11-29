@@ -240,11 +240,7 @@ fn layout(
             Seo::new()
                 .site_name("ARTEON")
                 .title_template("%s · ARTEON")
-                .locale(match lang() {
-                    Lang::Fr => "fr_FR",
-                    Lang::En => "en_GB",
-                    Lang::Es => "es_ES",
-                })
+                .locale(lang().locale())
                 .image(share_image(current))
                 .meta_property("og:image:width", "1200")
                 .meta_property("og:image:height", "630"),
@@ -293,7 +289,8 @@ fn share_image(current: &str) -> String {
     let mut parts = current.trim_matches('/').split('/');
     let ex = parts.next().and_then(|slug| lang().exhibitions().iter().find(|e| e.slug == slug));
     let card = match (ex, parts.next(), parts.next()) {
-        (Some(ex), Some("oeuvres"), Some(work)) if ex.works().any(|w| w.slug() == work) => {
+        // (Les langues ajoutées n'ont pas de carte par œuvre : celle de l'exposition.)
+        (Some(ex), Some("oeuvres"), Some(work)) if !lang().is_added() && ex.works().any(|w| w.slug() == work) => {
             format!("{}/{work}", ex.slug)
         }
         (Some(ex), _, _) => ex.slug.to_owned(),

@@ -62,7 +62,31 @@ TEXTES = {
         exhibitions="exposiciones", rooms="salas en 3D", works="obras",
         work_kicker="Exposición · {}",
     ),
+    "de": dict(
+        where="Web · iPhone · iPad",
+        kicker="Ein virtuelles 3D-Museum",
+        title="Die ganze Kunstgeschichte, in 3D zu besuchen",
+        exhibitions="Ausstellungen", rooms="Säle in 3D", works="Werke",
+        work_kicker="Ausstellung · {}",
+    ),
+    "it": dict(
+        where="Web · iPhone · iPad",
+        kicker="Un museo virtuale in 3D",
+        title="Tutta la storia dell'arte, da visitare in 3D",
+        exhibitions="mostre", rooms="sale in 3D", works="opere",
+        work_kicker="Mostra · {}",
+    ),
+    "pt": dict(
+        where="Web · iPhone · iPad",
+        kicker="Um museu virtual em 3D",
+        title="Toda a história da arte, para visitar em 3D",
+        exhibitions="exposições", rooms="salas em 3D", works="obras",
+        work_kicker="Exposição · {}",
+    ),
 }
+# Les langues dont chaque œuvre a sa propre carte ; dans les autres, une œuvre partage la
+# carte de son exposition (src/main.rs, share_image) : le site reste léger.
+CARTES_OEUVRES = {"fr", "en", "es"}
 # Les œuvres de l'accueil : les vitrines de quatre expositions, si elles sont là.
 VITRINES = ["van-gogh", "klimt", "vermeer-rembrandt", "monet"]
 
@@ -77,9 +101,9 @@ def police(graisse, taille):
 
 
 def nombre(n, langue):
-    """166904 → « 166 904 » (espace fine insécable) ou « 166,904 » en anglais."""
+    """166904 → « 166 904 » (espace fine insécable), « 166,904 » en anglais, « 166.904 » en allemand."""
     texte = f"{n:,}"
-    return texte if langue == "en" else texte.replace(",", " ")
+    return texte if langue == "en" else texte.replace(",", "." if langue == "de" else " ")
 
 
 def couleur(hexa):
@@ -283,7 +307,7 @@ def carte_accueil(site, langue, catalogue, domaine, sortie):
     entete(img, d, x, textes)
     d.line([(x, 132), (W - 48, 132)], fill=LINE, width=2)
     surtitre(d, x, 182, textes["kicker"], BLUE, W - 48 - x)
-    titre(d, textes["title"], x, 204, W - 48 - x, tailles=(46, 42, 38), maximum=3)
+    titre(d, textes["title"], x, 204, W - 48 - x, tailles=(46, 42, 38, 35, 32), maximum=2)
     salles = sum(1 for e in catalogue["exhibitions"] for r in e.get("rooms", []) if r.get("number"))
     chiffres = [(nombre(len(catalogue["exhibitions"]), langue), textes["exhibitions"], BLUE), (nombre(salles, langue), textes["rooms"], GREEN)]
     cx, cy = x, 404
@@ -311,7 +335,7 @@ def langue_entiere(args):
     for ex in catalogue["exhibitions"]:
         carte_exposition(site, langue, ex, domaine, dossier / f"{ex['slug']}.jpg")
         n += 1
-        for w in ex["works"]:
+        for w in (ex["works"] if langue in CARTES_OEUVRES else []):
             carte_oeuvre(site, langue, ex, w, domaine, dossier / ex["slug"] / f"{w['slug']}.jpg")
             n += 1
     return langue, n
@@ -323,7 +347,7 @@ def main():
     site = Path(sys.argv[1])
     adresse = sys.argv[2] if len(sys.argv) > 2 else os.environ.get("SITE_URL", "https://maxlestage.github.io/ARTEON")
     domaine = adresse.split("://", 1)[-1].rstrip("/")
-    with ProcessPoolExecutor(max_workers=3) as pool:
+    with ProcessPoolExecutor(max_workers=os.cpu_count() or 3) as pool:
         for langue, n in pool.map(langue_entiere, [(str(site), l, domaine) for l in TEXTES]):
             print(f"partage : {n} cartes en {langue}")
 

@@ -3,14 +3,43 @@
 // l'application iOS, Library.swift).
 
 import { jsonGarde } from "./memoire.js";
+import tables from "./traductions.js";
 
-/** La langue de la page : celle de `<html lang>` (fr, en ou es). Les pages en anglais et en
- * espagnol sont sous /en/ et /es/ ; les fichiers (images, données) sont communs. */
-export const langue = ["en", "es"].includes(document.documentElement.lang) ? document.documentElement.lang : "fr";
+/** La langue de la page : celle de `<html lang>` (fr, en, es, de, it ou pt). Les pages dans
+ * les autres langues que le français sont sous /en/, /es/, /de/… ; les fichiers (images,
+ * données) sont communs. */
+export const langue = ["en", "es", "de", "it", "pt"].includes(document.documentElement.lang) ? document.documentElement.lang : "fr";
 const prefixe = langue === "fr" ? "" : `/${langue}`;
 
+// Les langues ajoutées traduisent d'après le français (traductions/<langue>.json, recopié
+// dans traductions.js par outils/interface.py) ; un texte variable y a des marques %@.
+const table = tables[langue] || null;
+const modeles = table ? Object.entries(table).filter(([fr]) => fr.includes("%@")).map(([fr, tr]) => [fr.split("%@"), tr]) : [];
+const deja = new Map();
+
+/** Le texte d'une langue ajoutée : sa traduction, ou celle de son modèle (« %@ œuvres »), sinon l'anglais. */
+function traduire(fr, en) {
+  if (table[fr] !== undefined) return table[fr];
+  if (deja.has(fr)) return deja.get(fr) ?? en;
+  let trouve = null;
+  for (const [morceaux, tr] of modeles) {
+    if (!fr.startsWith(morceaux[0]) || !fr.endsWith(morceaux[morceaux.length - 1])) continue;
+    const valeurs = [];
+    let i = morceaux[0].length, ok = true;
+    for (let k = 1; k < morceaux.length; k++) {
+      const j = k === morceaux.length - 1 ? fr.length - morceaux[k].length : fr.indexOf(morceaux[k], i);
+      if (j < i) { ok = false; break; }
+      valeurs.push(fr.slice(i, j));
+      i = j + morceaux[k].length;
+    }
+    if (ok) { let n = 0; trouve = tr.replace(/%@/g, () => valeurs[n++] ?? ""); break; }
+  }
+  deja.set(fr, trouve);
+  return trouve ?? en;
+}
+
 /** Un texte de l'interface dans la langue de la page : `t("Œuvres", "Works", "Obras")`. */
-export const t = (fr, en, es) => (langue === "en" ? en : langue === "es" ? es : fr);
+export const t = (fr, en, es) => (langue === "fr" ? fr : langue === "en" ? en : langue === "es" ? es : traduire(fr, en));
 
 /** Le début des adresses du site (`/ARTEON` sur GitHub Pages), sans la langue. */
 // D'après l'adresse de ce fichier (`<base>/monde/commun.js`) : juste sur toutes les pages.
@@ -95,6 +124,9 @@ export function titreSiecle(r) {
     return `${n}${suffixe} century${r < 0 ? " BC" : ""}`;
   }
   if (langue === "es") return `Siglo ${romain(n)}${r < 0 ? " a. C." : ""}`;
+  if (langue === "de") return `${n}. Jahrhundert${r < 0 ? " v. Chr." : ""}`;
+  if (langue === "it") return `${romain(n)} secolo${r < 0 ? " a.C." : ""}`;
+  if (langue === "pt") return `Século ${romain(n)}${r < 0 ? " a.C." : ""}`;
   return `${romain(n)}${n === 1 ? "ᵉʳ" : "ᵉ"} siècle${r < 0 ? " av. J.-C." : ""}`;
 }
 

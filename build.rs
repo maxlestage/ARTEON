@@ -457,6 +457,7 @@ fn main() {
     println!("cargo::rerun-if-changed=modeles");
     println!("cargo::rerun-if-changed=build");
     let out_dir = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
+    interface(&out_dir);
     let data_dir = out_dir.join("donnees");
     let _ = std::fs::remove_dir_all(&data_dir);
     std::fs::create_dir_all(&data_dir).expect("dossier des données");
@@ -517,14 +518,29 @@ fn main() {
     let mut traduites: Vec<(&str, String)> = LANGUES.iter().map(|l| (*l, String::new())).collect();
     // Les noms d'artistes dans chaque langue (« Le Caravage » → « Caravaggio », « Inde du
     // Sud, époque chola » → « South India, Chola period ») : expositions/traductions/<langue>/noms.toml.
-    let noms: Vec<(String, Vec<(String, String)>)> = LANGUES.iter().map(|l| noms_traduits(l)).collect();
+    let mut noms: Vec<(String, Vec<(String, String)>)> = LANGUES.iter().map(|l| noms_traduits(l)).collect();
+    // Une langue ajoutée prend le nom anglais d'un artiste qu'elle ne traduit pas encore.
+    let anglais = noms[0].clone();
+    for (langue, (texte, liste)) in LANGUES.iter().zip(noms.iter_mut()) {
+        if AJOUTEES.contains(langue) {
+            texte.push_str(&anglais.0);
+            liste.extend(anglais.1.iter().cloned());
+        }
+    }
     for (name, slug, file) in &parsed {
         let debut_fr = out.len();
         francais(&mut out, &data_dir, name, slug, file);
         let code_fr = out[debut_fr..].to_owned();
         for ((langue, code), (texte_noms, noms)) in traduites.iter_mut().zip(&noms) {
             let chemin = format!("expositions/traductions/{langue}/{slug}.toml");
-            match traduction(&chemin, file) {
+            let lu = if AJOUTEES.contains(langue) {
+                // Une langue ajoutée : la traduction anglaise, sous les textes déjà traduits
+                // dans cette langue (expositions/traductions/<langue>/<nom>.toml, partiel).
+                superposee(&format!("expositions/traductions/en/{slug}.toml"), &chemin, file)
+            } else {
+                traduction(&chemin, file)
+            };
+            match lu {
                 Some(mut tr) => {
                     renommer(&mut tr, noms);
                     let cle = format!("{slug}.{langue}");
@@ -558,7 +574,13 @@ fn main() {
     for (langue, code) in &traduites {
         out.push_str(&format!(
             "\n/// Les expositions en {} (les textes longs restent hors du WebAssembly, comme en français).\npub static EXHIBITIONS_{}: &[Exhibition] = &[\n{code}];\n",
-            if *langue == "en" { "anglais" } else { "espagnol" },
+            match *langue {
+                "en" => "anglais",
+                "es" => "espagnol",
+                "de" => "allemand",
+                "it" => "italien",
+                _ => "portugais",
+            },
             langue.to_uppercase()
         ));
     }
@@ -566,7 +588,87 @@ fn main() {
 }
 
 /// Les langues traduites (le français est la langue d'origine).
-const LANGUES: [&str; 2] = ["en", "es"];
+const LANGUES: [&str; 5] = ["en", "es", "de", "it", "pt"];
+
+/// Les langues ajoutées : leurs expositions partent de la traduction anglaise, et leurs
+/// fichiers ne donnent que ce qui est déjà traduit (le reste reste en anglais).
+const AJOUTEES: [&str; 3] = ["de", "it", "pt"];
+
+/// Les tables de l'interface des langues ajoutées (traductions/<langue>.json : le texte
+/// français → sa traduction), en paires triées pour `langue::translated` (une recherche
+/// dichotomique, rien à lire au lancement, ni dans le navigateur).
+fn interface(out_dir: &Path) {
+    let mut code = String::from("// Écrit par build.rs d'après traductions/<langue>.json : ne pas modifier.\n");
+    for langue in AJOUTEES {
+        let chemin = format!("traductions/{langue}.json");
+        println!("cargo::rerun-if-changed={chemin}");
+        let table: std::collections::BTreeMap<String, String> = std::fs::read_to_string(&chemin)
+            .ok()
+            .and_then(|t| match serde_json::from_str(&t) {
+                Ok(table) => Some(table),
+                Err(e) => {
+                    println!("cargo::warning={chemin} : table mal écrite, ignorée ({e})");
+                    None
+                }
+            })
+            .unwrap_or_default();
+        let _ = write!(code, "\n/// L'interface en {langue}.\npub static INTERFACE_{}: &[(&str, &str)] = &[\n", langue.to_uppercase());
+        // L'ordre des octets, comme `str::cmp` (BTreeMap<String> trie déjà ainsi).
+        for (fr, tr) in &table {
+            let _ = writeln!(code, "    ({fr:?}, {tr:?}),");
+        }
+        code.push_str("];\n");
+    }
+    std::fs::write(out_dir.join("interface.rs"), code).expect("écriture de interface.rs");
+}
+
+/// Une exposition dans une langue ajoutée : la traduction anglaise (`base`), et par-dessus
+/// les textes de `chemin` quand il existe (les mêmes sections ; les listes `salles`,
+/// `oeuvres`, `sculptures` dans le même ordre, élément par élément).
+fn superposee(base: &str, chemin: &str, fr: &File) -> Option<File> {
+    println!("cargo::rerun-if-changed={base}");
+    println!("cargo::rerun-if-changed={chemin}");
+    let texte = std::fs::read_to_string(base).ok()?;
+    let mut valeur: toml::Value = toml::from_str(&texte).ok()?;
+    if let Ok(dessus) = std::fs::read_to_string(chemin) {
+        match toml::from_str::<toml::Value>(&dessus) {
+            Ok(dessus) => fusionner(&mut valeur, dessus),
+            Err(e) => println!("cargo::warning={chemin} : traduction mal écrite, ignorée ({})", e.to_string().lines().next().unwrap_or("")),
+        }
+    }
+    let tr: File = match valeur.try_into() {
+        Ok(f) => f,
+        Err(e) => {
+            println!("cargo::warning={chemin} : traduction illisible, ignorée ({})", e.to_string().lines().next().unwrap_or(""));
+            return None;
+        }
+    };
+    meme_structure(chemin, &tr, fr).then_some(tr)
+}
+
+/// Les valeurs de `dessus` à la place de celles de `base` : tables fusionnées clé par clé,
+/// listes élément par élément ; un texte vide ne remplace rien.
+fn fusionner(base: &mut toml::Value, dessus: toml::Value) {
+    match (base, dessus) {
+        (toml::Value::Table(b), toml::Value::Table(d)) => {
+            for (k, v) in d {
+                match b.get_mut(&k) {
+                    Some(existant) => fusionner(existant, v),
+                    None => {
+                        b.insert(k, v);
+                    }
+                }
+            }
+        }
+        (toml::Value::Array(b), toml::Value::Array(d)) if b.iter().all(toml::Value::is_table) => {
+            for (existant, v) in b.iter_mut().zip(d) {
+                fusionner(existant, v);
+            }
+        }
+        (_, toml::Value::String(s)) if s.trim().is_empty() => {}
+        (b, d) => *b = d,
+    }
+}
 
 /// Les noms d'artistes traduits d'une langue (`expositions/traductions/<langue>/noms.toml`,
 /// une table `[noms]` : le nom français, puis le nom dans la langue) et le texte du fichier
@@ -624,6 +726,12 @@ fn traduction(chemin: &str, fr: &File) -> Option<File> {
             return None;
         }
     };
+    meme_structure(chemin, &tr, fr).then_some(tr)
+}
+
+/// Une traduction a la même structure que le français : mêmes œuvres, mêmes salles, mêmes
+/// artistes (sinon un avertissement, et la page reste en français).
+fn meme_structure(chemin: &str, tr: &File, fr: &File) -> bool {
     let meme = tr.oeuvres.len() == fr.oeuvres.len()
         && tr.sculptures.len() == fr.sculptures.len()
         && tr.salles.len() == fr.salles.len()
@@ -633,9 +741,8 @@ fn traduction(chemin: &str, fr: &File) -> Option<File> {
         && tr.artistes.iter().zip(&fr.artistes).all(|(a, b)| a.nom == b.nom);
     if !meme {
         println!("cargo::warning={chemin} : la traduction ne suit pas le fichier français (python3 outils/traductions.py verifier), ignorée");
-        return None;
     }
-    Some(tr)
+    meme
 }
 
 /// Une exposition en français : son code, ses données et ses textes (repris du cache

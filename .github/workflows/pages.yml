@@ -160,7 +160,7 @@ jobs:
           python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet pillow \
             || python3 -m pip install --quiet --break-system-packages pillow
           python3 outils/partage.py dist "$SITE_URL"
-          for l in fr en es; do
+          for l in fr en es de it pt; do
             test -s "dist/partage/$l/arteon.jpg" || { echo "carte de partage manquante : $l"; exit 1; }
             for toml in expositions/*.toml; do
               test -s "dist/partage/$l/$(basename "$toml" .toml).jpg" || { echo "carte manquante : $l/$(basename "$toml" .toml)"; exit 1; }

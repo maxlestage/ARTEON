@@ -448,6 +448,9 @@ def main():
         "fr": {"prefixe": "", "js": "demande JavaScript.", "monde": "Les collections du monde", "musees": "Les musées", "explorer": "Explorer"},
         "en": {"prefixe": "/en", "js": "needs JavaScript.", "monde": "World collections", "musees": "Museums", "explorer": "Explore"},
         "es": {"prefixe": "/es", "js": "necesita JavaScript.", "monde": "Colecciones del mundo", "musees": "Museos", "explorer": "Explorar"},
+        "de": {"prefixe": "/de", "js": "benötigt JavaScript.", "monde": "Sammlungen der Welt", "musees": "Museen", "explorer": "Erkunden"},
+        "it": {"prefixe": "/it", "js": "richiede JavaScript.", "monde": "Collezioni del mondo", "musees": "Musei", "explorer": "Esplora"},
+        "pt": {"prefixe": "/pt", "js": "precisa de JavaScript.", "monde": "Coleções do mundo", "musees": "Museus", "explorer": "Explorar"},
     }
     fine = lambda n: f"{n:,}".replace(",", " ")
     accueil_fr = (site / "index.html").read_text(encoding="utf-8")
@@ -496,6 +499,18 @@ def main():
                    "Chicago, Cleveland, Nueva York, Washington (la National Gallery y el Smithsonian). Buscar, recorrer, ver en grande.",
                    "Museos", "Los museos reales reproducidos en ARTEON, sus planos sala por sala y el Gran Museo ARTEON.",
                    "Explorar", "Los artistas de la A a la Z, la cronología, los temas y el juego «¿Quién lo hizo?»."),
+            "de": ("Sammlungen der Welt", f"{fine(len(gardees))} gemeinfreie Werke aus {len(musees)} großen Museen: "
+                   "Chicago, Cleveland, New York, Washington (die National Gallery und das Smithsonian). Suchen, stöbern, groß ansehen.",
+                   "Museen", "Die echten Museen, die ARTEON nachbildet, ihre Pläne Saal für Saal, und das Große ARTEON-Museum.",
+                   "Erkunden", "Die Künstler von A bis Z, die Zeitleiste, die Themen und das Spiel „Wer war’s?“."),
+            "it": ("Collezioni del mondo", f"{fine(len(gardees))} opere di pubblico dominio da {len(musees)} grandi musei: "
+                   "Chicago, Cleveland, New York, Washington (la National Gallery e lo Smithsonian). Cerca, sfoglia, guarda in grande.",
+                   "Musei", "I musei veri ricostruiti in ARTEON, le loro piante sala per sala e il Grande Museo ARTEON.",
+                   "Esplora", "Gli artisti dalla A alla Z, la cronologia, i temi e il gioco «Chi l'ha fatto?»."),
+            "pt": ("Coleções do mundo", f"{fine(len(gardees))} obras de domínio público de {len(musees)} grandes museus: "
+                   "Chicago, Cleveland, Nova Iorque, Washington (a National Gallery e o Smithsonian). Pesquisar, percorrer, ver em grande.",
+                   "Museus", "Os museus reais reproduzidos no ARTEON, as suas plantas sala a sala e o Grande Museu ARTEON.",
+                   "Explorar", "Os artistas de A a Z, a cronologia, os temas e o jogo «Quem o fez?»."),
         }[code]
         entree = (f'<div class="monde-entrees">'
                   f'<a class="monde-accueil" href="{p}/monde/"><div><strong>{textes[0]}</strong><span>{textes[1]}</span></div></a>'
@@ -526,6 +541,9 @@ def main():
         ("expositions", "œuvres", "artistes", "artistes et ateliers"),
         ("exhibitions", "works", "artists", "artists and workshops"),
         ("exposiciones", "obras", "artistas", "artistas y talleres"),
+        ("Ausstellungen", "Werke", "Künstler", "Künstler und Werkstätten"),
+        ("mostre", "opere", "artisti", "artisti e botteghe"),
+        ("exposições", "obras", "artistas", "artistas e oficinas"),
     ]
     for fichier in site.rglob("*.html"):
         texte = fichier.read_text(encoding="utf-8")
@@ -547,7 +565,8 @@ def main():
     # (/monde/#/exposition/<nom>), annoncée en tête de la page de l'exposition.
     liees = oeuvres_liees(catalogue, gardees)
     (sortie / "donnees" / "expositions.json").write_text(json.dumps(liees, **compact), encoding="utf-8")
-    mots_oeuvres = {"fr": ("œuvres", "en 3D"), "en": ("works", "in 3D"), "es": ("obras", "en 3D")}
+    mots_oeuvres = {"fr": ("œuvres", "en 3D"), "en": ("works", "in 3D"), "es": ("obras", "en 3D"),
+                    "de": ("Werke", "in 3D"), "it": ("opere", "in 3D"), "pt": ("obras", "em 3D")}
     # Une exposition sans aucune œuvre liée : la visite n'a que son accrochage d'origine.
     for ex in catalogue["exhibitions"]:
         if ex["slug"] not in liees:
@@ -597,6 +616,24 @@ def main():
                        "Obras de los mismos artistas y del mismo tema en los grandes museos, de la más antigua a la más reciente.",
                        f"Todas las obras: {fine(propres + n)}…",
                        f"Esta página las muestra todas: primero las {propres} de la visita 3D, luego las de las colecciones del mundo y después todas las obras de cada artista en los museos del mundo. Todo se muestra solo: toque una obra para verla en grande."),
+                "de": ("Alle Werke der Ausstellung und ihrer Künstler",
+                       f"Die {propres} Werke des Rundgangs, {fine(n)} verwandte Werke in den Sammlungen der Welt und alle Werke jedes Künstlers in den Museen, auf einer Seite →",
+                       f"{fine(n)} weitere Werke in den Sammlungen der Welt",
+                       "Werke derselben Künstler und zum selben Thema in den großen Museen, vom ältesten bis zum jüngsten.",
+                       f"Alle Werke: {fine(propres + n)} …",
+                       f"Diese Seite zeigt sie alle: zuerst die {propres} des 3D-Rundgangs, dann die aus den Sammlungen der Welt, dann alle Werke jedes Künstlers in den Museen der Welt. Alles lädt von selbst: Tippen Sie auf ein Werk, um es groß zu sehen."),
+                "it": ("Tutte le opere della mostra e dei suoi artisti",
+                       f"Le {propres} opere della visita, {fine(n)} opere collegate nelle collezioni del mondo e tutte le opere di ogni artista nei musei, nella stessa pagina →",
+                       f"{fine(n)} opere in più nelle collezioni del mondo",
+                       "Opere degli stessi artisti e sullo stesso tema nei grandi musei, dalla più antica alla più recente.",
+                       f"Tutte le opere: {fine(propres + n)}…",
+                       f"Questa pagina le mostra tutte: prima le {propres} della visita 3D, poi quelle delle collezioni del mondo, poi tutte le opere di ogni artista nei musei del mondo. Tutto si carica da sé: tocca un'opera per vederla in grande."),
+                "pt": ("Todas as obras da exposição e dos seus artistas",
+                       f"As {propres} obras da visita, {fine(n)} obras relacionadas nas coleções do mundo e todas as obras de cada artista nos museus, na mesma página →",
+                       f"{fine(n)} obras a mais nas coleções do mundo",
+                       "Obras dos mesmos artistas e do mesmo tema nos grandes museus, da mais antiga à mais recente.",
+                       f"Todas as obras: {fine(propres + n)}…",
+                       f"Esta página mostra-as todas: primeiro as {propres} da visita 3D, depois as das coleções do mundo e, por fim, todas as obras de cada artista nos museus do mundo. Tudo aparece sozinho: toque numa obra para a ver em grande."),
             }[code]
             css = f'<link rel="stylesheet" href="{base}/monde/app.css"/></head>'
             # La galerie 3D : les puces ne proposent que les œuvres liées qui existent.
