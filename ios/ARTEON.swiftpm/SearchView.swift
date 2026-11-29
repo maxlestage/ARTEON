@@ -187,7 +187,7 @@ struct WorkGrid: View {
                     WorkCard(
                         work: item.2,
                         subtitle: showExhibition
-                            ? [item.2.artist, item.1.name].filter { !$0.isEmpty }.joined(separator: " · ")
+                            ? [item.2.artistName, item.1.name].filter { !$0.isEmpty }.joined(separator: " · ")
                             : nil
                     )
                 }

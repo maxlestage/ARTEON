@@ -6,6 +6,7 @@
 use std::collections::BTreeMap;
 
 use crate::artworks::{Artwork, Exhibition, Hook, Sculpture, Side, WALL};
+use crate::langue::t;
 
 /// La nouvelle place d'un tableau.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -121,14 +122,14 @@ pub fn art_problems(ex: &Exhibition, edits: &Edits, i: usize) -> Vec<String> {
     );
     let half = room.wall_length(art.hook.side) / 2.0 - WALL;
     if start < -half || end > half {
-        out.push("le tableau dépasse du mur".to_owned());
+        out.push(t("le tableau dépasse du mur", "the painting extends beyond the wall", "el cuadro sobresale del muro").to_owned());
     }
     if art.hook.center + art.height / 2.0 > room.height - 0.25 {
-        out.push("le tableau est trop haut pour la salle".to_owned());
+        out.push(t("le tableau est trop haut pour la salle", "the painting is too tall for the room", "el cuadro es demasiado alto para la sala").to_owned());
     }
     for d in room.doors.iter().filter(|d| d.side == art.hook.side) {
         if start < d.position + d.width / 2.0 && d.position - d.width / 2.0 < end {
-            out.push("le tableau est sur une porte".to_owned());
+            out.push(t("le tableau est sur une porte", "the painting is over a door", "el cuadro está sobre una puerta").to_owned());
         }
     }
     for k in (0..ex.artworks.len()).filter(|&k| k != i) {
@@ -139,7 +140,7 @@ pub fn art_problems(ex: &Exhibition, edits: &Edits, i: usize) -> Vec<String> {
                 other.hook.position + other.width / 2.0 + 0.5,
             );
             if start < b && a < end {
-                out.push(format!("il chevauche « {} »", other.title));
+                out.push(crate::tf!("il chevauche « {} »", "it overlaps “{}”", "se solapa con «{}»", other.title));
             }
         }
     }
@@ -155,15 +156,15 @@ pub fn sculpture_problems(ex: &Exhibition, edits: &Edits, i: usize) -> Vec<Strin
     if dx.abs() + s.radius > room.width / 2.0 - WALL - 0.3
         || dz.abs() + s.radius > room.depth / 2.0 - WALL - 0.3
     {
-        out.push("trop près d'un mur".to_owned());
+        out.push(t("trop près d'un mur", "too close to a wall", "demasiado cerca de un muro").to_owned());
     }
     if s.plinth + s.height > room.height - 0.2 {
-        out.push("elle touche le plafond".to_owned());
+        out.push(t("elle touche le plafond", "it touches the ceiling", "toca el techo").to_owned());
     }
     for d in room.doors {
         let (x, z) = room.point_on(d.side, d.position);
         if (x - s.x).hypot(z - s.z) < s.radius + 1.6 {
-            out.push("elle bloque une porte".to_owned());
+            out.push(t("elle bloque une porte", "it blocks a door", "bloquea una puerta").to_owned());
         }
     }
     out

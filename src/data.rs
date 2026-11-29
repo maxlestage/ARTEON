@@ -22,8 +22,10 @@ impl ExhibitionData {
     /// Vérifie un fichier téléchargé : son en-tête et sa taille.
     pub fn new(ex: &Exhibition, bytes: Vec<u8>) -> Result<ExhibitionData, String> {
         if bytes.len() != ex.data_size as usize || !bytes.starts_with(b"ARTN\x01") {
-            return Err(format!(
+            return Err(crate::tf!(
                 "données de « {} » invalides ({} octets au lieu de {})",
+                "invalid data for “{}” ({} bytes instead of {})",
+                "datos de «{}» no válidos ({} bytes en lugar de {})",
                 ex.slug,
                 bytes.len(),
                 ex.data_size

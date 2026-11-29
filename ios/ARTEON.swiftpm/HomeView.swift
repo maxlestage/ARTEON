@@ -317,7 +317,7 @@ struct WorkRow: View {
             LazyHStack(spacing: 14) {
                 ForEach(items, id: \.0) { item in
                     NavigationLink(value: Route.work(item.0)) {
-                        WorkCard(work: item.2, subtitle: item.2.artist.isEmpty ? item.1.name : item.2.artist)
+                        WorkCard(work: item.2, subtitle: item.2.artist.isEmpty ? item.1.name : item.2.artistName)
                             .frame(width: 190)
                     }
                     .buttonStyle(.plain)

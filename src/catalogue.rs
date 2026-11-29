@@ -12,7 +12,7 @@
 
 use paquets::serde_json::{Value, json};
 
-use arteon::artworks::{Artist, Artwork, Credit, Exhibition, Notice, Sculpture};
+use arteon::artworks::{Artist, Artwork, Credit, EXHIBITIONS, Exhibition, Notice, Sculpture};
 
 /// Arrondi au centimètre (le JSON reste lisible et léger).
 fn cm(v: f32) -> f64 {
@@ -40,22 +40,22 @@ fn notice(n: &Notice) -> Value {
 
 fn credit(c: &Credit) -> Value {
     json!({
-        "author": c.author,
-        "licence": c.licence_or_default(),
+        "author": arteon::langue::credit_author(c.author),
+        "licence": arteon::langue::licence(c.licence),
         "source": c.source,
     })
 }
 
-fn artist(a: &Artist) -> Value {
+fn artist(a: &Artist, name: &str) -> Value {
     json!({
-        "name": a.name,
+        "name": name,
         "life": a.life,
         "biography": a.biography,
         "style": a.style,
     })
 }
 
-fn artwork(ex: &Exhibition, a: &Artwork) -> Value {
+fn artwork(ex: &Exhibition, a: &Artwork, artist: Option<&str>) -> Value {
     // Le tableau sur le plan : le long de son mur, un peu en retrait (comme le plan du site).
     let r = &ex.rooms[a.hook.room];
     let (ix, iz) = a.hook.side.inward();
@@ -72,7 +72,10 @@ fn artwork(ex: &Exhibition, a: &Artwork) -> Value {
         "kind": "painting",
         "slug": a.slug,
         "title": a.title,
-        "artist": a.artist_in(ex),
+        "artist": artist.unwrap_or(ex.artist),
+        // Le nom à afficher dans la langue du catalogue, quand il diffère du nom français
+        // (« Caravaggio ») : les cartes de partage et le cartel de l'application.
+        "artist_label": Some(a.artist_in(ex)).filter(|l| *l != artist.unwrap_or(ex.artist)),
         "year": a.year,
         "technique": a.technique,
         "collection": a.collection,
@@ -86,13 +89,14 @@ fn artwork(ex: &Exhibition, a: &Artwork) -> Value {
     })
 }
 
-fn sculpture(s: &Sculpture) -> Value {
+fn sculpture(s: &Sculpture, artist: &str) -> Value {
     json!({
         "spot": [cm(s.x), cm(s.z), cm(s.radius.max(0.5))],
         "kind": "sculpture",
         "slug": s.slug,
         "title": s.title,
-        "artist": s.artist,
+        "artist": artist,
+        "artist_label": Some(s.artist).filter(|l| *l != artist),
         "year": s.year,
         "technique": s.technique,
         "collection": s.collection,
@@ -102,17 +106,24 @@ fn sculpture(s: &Sculpture) -> Value {
         "width": s.radius * 2.0,
         "height": s.height,
         // Les sculptures sont des scans 3D du Smithsonian, publiés en CC0.
-        "credit": json!({ "author": "Smithsonian Institution (scan 3D)", "licence": "CC0", "source": "https://3d.si.edu/" }),
+        "credit": json!({ "author": arteon::langue::t("Smithsonian Institution (scan 3D)", "Smithsonian Institution (3D scan)", "Smithsonian Institution (escaneo 3D)"), "licence": "CC0", "source": "https://3d.si.edu/" }),
         "notice": notice(&s.notice),
     })
 }
 
 fn exhibition(ex: &Exhibition) -> Value {
+    // Les noms d'artistes restent ceux du français (« Le Caravage », « Inde du Sud, époque
+    // chola ») : l'application range les artistes et interroge l'API ARTEON sous ce nom. Les
+    // pages traduites les affichent dans leur langue (expositions/traductions/<langue>/noms.toml).
+    let fr = EXHIBITIONS.iter().find(|f| f.slug == ex.slug).unwrap_or(ex);
     let works: Vec<Value> = ex
         .artworks
         .iter()
-        .map(|a| artwork(ex, a))
-        .chain(ex.sculptures.iter().map(sculpture))
+        .enumerate()
+        .map(|(i, a)| artwork(ex, a, fr.artworks.get(i).and_then(|f| f.artist).or(a.artist)))
+        .chain(ex.sculptures.iter().enumerate().map(|(i, s)| {
+            sculpture(s, fr.sculptures.get(i).map_or(s.artist, |f| f.artist))
+        }))
         .collect();
     // Les numéros des salles dans le parcours (les couloirs n'en ont pas).
     let numbers: Vec<usize> = ex.galleries().map(|(i, _)| i).collect();
@@ -157,7 +168,12 @@ fn exhibition(ex: &Exhibition) -> Value {
             let (ix, iz) = side.inward();
             [cm(x), cm(z), cm(ix), cm(iz)]
         }),
-        "artists": ex.artists.iter().map(artist).collect::<Vec<_>>(),
+        "artists": ex
+            .artists
+            .iter()
+            .enumerate()
+            .map(|(i, a)| artist(a, fr.artists.get(i).map_or(a.name, |f| f.name)))
+            .collect::<Vec<_>>(),
         "works": works,
     })
 }
@@ -180,7 +196,6 @@ pub fn catalogue_json() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use arteon::artworks::EXHIBITIONS;
 
     #[test]
     fn every_exhibition_and_work_is_in_the_catalogue() {
@@ -216,5 +231,31 @@ mod tests {
         // Les textes longs sont bien là (ils ne manquent qu'au WebAssembly).
         let iris = &list[0]["works"][0]["notice"]["description"];
         assert!(iris.as_str().is_some_and(|d| d.len() > 40), "{iris}");
+    }
+
+    #[test]
+    fn translated_catalogues_keep_the_french_artist_names() {
+        // Les pages anglaises disent « Caravaggio » ; l'application range les artistes (et
+        // interroge l'API) sous le nom français, dans toutes les langues.
+        let fr = catalogue();
+        for l in [arteon::langue::Lang::En, arteon::langue::Lang::Es] {
+            arteon::langue::set_lang(l);
+            let tr = catalogue();
+            for (a, b) in fr["exhibitions"].as_array().unwrap().iter().zip(tr["exhibitions"].as_array().unwrap()) {
+                for (x, y) in a["works"].as_array().unwrap().iter().zip(b["works"].as_array().unwrap()) {
+                    if x["artist"] != a["artist"] {
+                        assert_eq!(x["artist"], y["artist"], "{} ({:?})", a["slug"], l);
+                    }
+                }
+                for (x, y) in a["artists"].as_array().unwrap().iter().zip(b["artists"].as_array().unwrap()) {
+                    assert_eq!(x["name"], y["name"], "{} ({:?})", a["slug"], l);
+                }
+            }
+        }
+        arteon::langue::set_lang(arteon::langue::Lang::Fr);
+        assert!(
+            arteon::langue::Lang::En.exhibitions().iter().flat_map(|e| e.artists).any(|a| a.name == "Caravaggio"),
+            "les pages anglaises traduisent les noms (expositions/traductions/en/noms.toml)"
+        );
     }
 }
