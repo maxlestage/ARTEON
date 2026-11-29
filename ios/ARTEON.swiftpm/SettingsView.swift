@@ -120,6 +120,9 @@ struct SettingsView: View {
                 Link(destination: URL(string: "https://github.com/maxlestage/ARTEON")!) {
                     Label(L("Le code d'ARTEON (licence MIT)", "ARTEON's source code (MIT licence)", "El código de ARTEON (licencia MIT)"), systemImage: "chevron.left.forwardslash.chevron.right")
                 }
+                Link(destination: URL(string: "https://www.instagram.com/arteon.virtuel/")!) {
+                    Label(L("ARTEON sur Instagram · @arteon.virtuel", "ARTEON on Instagram · @arteon.virtuel", "ARTEON en Instagram · @arteon.virtuel"), systemImage: "camera")
+                }
                 Link(destination: URL(string: "https://commons.wikimedia.org/")!) {
                     Label("Wikimedia Commons", systemImage: "photo.on.rectangle")
                 }

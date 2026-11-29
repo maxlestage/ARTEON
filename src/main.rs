@@ -23,6 +23,8 @@ mod style;
 const AUTHOR: &str = "Maxime Nathan Lestage";
 
 const REPOSITORY: &str = "https://github.com/maxlestage/ARTEON";
+/// Le compte Instagram du musée (pied de page ; même adresse dans l'application iOS).
+const INSTAGRAM: &str = "https://www.instagram.com/arteon.virtuel/";
 
 // ─── Mise en page commune ────────────────────────────────────────────────────
 
@@ -234,7 +236,19 @@ fn layout(
     Page::new(title)
         .lang(lang().code())
         .description(description.into())
-        .seo(Seo::new().site_name("ARTEON").title_template("%s · ARTEON"))
+        .seo(
+            Seo::new()
+                .site_name("ARTEON")
+                .title_template("%s · ARTEON")
+                .locale(match lang() {
+                    Lang::Fr => "fr_FR",
+                    Lang::En => "en_GB",
+                    Lang::Es => "es_ES",
+                })
+                .image(share_image(current))
+                .meta_property("og:image:width", "1200")
+                .meta_property("og:image:height", "630"),
+        )
         .view_transitions()
         .prefetch(Prefetch::Hover)
         .stylesheet(style_url())
@@ -256,6 +270,36 @@ fn layout(
         )
         .body(page)
         .body(site_footer())
+}
+
+/// L'adresse publique du site (`SITE_URL`, GitHub Pages par défaut) : les images de partage
+/// y sont, et les réseaux sociaux veulent une adresse complète.
+fn site_url() -> &'static str {
+    static URL: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    URL.get_or_init(|| {
+        std::env::var("SITE_URL")
+            .ok()
+            .filter(|u| u.starts_with("http"))
+            .unwrap_or_else(|| "https://maxlestage.github.io/ARTEON".to_owned())
+            .trim_end_matches('/')
+            .to_owned()
+    })
+}
+
+/// L'image de partage d'une page (Open Graph), faite par outils/partage.py : la carte de
+/// l'œuvre, de l'exposition, ou celle du musée pour les autres pages ; dans la langue de la
+/// page. `current` est l'adresse de la page sans la langue (`/van-gogh/oeuvres/iris`).
+fn share_image(current: &str) -> String {
+    let mut parts = current.trim_matches('/').split('/');
+    let ex = parts.next().and_then(|slug| lang().exhibitions().iter().find(|e| e.slug == slug));
+    let card = match (ex, parts.next(), parts.next()) {
+        (Some(ex), Some("oeuvres"), Some(work)) if ex.works().any(|w| w.slug() == work) => {
+            format!("{}/{work}", ex.slug)
+        }
+        (Some(ex), _, _) => ex.slug.to_owned(),
+        _ => "arteon".to_owned(),
+    };
+    format!("{}/partage/{}/{card}.jpg", site_url(), lang().code())
 }
 
 /// L'adresse de la feuille de style, avec son empreinte (le navigateur la garde, et en
@@ -387,7 +431,12 @@ fn site_footer() -> Element {
                                 .child(li().text("100 % Rust"))
                                 .child(li().text("WebAssembly"))
                                 .child(li().text("egui"))
-                                .child(li().child(external(a().href(REPOSITORY).text("GitHub")))),
+                                .child(li().child(external(a().href(REPOSITORY).text("GitHub"))))
+                                .child(li().child(external(
+                                    a().href(INSTAGRAM)
+                                        .attr("aria-label", t("ARTEON sur Instagram", "ARTEON on Instagram", "ARTEON en Instagram"))
+                                        .text("Instagram"),
+                                ))),
                         ),
                 )
                 .child(
@@ -415,6 +464,7 @@ fn site_footer() -> Element {
                         (t("Crédits et licences", "Credits and licences", "Créditos y licencias"), "/credits".to_owned(), false),
                         (t("Ajouter une œuvre", "Add an artwork", "Añadir una obra"), "/ajouter".to_owned(), false),
                         (t("Code source", "Source code", "Código fuente"), REPOSITORY.to_owned(), true),
+                        ("Instagram · @arteon.virtuel", INSTAGRAM.to_owned(), true),
                     ],
                 )),
         )
