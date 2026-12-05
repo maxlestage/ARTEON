@@ -20,7 +20,7 @@ private let live: Catalogue? = {
     // vérifications tournent sur le Mac (xcodebuild test).
     return nil
     #else
-    guard let data = try? Data(contentsOf: URL(string: "https://maxlestage.github.io/ARTEON/catalogue.json")!)
+    guard let data = try? Data(contentsOf: URL(string: "https://arteon-1ed4594ee106.herokuapp.com/catalogue.json")!)
     else { return nil }
     return try? Catalogue.decode(data)
     #endif

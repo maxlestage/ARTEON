@@ -94,7 +94,7 @@ private func fixture() throws -> Catalogue {
 @Test func lesImagesSeTrouventSurLeSite() {
     #expect(
         Site.url("tableaux/van-gogh/tournesols.jpg").absoluteString
-            == "https://maxlestage.github.io/ARTEON/tableaux/van-gogh/tournesols.jpg"
+            == "https://arteon-1ed4594ee106.herokuapp.com/tableaux/van-gogh/tournesols.jpg"
     )
     #expect(Site.url("catalogue.json").lastPathComponent == "catalogue.json")
 }

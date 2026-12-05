@@ -77,3 +77,25 @@ rm -rf pkg
 "$bin/wasm-bindgen" --target web --no-typescript --remove-name-section --remove-producers-section \
   --out-dir pkg "$target/wasm32-unknown-unknown/wasm-release/arteon.wasm"
 echo "       îlots prêts dans pkg/"
+
+# Les images de partage (Open Graph) de l'accueil et de chaque exposition, dans les six
+# langues (outils/partage.py, d'après le site exporté), servies à /partage/. Si elles ne
+# peuvent pas être faites (Python ou Pillow absents), les pages partagent l'image de leur
+# œuvre : le déploiement continue.
+echo "-----> Les images de partage"
+(
+  set -e
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT
+  command -v python3 > /dev/null
+  if ! python3 -c "import PIL" 2> /dev/null; then
+    python3 -m pip install --quiet --target "$tmp/py" pillow \
+      || python3 -m pip install --quiet --break-system-packages --target "$tmp/py" pillow
+    export PYTHONPATH="$tmp/py"
+  fi
+  ARTEON_DONNEES=donnees timeout 600 target/release/arteon export "$tmp/site" > /dev/null
+  timeout 600 python3 outils/partage.py "$tmp/site" "$(config SITE_URL https://arteon-1ed4594ee106.herokuapp.com)"
+  rm -rf public/partage
+  cp -r "$tmp/site/partage" public/partage
+  echo "       $(find public/partage -name '*.jpg' | wc -l) cartes dans public/partage/"
+) || echo "       pas d'images de partage cette fois (les pages partagent l'image de leur œuvre)"

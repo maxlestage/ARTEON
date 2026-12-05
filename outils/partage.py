@@ -86,7 +86,9 @@ TEXTES = {
 }
 # Les langues dont chaque œuvre a sa propre carte ; dans les autres, une œuvre partage la
 # carte de son exposition (src/main.rs, share_image) : le site reste léger.
-CARTES_OEUVRES = {"fr", "en", "es"}
+# Aucune pour l'instant : le site est servi par Heroku, dont l'application compilée doit rester
+# sous 500 Mo (une carte par œuvre et par langue, c'est 150 Mo de plus).
+CARTES_OEUVRES: set[str] = set()
 # Les œuvres de l'accueil : les vitrines de quatre expositions, si elles sont là.
 VITRINES = ["van-gogh", "klimt", "vermeer-rembrandt", "monet"]
 
@@ -328,28 +330,50 @@ def langue_entiere(args):
     site, langue, domaine = args
     site = Path(site)
     chemin = site / ("catalogue.json" if langue == "fr" else f"{langue}/catalogue.json")
-    catalogue = json.loads(chemin.read_text(encoding="utf-8"))
+    # Les textes sur une ligne : une date ou un cartel des expositions éphémères peut contenir
+    # un saut de ligne, que Pillow ne sait pas mesurer.
+    catalogue = une_ligne(json.loads(chemin.read_text(encoding="utf-8")))
     dossier = site / "partage" / langue
-    carte_accueil(site, langue, catalogue, domaine, dossier / "arteon.jpg")
-    n = 1
-    for ex in catalogue["exhibitions"]:
-        carte_exposition(site, langue, ex, domaine, dossier / f"{ex['slug']}.jpg")
-        n += 1
-        for w in (ex["works"] if langue in CARTES_OEUVRES else []):
-            carte_oeuvre(site, langue, ex, w, domaine, dossier / ex["slug"] / f"{w['slug']}.jpg")
+    n, ratees = 0, 0
+
+    def carte(fonction, *args):
+        """Une carte ; une carte ratée est signalée et sautée, les autres se font quand même."""
+        nonlocal n, ratees
+        try:
+            fonction(*args)
             n += 1
-    return langue, n
+        except Exception as erreur:  # noqa: BLE001
+            ratees += 1
+            print(f"partage : {langue} : {args[-1].name} sautée ({erreur})", file=sys.stderr)
+
+    carte(carte_accueil, site, langue, catalogue, domaine, dossier / "arteon.jpg")
+    for ex in catalogue["exhibitions"]:
+        carte(carte_exposition, site, langue, ex, domaine, dossier / f"{ex['slug']}.jpg")
+        for w in (ex["works"] if langue in CARTES_OEUVRES else []):
+            carte(carte_oeuvre, site, langue, ex, w, domaine, dossier / ex["slug"] / f"{w['slug']}.jpg")
+    return langue, n, ratees
+
+
+def une_ligne(valeur):
+    """Les textes d'un JSON sans sauts de ligne ni espaces répétées."""
+    if isinstance(valeur, str):
+        return " ".join(valeur.split())
+    if isinstance(valeur, list):
+        return [une_ligne(v) for v in valeur]
+    if isinstance(valeur, dict):
+        return {k: une_ligne(v) for k, v in valeur.items()}
+    return valeur
 
 
 def main():
     if len(sys.argv) < 2:
         sys.exit("usage : python3 outils/partage.py <site exporté> [adresse du site]")
     site = Path(sys.argv[1])
-    adresse = sys.argv[2] if len(sys.argv) > 2 else os.environ.get("SITE_URL", "https://maxlestage.github.io/ARTEON")
+    adresse = sys.argv[2] if len(sys.argv) > 2 else os.environ.get("SITE_URL", "https://arteon-1ed4594ee106.herokuapp.com")
     domaine = adresse.split("://", 1)[-1].rstrip("/")
     with ProcessPoolExecutor(max_workers=os.cpu_count() or 3) as pool:
-        for langue, n in pool.map(langue_entiere, [(str(site), l, domaine) for l in TEXTES]):
-            print(f"partage : {n} cartes en {langue}")
+        for langue, n, ratees in pool.map(langue_entiere, [(str(site), l, domaine) for l in TEXTES]):
+            print(f"partage : {n} cartes en {langue}" + (f" ({ratees} sautées)" if ratees else ""))
 
 
 if __name__ == "__main__":

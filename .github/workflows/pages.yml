@@ -1,30 +1,22 @@
-# Publie ARTEON sur GitHub Pages : le site complet (présentation, galerie 3D, catalogue,
-# guide « Ajouter une œuvre ») exporté en fichiers statiques, avec les îlots 3D
-# compilés en WebAssembly. Modifier expositions/*.toml ou public/tableaux/ sur master
-# republie le musée.
+# Vérifie ARTEON à chaque push : le site est compilé, testé et exporté en fichiers
+# statiques (présentation, galerie 3D, catalogues, pages des œuvres), avec les îlots 3D
+# compilés en WebAssembly.
 #
-# - À chaque push, le site est compilé, testé et exporté (vérifie que tout marche).
-# - Sur la branche par défaut (et à la demande), il est en plus déployé sur Pages.
-# - Chaque lundi, il est refait et redéployé : les expositions éphémères
-#   (outils/ephemeres.py) changent avec ce que les musées exposent cette semaine.
+# Le musée est en ligne sur Heroku (heroku.yml) : depuis que le dépôt est privé, GitHub Pages
+# n'est plus disponible (il l'est pour un dépôt public, ou avec un compte payant). La
+# publication sur Pages, la moisson des collections du monde et les catalogues des artistes
+# (des heures de calcul, à décompter des minutes d'Actions d'un dépôt privé) ne tournent plus
+# que si la variable du dépôt PUBLIER_PAGES vaut 1 (Settings → Secrets and variables →
+# Actions → Variables), et alors à la demande (Actions → GitHub Pages → Run workflow) ou à
+# chaque push sur la branche par défaut.
 #
-# Réglage unique du dépôt : Settings → Pages → Source : « GitHub Actions ».
-# (L'étape `configure-pages` essaie de l'activer toute seule si ce n'est pas fait.)
+# Pour publier sur Pages : PUBLIER_PAGES = 1, et Settings → Pages → Source : « GitHub Actions ».
 name: GitHub Pages
 
 on:
   push:
   pull_request:
   workflow_dispatch:
-  schedule:
-    # Le lundi : la grande construction (annuaire, grande moisson, 90 minutes de catalogues).
-    - cron: "17 5 * * 1"
-    # Toutes les trois heures : une construction ordinaire qui fait avancer les catalogues des
-    # artistes (45 minutes de calcul). Sans elle, ils n'avançaient qu'aux mises en ligne : au
-    # rythme d'environ 900 artistes par passage, les 47 000 sont faits en une semaine.
-    # GitHub lance souvent ses tâches planifiées avec des heures de retard : une construction
-    # lancée à la main (Actions → GitHub Pages → Run workflow) fait exactement la même chose.
-    - cron: "23 */3 * * *"
 
 permissions:
   contents: read
@@ -132,7 +124,7 @@ jobs:
       # rien avec un domaine personnalisé). Seulement là où l'on déploie.
       - name: Configurer Pages
         id: pages
-        if: github.event_name != 'pull_request' && github.ref_name == (github.event.repository.default_branch || 'master')
+        if: vars.PUBLIER_PAGES == '1' && github.event_name != 'pull_request' && github.ref_name == (github.event.repository.default_branch || 'master')
         uses: actions/configure-pages@v6
         # Si Pages ne peut pas être activé automatiquement, l'export continue avec le
         # chemin `/<dépôt>` (le bon pour https://<compte>.github.io/<dépôt>/).
@@ -154,6 +146,7 @@ jobs:
       # l'accueil, chaque exposition et chaque œuvre (outils/partage.py, moins d'une minute).
       # Les pages exportées y renvoient : sans elles, un lien partagé n'aurait pas d'image.
       - name: Images de partage
+        if: vars.PUBLIER_PAGES == '1'
         env:
           SITE_URL: ${{ steps.pages.outputs.base_url || format('https://{0}.github.io/{1}', github.repository_owner, github.event.repository.name) }}
         run: |
@@ -172,7 +165,7 @@ jobs:
       # page /monde/, ses données et ses vignettes. Le cache est celui de l'application iOS
       # (même moisson) : seules les nouveautés se téléchargent. Sur la branche par défaut.
       - uses: actions/cache/restore@v6
-        if: github.event_name != 'pull_request' && github.ref_name == (github.event.repository.default_branch || 'master')
+        if: vars.PUBLIER_PAGES == '1' && github.event_name != 'pull_request' && github.ref_name == (github.event.repository.default_branch || 'master')
         with:
           path: target/collections-cache
           key: collections-v1-${{ github.run_id }}
@@ -187,7 +180,7 @@ jobs:
         run: python3 outils/annuaire.py --minutes 40
 
       - name: Les collections du monde (site)
-        if: github.event_name != 'pull_request' && github.ref_name == (github.event.repository.default_branch || 'master')
+        if: vars.PUBLIER_PAGES == '1' && github.event_name != 'pull_request' && github.ref_name == (github.event.repository.default_branch || 'master')
         continue-on-error: true
         timeout-minutes: 150
         run: |
@@ -221,14 +214,14 @@ jobs:
           du -sh target/collections-cache/* 2>/dev/null | sort -h | tail -12 || true
 
       - uses: actions/cache/save@v6
-        if: always() && github.event_name != 'pull_request' && github.ref_name == (github.event.repository.default_branch || 'master')
+        if: always() && vars.PUBLIER_PAGES == '1' && github.event_name != 'pull_request' && github.ref_name == (github.event.repository.default_branch || 'master')
         continue-on-error: true
         with:
           path: target/collections-cache
           key: collections-v1-pages-${{ github.event_name }}-${{ steps.jour.outputs.jour }}
 
       - name: Ménage des caches (collections)
-        if: always() && github.event_name != 'pull_request' && github.ref_name == (github.event.repository.default_branch || 'master')
+        if: always() && vars.PUBLIER_PAGES == '1' && github.event_name != 'pull_request' && github.ref_name == (github.event.repository.default_branch || 'master')
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -240,14 +233,14 @@ jobs:
       # la lisent d'abord : elle marche sans serveur. Les réponses de moins d'une semaine sont
       # reprises du cache ; le reste se calcule au fil des constructions (25 minutes par fois).
       - uses: actions/cache/restore@v6
-        if: github.event_name != 'pull_request' && github.ref_name == (github.event.repository.default_branch || 'master')
+        if: vars.PUBLIER_PAGES == '1' && github.event_name != 'pull_request' && github.ref_name == (github.event.repository.default_branch || 'master')
         with:
           path: target/api-cache
           key: api-v1-${{ github.run_id }}
           restore-keys: api-v1-
 
       - name: L'API statique (les œuvres de chaque artiste)
-        if: github.event_name != 'pull_request' && github.ref_name == (github.event.repository.default_branch || 'master')
+        if: vars.PUBLIER_PAGES == '1' && github.event_name != 'pull_request' && github.ref_name == (github.event.repository.default_branch || 'master')
         continue-on-error: true
         timeout-minutes: 110
         run: |
@@ -274,13 +267,13 @@ jobs:
           du -sh --apparent-size dist/api dist
 
       - uses: actions/cache/save@v6
-        if: always() && github.event_name != 'pull_request' && github.ref_name == (github.event.repository.default_branch || 'master')
+        if: always() && vars.PUBLIER_PAGES == '1' && github.event_name != 'pull_request' && github.ref_name == (github.event.repository.default_branch || 'master')
         with:
           path: target/api-cache
           key: api-v1-${{ github.run_id }}
 
       - name: Ménage des caches (catalogues)
-        if: always() && github.event_name != 'pull_request' && github.ref_name == (github.event.repository.default_branch || 'master')
+        if: always() && vars.PUBLIER_PAGES == '1' && github.event_name != 'pull_request' && github.ref_name == (github.event.repository.default_branch || 'master')
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -322,6 +315,7 @@ jobs:
           done
 
       - uses: actions/upload-pages-artifact@v5
+        if: vars.PUBLIER_PAGES == '1' && github.event_name != 'pull_request'
         with:
           path: dist
           # Le fichier .nojekyll (src/export.rs) commence par un point.
@@ -330,7 +324,7 @@ jobs:
   deploy:
     name: Déployer sur GitHub Pages
     needs: build
-    if: github.event_name != 'pull_request' && github.ref_name == (github.event.repository.default_branch || 'master')
+    if: vars.PUBLIER_PAGES == '1' && github.event_name != 'pull_request' && github.ref_name == (github.event.repository.default_branch || 'master')
     runs-on: ubuntu-latest
     permissions:
       pages: write

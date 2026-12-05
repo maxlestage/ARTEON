@@ -279,8 +279,8 @@ Le site et l'application parlent français (à `/`), anglais (`/en/`), espagnol 
 
 Un lien vers ARTEON partagé dans Messages, WhatsApp, Instagram ou Facebook — depuis le site, ou depuis l'application, qui partage l'adresse de la page — s'affiche avec une carte aux couleurs du site (1200 × 630), dans la langue de la page : celle du musée pour l'accueil et les pages générales, celle de l'exposition (l'œuvre de sa vitrine, ses chiffres), ou celle de l'œuvre (son image et son cartel).
 
-- [`outils/partage.py`](outils/partage.py) les dessine d'après le site exporté (les trois `catalogue.json` et les images), en moins d'une minute : `python3 outils/partage.py dist`. Police Inter ([`assets/fonts/`](assets/fonts), licence OFL), Pillow.
-- Chaque page y renvoie par `og:image` (`share_image` dans `src/main.rs`), avec l'adresse complète du site (`SITE_URL`, GitHub Pages par défaut) : le site servi par Heroku montre les mêmes cartes.
+- [`outils/partage.py`](outils/partage.py) dessine la carte de l'accueil et de chaque exposition d'après le site exporté (les `catalogue.json` et les images), en moins d'une minute : `python3 outils/partage.py dist`. Police Inter ([`assets/fonts/`](assets/fonts), licence OFL), Pillow. `heroku-build.sh` les fait à chaque déploiement, dans `public/partage/`.
+- Chaque page y renvoie par `og:image` (`share_image` dans `src/main.rs`), avec l'adresse complète du site (`SITE_URL`, Heroku par défaut) ; une page d'œuvre partage l'image de l'œuvre. Si une carte manque, la page partage l'image de la vitrine de son exposition.
 - Le compte Instagram du musée : [@arteon.virtuel](https://www.instagram.com/arteon.virtuel/) (pied de page du site, Réglages de l'application).
 
 ## Les styles, les genres, les techniques et les sujets
@@ -334,7 +334,9 @@ Tout se fait depuis le navigateur du téléphone, avec le [buildpack emk/rust](h
 
 ## Publier sur GitHub Pages
 
-Le site est publié automatiquement par le workflow `.github/workflows/pages.yml` à chaque push sur la branche par défaut (`master`), ou à la main depuis l'onglet **Actions** (« Run workflow »). Sur les autres branches et les pull requests, il compile, teste, exporte et vérifie le site sans le déployer.
+> **Le musée est en ligne sur Heroku** (`https://arteon-1ed4594ee106.herokuapp.com/`), que l'application iOS lit aussi. Depuis que le dépôt est privé, GitHub Pages n'est plus disponible : le workflow `pages.yml` compile, teste et exporte le site à chaque push, sans le publier. Pour publier de nouveau sur Pages (dépôt public, ou compte payant), mettre la variable du dépôt `PUBLIER_PAGES` à `1` ; la moisson des collections du monde et les catalogues des artistes (`/monde/`, `/api/`), qui ne sont faits que là, reviennent avec elle.
+
+Le site est publié par le workflow `.github/workflows/pages.yml` à chaque push sur la branche par défaut (`master`), ou à la main depuis l'onglet **Actions** (« Run workflow »). Sur les autres branches et les pull requests, il compile, teste, exporte et vérifie le site sans le déployer.
 
 Réglage unique du dépôt : **Settings → Pages → Build and deployment → Source : GitHub Actions**. Le workflow essaie de l'activer tout seul ; si le premier déploiement échoue avec « Pages not enabled », il suffit de faire ce réglage puis de relancer le workflow.
 

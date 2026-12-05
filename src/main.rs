@@ -241,9 +241,7 @@ fn layout(
                 .site_name("ARTEON")
                 .title_template("%s · ARTEON")
                 .locale(lang().locale())
-                .image(share_image(current))
-                .meta_property("og:image:width", "1200")
-                .meta_property("og:image:height", "630"),
+                .image(share_image(current)),
         )
         .view_transitions()
         .prefetch(Prefetch::Hover)
@@ -268,35 +266,62 @@ fn layout(
         .body(site_footer())
 }
 
-/// L'adresse publique du site (`SITE_URL`, GitHub Pages par défaut) : les images de partage
-/// y sont, et les réseaux sociaux veulent une adresse complète.
+/// L'adresse publique du site (`SITE_URL`, Heroku par défaut) : les images de partage y
+/// sont, et les réseaux sociaux veulent une adresse complète.
 fn site_url() -> &'static str {
     static URL: std::sync::OnceLock<String> = std::sync::OnceLock::new();
     URL.get_or_init(|| {
         std::env::var("SITE_URL")
             .ok()
             .filter(|u| u.starts_with("http"))
-            .unwrap_or_else(|| "https://maxlestage.github.io/ARTEON".to_owned())
+            .unwrap_or_else(|| "https://arteon-1ed4594ee106.herokuapp.com".to_owned())
             .trim_end_matches('/')
             .to_owned()
     })
 }
 
-/// L'image de partage d'une page (Open Graph), faite par outils/partage.py : la carte de
-/// l'œuvre, de l'exposition, ou celle du musée pour les autres pages ; dans la langue de la
-/// page. `current` est l'adresse de la page sans la langue (`/van-gogh/oeuvres/iris`).
+/// L'image de partage d'une page (Open Graph) : la carte de son exposition, ou celle du musée
+/// pour les autres pages, dans la langue de la page (outils/partage.py, à chaque déploiement
+/// sur Heroku, dans `public/partage/`). Une œuvre partage sa propre image. Si la carte n'a
+/// pas pu être faite, l'image de la vitrine de l'exposition. `current` est l'adresse de la
+/// page sans la langue (`/van-gogh/oeuvres/iris`).
 fn share_image(current: &str) -> String {
     let mut parts = current.trim_matches('/').split('/');
     let ex = parts.next().and_then(|slug| lang().exhibitions().iter().find(|e| e.slug == slug));
-    let card = match (ex, parts.next(), parts.next()) {
-        // (Les langues ajoutées n'ont pas de carte par œuvre : celle de l'exposition.)
-        (Some(ex), Some("oeuvres"), Some(work)) if !lang().is_added() && ex.works().any(|w| w.slug() == work) => {
-            format!("{}/{work}", ex.slug)
+    let absolute = |url: String| if url.starts_with("http") { url } else { format!("{}{url}", site_url()) };
+    if let (Some(ex), Some("oeuvres"), Some(slug)) = (ex, parts.next(), parts.next()) {
+        if let Some(work) = ex.works().find(|w| w.slug() == slug) {
+            return absolute(match work {
+                arteon::artworks::Work::Art(a) => a.image_url(),
+                arteon::artworks::Work::Sculpture(s) => s.image_url(),
+            });
         }
-        (Some(ex), _, _) => ex.slug.to_owned(),
-        _ => "arteon".to_owned(),
-    };
-    format!("{}/partage/{}/{card}.jpg", site_url(), lang().code())
+    }
+    let card = ex.map_or("arteon", |e| e.slug);
+    let path = format!("/partage/{}/{card}.jpg", lang().code());
+    if card_exists(&path) {
+        return absolute(path);
+    }
+    match ex.and_then(|e| e.cover()).or_else(|| exhibitions().iter().find_map(|e| e.cover())) {
+        Some(art) => absolute(art.image_url()),
+        None => absolute(path),
+    }
+}
+
+/// La carte de partage existe-t-elle dans `public/` ? (Une fois par adresse.)
+fn card_exists(path: &str) -> bool {
+    use std::collections::HashMap;
+    use std::sync::{Mutex, OnceLock};
+    static SEEN: OnceLock<Mutex<HashMap<String, bool>>> = OnceLock::new();
+    let seen = SEEN.get_or_init(Default::default);
+    if let Some(&known) = seen.lock().ok().and_then(|m| m.get(path).copied()).as_ref() {
+        return known;
+    }
+    let exists = std::path::Path::new("public").join(path.trim_start_matches('/')).is_file();
+    if let Ok(mut m) = seen.lock() {
+        m.insert(path.to_owned(), exists);
+    }
+    exists
 }
 
 /// L'adresse de la feuille de style, avec son empreinte (le navigateur la garde, et en

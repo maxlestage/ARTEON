@@ -8,7 +8,7 @@ import Observation
 import FoundationNetworking
 #endif
 
-/// L'adresse du site, pour les mises à jour : GitHub Pages, ou une autre donnée au
+/// L'adresse du site, pour les mises à jour : l'application Heroku, ou une autre donnée au
 /// lancement par `-site https://…/` ou par la clé `ARTEONSite` de l'Info.plist.
 enum Site {
     static let base: URL = {
@@ -21,7 +21,8 @@ enum Site {
            let url = URL(string: text) {
             return url
         }
-        return URL(string: "https://maxlestage.github.io/ARTEON/")!
+        // Le site et le serveur Paquets sont la même application Heroku.
+        return Api.server
     }()
 
     /// L'adresse complète d'un chemin du site (`tableaux/van-gogh/iris.jpg`).

@@ -69,9 +69,11 @@ enum Api {
         return data
     }
 
-    /// Un fichier du site (`catalogue.json`, `monde/donnees/liste.json`).
+    /// Un fichier du site (`catalogue.json`, `monde/donnees/liste.json`). Une minute au plus :
+    /// le site est sur Heroku, dont le serveur s'endort sans visite et met jusqu'à une
+    /// trentaine de secondes à se réveiller.
     static func site(_ path: String) async throws -> Data {
-        try await data(Site.url(path))
+        try await data(Site.url(path), timeout: 60)
     }
 }
 
