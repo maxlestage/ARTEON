@@ -83,19 +83,33 @@ echo "       îlots prêts dans pkg/"
 # peuvent pas être faites (Python ou Pillow absents), les pages partagent l'image de leur
 # œuvre : le déploiement continue.
 echo "-----> Les images de partage"
-(
-  set -e
-  tmp=$(mktemp -d)
-  trap 'rm -rf "$tmp"' EXIT
-  command -v python3 > /dev/null
+cartes() {
+  local tmp=$1
+  command -v python3 > /dev/null || { echo "       pas de Python"; return 1; }
   if ! python3 -c "import PIL" 2> /dev/null; then
-    python3 -m pip install --quiet --target "$tmp/py" pillow \
-      || python3 -m pip install --quiet --break-system-packages --target "$tmp/py" pillow
+    # Pas de pip sur la pile Heroku : la roue de Pillow pour ce Python, prise sur PyPI et
+    # dépliée à part (bibliothèque standard seulement).
+    python3 - "$tmp/py" << 'PY' || return 1
+import json, sys, sysconfig, urllib.request, zipfile, io
+version = f"cp{sys.version_info.major}{sys.version_info.minor}"
+infos = json.load(urllib.request.urlopen("https://pypi.org/pypi/pillow/json", timeout=60))
+roues = [f for f in infos["urls"] if f["filename"].endswith(".whl") and f"-{version}-" in f["filename"]
+         and "manylinux" in f["filename"] and "x86_64" in f["filename"]]
+if not roues:
+    sys.exit(f"pas de roue Pillow pour {version}")
+octets = urllib.request.urlopen(roues[0]["url"], timeout=120).read()
+zipfile.ZipFile(io.BytesIO(octets)).extractall(sys.argv[1])
+print("       Pillow :", roues[0]["filename"])
+PY
     export PYTHONPATH="$tmp/py"
   fi
-  ARTEON_DONNEES=donnees timeout 600 target/release/arteon export "$tmp/site" > /dev/null
-  timeout 600 python3 outils/partage.py "$tmp/site" "$(config SITE_URL https://arteon-1ed4594ee106.herokuapp.com)"
+  ARTEON_DONNEES=donnees timeout 600 target/release/arteon export "$tmp/site" > /dev/null || return 1
+  timeout 600 python3 outils/partage.py "$tmp/site" "$(config SITE_URL https://arteon-1ed4594ee106.herokuapp.com)" || return 1
+  [ -d "$tmp/site/partage" ] || return 1
   rm -rf public/partage
   cp -r "$tmp/site/partage" public/partage
   echo "       $(find public/partage -name '*.jpg' | wc -l) cartes dans public/partage/"
-) || echo "       pas d'images de partage cette fois (les pages partagent l'image de leur œuvre)"
+}
+tmp_cartes=$(mktemp -d)
+cartes "$tmp_cartes" || echo "       pas d'images de partage cette fois (les pages partagent l'image de leur œuvre)"
+rm -rf "$tmp_cartes"
