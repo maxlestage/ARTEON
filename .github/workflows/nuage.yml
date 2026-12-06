@@ -89,6 +89,20 @@ jobs:
           python3 outils/monde_web.py target/monde target/collections-cache/vignettes dist
           du -sh dist/monde
 
+      # Les collections, Explorer et Musées partent tout de suite : l'application et le site les
+      # ont sans attendre l'heure et demie des catalogues des artistes.
+      - name: Envoyer les collections sur Nuage
+        run: |
+          envoi="$RUNNER_TEMP/nuage-collections"
+          rm -rf "$envoi" && mkdir -p "$envoi/site"
+          cd dist
+          for dossier in monde explorer musees */monde */explorer */musees; do
+            [ -d "$dossier" ] && mkdir -p "$envoi/site/$(dirname "$dossier")" && cp -r "$dossier" "$envoi/site/$dossier"
+          done
+          cd ..
+          du -sh "$envoi/site"
+          python3 outils/nuage_envoyer.py "$envoi" --fils 16
+
       - name: Le jour (pour la clé du cache)
         id: jour
         if: always()
@@ -148,8 +162,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash outils/caches.sh api-v1-
 
-      # Sur Nuage, sous site/ : ce que l'application Heroku ne contient pas (src/nuage.rs).
-      - name: Envoyer sur Nuage
+      # Puis les catalogues (et ce qui aurait changé entre-temps : seules les nouveautés partent).
+      - name: Envoyer les catalogues sur Nuage
         run: |
           envoi="$RUNNER_TEMP/nuage"
           rm -rf "$envoi" && mkdir -p "$envoi/site"
