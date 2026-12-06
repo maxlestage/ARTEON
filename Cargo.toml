@@ -21,6 +21,8 @@ tokio = { version = "1", features = ["rt-multi-thread"] }
 ureq = { version = "3", features = ["platform-verifier"] }
 # L'API statique est publiée compressée (gzip) : six à huit fois plus d'artistes dans la même place.
 flate2 = "1"
+# Le relais vers Nuage (src/relais.rs) : les jetons OIDC de GitHub Actions, vérifiés.
+jsonwebtoken = { version = "12", default-features = false, features = ["rust_crypto"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 paquets = { git = "https://github.com/maxlestage/Paquets", default-features = false, features = ["client"] }

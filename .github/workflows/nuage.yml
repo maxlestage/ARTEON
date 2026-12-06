@@ -3,9 +3,12 @@
 #
 # Ils pèsent près d'un gigaoctet : trop pour l'application Heroku (500 Mo au plus). Le
 # serveur ARTEON les lit sur Nuage quand on les demande, à leur adresse habituelle
-# (/monde/…, /explorer/, /musees/, /api/… : src/nuage.rs), avec le jeton NUAGE_TOKEN de
-# l'application Heroku. Ce workflow prend le même jeton dans la configuration Heroku (avec
-# HEROKU_API_KEY et HEROKU_APP_NAME, comme heroku.yml), ou dans le secret NUAGE_TOKEN.
+# (/monde/…, /explorer/, /musees/, /api/… : src/nuage.rs).
+#
+# Aucun secret dans GitHub : pour écrire sur Nuage, ce workflow présente au serveur ARTEON
+# le jeton d'identité que GitHub signe pour la construction (OIDC) ; le serveur vérifie
+# qu'il vient de ce workflow, sur master, et obtient lui-même de Nuage les liens d'envoi,
+# avec le jeton de l'application Heroku (src/relais.rs, outils/nuage_envoyer.py).
 #
 # Le lundi, et à la demande : Actions → Collections sur Nuage → Run workflow.
 # Seules les nouveautés partent (un fichier déjà sur Nuage, à l'identique, n'est pas renvoyé).
@@ -19,6 +22,7 @@ on:
 permissions:
   contents: read
   actions: write # pour effacer les anciens caches (outils/caches.sh)
+  id-token: write # le jeton d'identité présenté au relais du serveur ARTEON
 
 concurrency:
   group: nuage
@@ -35,29 +39,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # Le jeton d'écriture de l'application ARTEON sur Nuage : celui de l'application Heroku.
-      - name: Le jeton Nuage
-        env:
-          HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
-          APP: ${{ vars.HEROKU_APP_NAME }}
-          SECRET: ${{ secrets.NUAGE_TOKEN }}
+      # Le relais répond-il, et accepte-t-il cette construction ? (Avant deux heures de calcul.)
+      - name: Le relais vers Nuage
         run: |
-          jeton="$SECRET"
-          if [ -z "$jeton" ] && [ -n "$HEROKU_API_KEY" ] && [ -n "$APP" ]; then
-            jeton=$(curl -fsS -H "Accept: application/vnd.heroku+json; version=3" \
-              -H "Authorization: Bearer $HEROKU_API_KEY" "https://api.heroku.com/apps/$APP/config-vars" \
-              | jq -r '.NUAGE_TOKEN // empty')
-          fi
-          if [ -z "$jeton" ]; then
-            echo "::error::Pas de jeton Nuage : ni secret NUAGE_TOKEN, ni variable NUAGE_TOKEN dans l'application Heroku (HEROKU_API_KEY et HEROKU_APP_NAME)."
-            exit 1
-          fi
-          echo "::add-mask::$jeton"
-          echo "NUAGE_TOKEN=$jeton" >> "$GITHUB_ENV"
-          # Le jeton ouvre-t-il bien les fichiers de l'application ?
-          code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $jeton" \
-            https://nuage-f48a8945f31c.herokuapp.com/v1/files)
-          [ "$code" = 200 ] || { echo "::error::Nuage refuse le jeton (HTTP $code) : à refaire dans la console de Nuage (onglet Tokens de l'application), puis à mettre dans NUAGE_TOKEN sur Heroku."; exit 1; }
+          mkdir -p "$RUNNER_TEMP/vide"
+          python3 outils/nuage_envoyer.py "$RUNNER_TEMP/vide" --essai
 
       - uses: dtolnay/rust-toolchain@stable
         with:

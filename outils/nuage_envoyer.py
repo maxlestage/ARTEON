@@ -13,6 +13,11 @@ Chaque fichier garde son chemin (`tableaux/van-gogh/iris.jpg`, `van-gogh/galerie
 empreinte MD5 (l'etag du bucket), n'est pas renvoyé : seules les nouveautés partent.
 Les octets vont directement au bucket, par un lien signé (voir le README de Nuage).
 
+Dans GitHub Actions, sans aucun secret : sans NUAGE_TOKEN, le script passe par le relais du
+serveur ARTEON sur Heroku (ARTEON_RELAIS, src/relais.rs), qui vérifie le jeton d'identité
+que GitHub signe pour la construction (OIDC, `permissions: id-token: write`) et demande
+lui-même à Nuage, avec le jeton de l'application Heroku.
+
 Bibliothèque standard de Python.
 """
 
@@ -50,10 +55,44 @@ def requete(methode, url, jeton=None, corps=None, entetes=None, essais=5):
     return b""
 
 
+RELAIS = os.environ.get("ARTEON_RELAIS", "https://arteon-1ed4594ee106.herokuapp.com/nuage").rstrip("/")
+_oidc = {"jeton": None, "quand": 0.0}
+
+
+def oidc():
+    """Le jeton d'identité de la construction GitHub Actions (audience arteon), renouvelé
+    toutes les quatre minutes (il ne vaut que quelques minutes)."""
+    if _oidc["jeton"] and time.time() - _oidc["quand"] < 240:
+        return _oidc["jeton"]
+    url = os.environ.get("ACTIONS_ID_TOKEN_REQUEST_URL")
+    demande = os.environ.get("ACTIONS_ID_TOKEN_REQUEST_TOKEN")
+    if not url or not demande:
+        sys.exit("ni NUAGE_TOKEN, ni jeton d'identité de GitHub Actions (permissions: id-token: write)")
+    r = urllib.request.Request(url + ("&" if "?" in url else "?") + "audience=arteon",
+                               headers={"Authorization": f"bearer {demande}"})
+    with urllib.request.urlopen(r, timeout=60) as reponse:
+        _oidc["jeton"] = json.loads(reponse.read())["value"]
+    _oidc["quand"] = time.time()
+    return _oidc["jeton"]
+
+
 def distants(jeton):
     """Les fichiers déjà sur Nuage : nom → (taille, etag)."""
-    liste = json.loads(requete("GET", f"{SERVEUR}/v1/files", jeton))
+    if jeton:
+        liste = json.loads(requete("GET", f"{SERVEUR}/v1/files", jeton))
+    else:
+        liste = json.loads(requete("POST", f"{RELAIS}/liste", oidc(), corps=b""))
     return {f["name"]: (f["size"], (f.get("etag") or "").strip('"')) for f in liste["files"]}
+
+
+def liens(jeton, noms):
+    """Les liens signés pour envoyer ces fichiers : directement à Nuage avec le jeton, sinon
+    par le relais, cinquante à la fois."""
+    if jeton:
+        return {nom: json.loads(requete("POST", f"{SERVEUR}/v1/files/{urllib.parse.quote(nom)}", jeton)) for nom in noms}
+    corps = json.dumps({"noms": list(noms)}).encode()
+    return json.loads(requete("POST", f"{RELAIS}/liens", oidc(), corps=corps,
+                              entetes={"Content-Type": "application/json"}))["liens"]
 
 
 def md5(fichier):
@@ -64,8 +103,7 @@ def md5(fichier):
     return h.hexdigest()
 
 
-def envoyer(jeton, nom, fichier):
-    lien = json.loads(requete("POST", f"{SERVEUR}/v1/files/{urllib.parse.quote(nom)}", jeton))
+def envoyer(lien, fichier):
     with open(fichier, "rb") as f:
         donnees = f.read()
     requete(lien.get("method", "PUT"), lien["url"], corps=donnees,
@@ -80,9 +118,8 @@ def main():
     parser.add_argument("--essai", action="store_true", help="dire ce qui partirait, sans rien envoyer")
     args = parser.parse_args()
 
-    jeton = os.environ.get("NUAGE_TOKEN", "").strip()
-    if not jeton:
-        sys.exit("NUAGE_TOKEN est vide : il faut un jeton lecture-écriture de l'application arteon")
+    # Sans jeton : le relais du serveur ARTEON (GitHub Actions).
+    jeton = os.environ.get("NUAGE_TOKEN", "").strip() or None
     racine = Path(args.dossier)
     locaux = {}
     for fichier in sorted(racine.rglob("*")):
@@ -103,16 +140,25 @@ def main():
     if args.essai or not a_envoyer:
         return
 
-    debut, envoyes, echecs = time.time(), 0, []
+    debut, envoyes, echecs, fait = time.time(), 0, [], 0
     with concurrent.futures.ThreadPoolExecutor(args.fils) as pool:
-        futurs = {pool.submit(envoyer, jeton, nom, fichier): nom for nom, fichier, _ in a_envoyer}
-        for i, futur in enumerate(concurrent.futures.as_completed(futurs), 1):
+        # Par paquets de cinquante : les liens d'abord (une demande), puis les octets.
+        for k in range(0, len(a_envoyer), 50):
+            paquet = a_envoyer[k:k + 50]
             try:
-                envoyes += futur.result()
+                signes = liens(jeton, [nom for nom, _, _ in paquet])
             except Exception as erreur:
-                echecs.append(f"{futurs[futur]} ({erreur})")
-            if i % 200 == 0 or i == len(futurs):
-                print(f"  {i}/{len(futurs)} fichiers, {envoyes / 1e6:.0f} Mo", flush=True)
+                echecs += [f"{nom} (lien : {erreur})" for nom, _, _ in paquet]
+                continue
+            futurs = {pool.submit(envoyer, signes[nom], fichier): nom for nom, fichier, _ in paquet if nom in signes}
+            for futur in concurrent.futures.as_completed(futurs):
+                try:
+                    envoyes += futur.result()
+                except Exception as erreur:
+                    echecs.append(f"{futurs[futur]} ({erreur})")
+            fait += len(paquet)
+            if fait % 1000 < 50 or fait == len(a_envoyer):
+                print(f"  {fait}/{len(a_envoyer)} fichiers, {envoyes / 1e6:.0f} Mo", flush=True)
     print(f"✓ {len(a_envoyer) - len(echecs)} fichiers envoyés sur Nuage en {(time.time() - debut) / 60:.1f} min")
     if echecs:
         print("✖ échecs :", *echecs[:20], sep="\n  ")

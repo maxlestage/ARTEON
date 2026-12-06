@@ -17,6 +17,7 @@ mod api;
 mod catalogue;
 mod export;
 mod nuage;
+mod relais;
 mod style;
 
 /// Le dépôt du projet, pour les liens « modifier sur GitHub ».
@@ -2530,6 +2531,8 @@ fn app() -> App {
     app.static_dir("/donnees", &data);
     // L'API : toutes les œuvres d'un artiste, en direct des musées (src/api.rs).
     api::routes(&mut app);
+    // Le relais vers Nuage, pour le workflow des collections (jeton OIDC de GitHub).
+    relais::routes(&mut app);
     app.fallback(fallback);
     app
 }
