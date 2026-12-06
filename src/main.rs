@@ -16,6 +16,7 @@ use arteon::{gallery_scene, showcase_scene};
 mod api;
 mod catalogue;
 mod export;
+mod nuage;
 mod style;
 
 /// Le dépôt du projet, pour les liens « modifier sur GitHub ».
@@ -2377,6 +2378,15 @@ Su estilo…""""##,
     )
 }
 
+/// Une adresse qu'aucune route ne connaît : un fichier rangé sur Nuage (collections, Explorer,
+/// Musées, catalogues des artistes : src/nuage.rs), sinon la page « introuvable ».
+async fn fallback(req: Request) -> Response {
+    if let Some(res) = nuage::serve(&req).await {
+        return res;
+    }
+    not_found(req).await.into_response()
+}
+
 async fn not_found(req: Request) -> Page {
     let path = req.path();
     set_lang(Lang::ALL.into_iter().find(|l| !l.prefix().is_empty() && (path == l.prefix() || path.starts_with(&format!("{}/", l.prefix())))).unwrap_or(Lang::Fr));
@@ -2520,7 +2530,7 @@ fn app() -> App {
     app.static_dir("/donnees", &data);
     // L'API : toutes les œuvres d'un artiste, en direct des musées (src/api.rs).
     api::routes(&mut app);
-    app.fallback(not_found);
+    app.fallback(fallback);
     app
 }
 

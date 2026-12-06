@@ -1,0 +1,176 @@
+# Les collections du monde, Explorer, Musées et les catalogues complets des artistes, faits
+# chaque semaine et rangés sur Nuage (le stockage d'ARTEON sur Heroku, sous site/…).
+#
+# Ils pèsent près d'un gigaoctet : trop pour l'application Heroku (500 Mo au plus). Le
+# serveur ARTEON les lit sur Nuage quand on les demande, à leur adresse habituelle
+# (/monde/…, /explorer/, /musees/, /api/… : src/nuage.rs), avec le jeton NUAGE_TOKEN de
+# l'application Heroku. Ce workflow prend le même jeton dans la configuration Heroku (avec
+# HEROKU_API_KEY et HEROKU_APP_NAME, comme heroku.yml), ou dans le secret NUAGE_TOKEN.
+#
+# Le lundi, et à la demande : Actions → Collections sur Nuage → Run workflow.
+# Seules les nouveautés partent (un fichier déjà sur Nuage, à l'identique, n'est pas renvoyé).
+name: Collections sur Nuage
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write # pour effacer les anciens caches (outils/caches.sh)
+
+concurrency:
+  group: nuage
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  nuage:
+    name: Faire et envoyer sur Nuage
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v7
+
+      # Le jeton d'écriture de l'application ARTEON sur Nuage : celui de l'application Heroku.
+      - name: Le jeton Nuage
+        env:
+          HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
+          APP: ${{ vars.HEROKU_APP_NAME }}
+          SECRET: ${{ secrets.NUAGE_TOKEN }}
+        run: |
+          jeton="$SECRET"
+          if [ -z "$jeton" ] && [ -n "$HEROKU_API_KEY" ] && [ -n "$APP" ]; then
+            jeton=$(curl -fsS -H "Accept: application/vnd.heroku+json; version=3" \
+              -H "Authorization: Bearer $HEROKU_API_KEY" "https://api.heroku.com/apps/$APP/config-vars" \
+              | jq -r '.NUAGE_TOKEN // empty')
+          fi
+          if [ -z "$jeton" ]; then
+            echo "::error::Pas de jeton Nuage : ni secret NUAGE_TOKEN, ni variable NUAGE_TOKEN dans l'application Heroku (HEROKU_API_KEY et HEROKU_APP_NAME)."
+            exit 1
+          fi
+          echo "::add-mask::$jeton"
+          echo "NUAGE_TOKEN=$jeton" >> "$GITHUB_ENV"
+          # Le jeton ouvre-t-il bien les fichiers de l'application ?
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $jeton" \
+            https://nuage-f48a8945f31c.herokuapp.com/v1/files)
+          [ "$code" = 200 ] || { echo "::error::Nuage refuse le jeton (HTTP $code) : à refaire dans la console de Nuage (onglet Tokens de l'application), puis à mettre dans NUAGE_TOKEN sur Heroku."; exit 1; }
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Installer wasm-bindgen
+        run: |
+          version=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"$/\1/p')
+          curl -sSfL --retry 3 "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${version}/wasm-bindgen-${version}-x86_64-unknown-linux-musl.tar.gz" \
+            | tar -xz --strip-components=1 -C "$HOME/.cargo/bin"
+
+      # Le site exporté à la racine (comme Heroku le sert) : les pages Explorer, Musées et
+      # Collections sont faites d'après son accueil, dans chaque langue.
+      - name: Le site
+        run: |
+          cargo build --locked --lib --target wasm32-unknown-unknown --profile wasm-release
+          wasm-bindgen --target web --no-typescript --remove-name-section --remove-producers-section \
+            --out-dir pkg target/wasm32-unknown-unknown/wasm-release/arteon.wasm
+          BASE_PATH= cargo run --locked --release -- export dist
+
+      - uses: actions/cache/restore@v6
+        with:
+          path: target/collections-cache
+          key: collections-v1-${{ github.run_id }}
+          restore-keys: collections-v1-
+
+      # L'annuaire de tous les artistes : refait d'après Wikidata ; s'il ne répond pas,
+      # celui du dépôt reste.
+      - name: L'annuaire de tous les artistes
+        continue-on-error: true
+        timeout-minutes: 50
+        run: python3 outils/annuaire.py --minutes 40
+
+      - name: Les collections du monde
+        timeout-minutes: 150
+        run: |
+          python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet pillow \
+            || python3 -m pip install --quiet --break-system-packages pillow
+          python3 outils/collections_monde.py --total 50000 --minutes 15 --minutes-reserve 20 --sans-grandes \
+            --sortie target/monde --cache target/collections-cache
+          python3 outils/monde_web.py target/monde target/collections-cache/vignettes dist
+          du -sh dist/monde
+
+      - name: Le jour (pour la clé du cache)
+        id: jour
+        if: always()
+        run: echo "jour=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
+      - name: Alléger le cache des collections
+        if: always()
+        continue-on-error: true
+        run: rm -rf target/collections-cache/grandes-*
+
+      - uses: actions/cache/save@v6
+        if: always()
+        continue-on-error: true
+        with:
+          path: target/collections-cache
+          key: collections-v1-nuage-${{ steps.jour.outputs.jour }}
+
+      - name: Ménage des caches (collections)
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash outils/caches.sh collections-v1-
+
+      # Le catalogue complet de chaque artiste (src/api.rs, en direct des musées), et les
+      # styles, genres, techniques et sujets ; les réponses de moins d'une semaine viennent
+      # du cache, le reste avance de semaine en semaine.
+      - uses: actions/cache/restore@v6
+        with:
+          path: target/api-cache
+          key: api-v1-${{ github.run_id }}
+          restore-keys: api-v1-
+
+      - name: Les catalogues des artistes
+        continue-on-error: true
+        timeout-minutes: 110
+        run: |
+          python3 outils/api_noms.py dist 100000 > target/noms.txt
+          wc -l target/noms.txt
+          ARTEON_API_CACHE=target/api-cache ./target/release/arteon sujets dist/api/sujets 10 2> target/sujets.log || true
+          tail -3 target/sujets.log
+          # Nuage n'a pas la limite de GitHub Pages : 2 Go pour les catalogues.
+          ARTEON_API_MO=2000 ARTEON_API_CACHE=target/api-cache ./target/release/arteon api dist/api target/noms.txt 90 4 2> target/api.log || true
+          sed -E 's#^api : https?://([^/]+)/.* ([^:]*)$#\1 :\2#' target/api.log | sort | uniq -c | sort -rn | head -12
+          du -sh --apparent-size dist/api
+
+      - uses: actions/cache/save@v6
+        if: always()
+        with:
+          path: target/api-cache
+          key: api-v1-${{ github.run_id }}
+
+      - name: Ménage des caches (catalogues)
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash outils/caches.sh api-v1-
+
+      # Sur Nuage, sous site/ : ce que l'application Heroku ne contient pas (src/nuage.rs).
+      - name: Envoyer sur Nuage
+        run: |
+          envoi="$RUNNER_TEMP/nuage"
+          rm -rf "$envoi" && mkdir -p "$envoi/site"
+          cd dist
+          for dossier in monde api explorer musees */monde */explorer */musees; do
+            [ -d "$dossier" ] && mkdir -p "$envoi/site/$(dirname "$dossier")" && cp -r "$dossier" "$envoi/site/$dossier"
+          done
+          cd ..
+          du -sh "$envoi/site"; find "$envoi/site" -type f | wc -l
+          python3 outils/nuage_envoyer.py "$envoi" --fils 16

@@ -247,8 +247,12 @@ jobs:
           ls -la captures
 
       - uses: actions/upload-artifact@v7
+        # Le quota d'artefacts d'un dépôt privé est vite plein : un envoi refusé
+        # ne bloque jamais la suite (signature, TestFlight).
+        continue-on-error: true
         if: always()
         with:
+          retention-days: 3
           name: captures
           path: ios/captures
           if-no-files-found: ignore
@@ -256,7 +260,11 @@ jobs:
       # Le dossier ARTEON.swiftpm seul, à télécharger sur l'iPad et à ouvrir dans Swift
       # Playgrounds (Actions → ce run → Artifacts → ARTEON-swift-playgrounds).
       - uses: actions/upload-artifact@v7
+        # Le quota d'artefacts d'un dépôt privé est vite plein : un envoi refusé
+        # ne bloque jamais la suite (signature, TestFlight).
+        continue-on-error: true
         with:
+          retention-days: 3
           name: ARTEON-swift-playgrounds
           path: |
             ios/ARTEON.swiftpm

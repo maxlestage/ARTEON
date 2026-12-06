@@ -221,7 +221,7 @@ fn vie(texte: &str) -> (Option<i64>, Option<i64>) {
 
 /// Le client HTTP : un seul pour tout le serveur, qui suit HTTPS_PROXY s'il y en a un, et
 /// fait confiance aux certificats du système.
-fn client() -> &'static ureq::Agent {
+pub(crate) fn client() -> &'static ureq::Agent {
     static CLIENT: OnceLock<ureq::Agent> = OnceLock::new();
     CLIENT.get_or_init(|| {
         ureq::Agent::config_builder()
@@ -280,7 +280,7 @@ fn demander(url: &str, entetes: &[(&str, &str)], secondes: u64, essais: u64) -> 
     serde_json::from_str(&texte).map_err(|_| None)
 }
 
-fn encoder(texte: &str) -> String {
+pub(crate) fn encoder(texte: &str) -> String {
     texte
         .bytes()
         .map(|b| match b {
