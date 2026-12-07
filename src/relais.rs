@@ -154,10 +154,17 @@ fn lien(base: &str, jeton: &str, nom: &str) -> Result<String, String> {
 /// Les routes du relais.
 pub fn routes(app: &mut App) {
     app.post("/nuage/liste", |req: Request| async move {
-        relayer(req, |base, jeton| {
+        // Un préfixe (`?prefix=site/monde/v/`) : la liste entière ne tient plus dans les
+        // trente secondes que Heroku laisse à une réponse.
+        let prefixe = req.query("prefix").map(|p| p.into_owned()).unwrap_or_default();
+        if !prefixe.is_empty() && !permis(&prefixe) {
+            return refus(400, "seuls les préfixes sous site/ sont permis");
+        }
+        relayer(req, move |base, jeton| {
+            let filtre = if prefixe.is_empty() { String::new() } else { format!("?prefix={}", crate::api::encoder(&prefixe)) };
             nuage(
                 crate::api::client()
-                    .get(&format!("{base}/v1/files"))
+                    .get(&format!("{base}/v1/files{filtre}"))
                     .config()
                     .http_status_as_error(false)
                     .build()

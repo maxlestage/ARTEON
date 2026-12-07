@@ -76,13 +76,43 @@ def oidc():
     return _oidc["jeton"]
 
 
-def distants(jeton):
-    """Les fichiers déjà sur Nuage : nom → (taille, etag)."""
-    if jeton:
-        liste = json.loads(requete("GET", f"{SERVEUR}/v1/files", jeton))
-    else:
-        liste = json.loads(requete("POST", f"{RELAIS}/liste", oidc(), corps=b""))
-    return {f["name"]: (f["size"], (f.get("etag") or "").strip('"')) for f in liste["files"]}
+def prefixes(noms):
+    """Les préfixes à lister pour ces fichiers : leurs dossiers, et la première lettre du nom
+    dans un dossier de plus de 2 000 fichiers (une liste entière de Nuage, des centaines de
+    milliers de fichiers, ne tient pas dans les trente secondes d'une réponse de Heroku)."""
+    par_dossier = {}
+    for nom in noms:
+        dossier, _, fichier = nom.rpartition("/")
+        par_dossier.setdefault(dossier + "/" if dossier else "", []).append(fichier)
+    resultat = set()
+
+    def decouper(prefixe, fichiers, k):
+        # Le début du nom s'allonge jusqu'à 5 000 fichiers au plus par liste.
+        if len(fichiers) <= 5000 or k > 12:
+            resultat.add(prefixe)
+            return
+        groupes = {}
+        for f in fichiers:
+            groupes.setdefault(f[:k], []).append(f)
+        for debut, groupe in groupes.items():
+            decouper(prefixe[:len(prefixe) - (k - 1)] + debut if k > 1 else prefixe + debut, groupe, k + 1)
+
+    for dossier, fichiers in par_dossier.items():
+        decouper(dossier, fichiers, 1) if len(fichiers) > 2000 else resultat.add(dossier)
+    return sorted(resultat)
+
+
+def distants(jeton, noms=None):
+    """Les fichiers déjà sur Nuage (sous les préfixes de `noms`) : nom → (taille, etag)."""
+    vus = {}
+    for prefixe in (prefixes(noms) if noms else [""]):
+        filtre = f"?prefix={urllib.parse.quote(prefixe)}" if prefixe else ""
+        if jeton:
+            liste = json.loads(requete("GET", f"{SERVEUR}/v1/files{filtre}", jeton))
+        else:
+            liste = json.loads(requete("POST", f"{RELAIS}/liste{filtre}", oidc(), corps=b""))
+        vus.update({f["name"]: (f["size"], (f.get("etag") or "").strip('"')) for f in liste["files"]})
+    return vus
 
 
 def liens(jeton, noms):
@@ -126,7 +156,8 @@ def main():
         if fichier.is_file() and fichier.name not in IGNORES:
             nom = fichier.relative_to(racine).as_posix()
             locaux[nom] = fichier
-    deja = distants(jeton)
+    # Sans fichier (l'essai du relais) : le seul dossier site/monde/donnees/, petit.
+    deja = distants(jeton, list(locaux) or ["site/monde/donnees/version.json"])
 
     a_envoyer = []
     for nom, fichier in locaux.items():
