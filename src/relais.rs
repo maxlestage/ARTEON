@@ -2,8 +2,9 @@
 //!
 //! Chaque semaine, le workflow `.github/workflows/nuage.yml` fait les collections du monde,
 //! Explorer, Musées et les catalogues des artistes, et les range sur Nuage (src/nuage.rs les
-//! sert). Pour écrire sur Nuage, il faut le jeton de l'application ARTEON : il est dans la
-//! configuration Heroku (`NUAGE_TOKEN`) et n'en sort pas. Le workflow présente à la place
+//! sert). Pour écrire sur Nuage, il faut un jeton lecture-écriture de l'application ARTEON :
+//! il est dans la configuration Heroku (`NUAGE_WRITE_TOKEN`, sinon `NUAGE_TOKEN`, qui peut
+//! n'être qu'en lecture) et n'en sort pas. Le workflow présente à la place
 //! le jeton d'identité que GitHub signe pour chaque construction (OIDC, audience
 //! `arteon`) ; le serveur vérifie la signature de GitHub, le dépôt, la branche et le
 //! workflow, puis demande lui-même à Nuage :
@@ -88,8 +89,11 @@ async fn relayer(req: Request, appel: impl FnOnce(&str, &str) -> Result<String, 
     else {
         return refus(401, "il faut le jeton OIDC de GitHub Actions (audience arteon)");
     };
-    let Ok(nuage) = std::env::var("NUAGE_TOKEN") else {
-        return refus(503, "pas de NUAGE_TOKEN dans la configuration de l'application");
+    let Some(nuage) = ["NUAGE_WRITE_TOKEN", "NUAGE_TOKEN"]
+        .iter()
+        .find_map(|v| std::env::var(v).ok().filter(|t| !t.trim().is_empty()))
+    else {
+        return refus(503, "pas de NUAGE_WRITE_TOKEN dans la configuration de l'application");
     };
     let base = std::env::var("ARTEON_NUAGE_URL")
         .unwrap_or_else(|_| "https://nuage-f48a8945f31c.herokuapp.com".to_owned())
