@@ -58,27 +58,27 @@ def textes_accueil(code, n_gardees, n_musees):
     gardees, musees = range(n_gardees), range(n_musees)
     return {
         "fr": (f"Les collections du monde", f"{fine(len(gardees))} œuvres du domaine public de {len(musees)} grands musées : "
-               "Chicago, Cleveland, New York, Washington (la National Gallery et le Smithsonian). Chercher, parcourir, regarder en grand.",
+               "Chicago, Cleveland, New York, Washington (la National Gallery et le Smithsonian), Minneapolis et Copenhague. Chercher, parcourir, regarder en grand.",
                "Les musées", "Les vrais musées reproduits dans ARTEON, leurs plans salle par salle, et le Grand Musée ARTEON.",
                "Explorer", "Les artistes de A à Z, la chronologie, les thèmes, et le jeu « Qui l'a fait ? »."),
         "en": ("World collections", f"{fine(len(gardees))} public-domain works from {len(musees)} great museums: "
-               "Chicago, Cleveland, New York, Washington (the National Gallery and the Smithsonian). Search, browse, view them large.",
+               "Chicago, Cleveland, New York, Washington (the National Gallery and the Smithsonian), Minneapolis and Copenhagen. Search, browse, view them large.",
                "Museums", "The real museums reproduced in ARTEON, their plans room by room, and the Grand ARTEON Museum.",
                "Explore", "Artists from A to Z, the timeline, themes, and the “Who made it?” game."),
         "es": ("Colecciones del mundo", f"{fine(len(gardees))} obras de dominio público de {len(musees)} grandes museos: "
-               "Chicago, Cleveland, Nueva York, Washington (la National Gallery y el Smithsonian). Buscar, recorrer, ver en grande.",
+               "Chicago, Cleveland, Nueva York, Washington (la National Gallery y el Smithsonian), Mineápolis y Copenhague. Buscar, recorrer, ver en grande.",
                "Museos", "Los museos reales reproducidos en ARTEON, sus planos sala por sala y el Gran Museo ARTEON.",
                "Explorar", "Los artistas de la A a la Z, la cronología, los temas y el juego «¿Quién lo hizo?»."),
         "de": ("Sammlungen der Welt", f"{fine(len(gardees))} gemeinfreie Werke aus {len(musees)} großen Museen: "
-               "Chicago, Cleveland, New York, Washington (die National Gallery und das Smithsonian). Suchen, stöbern, groß ansehen.",
+               "Chicago, Cleveland, New York, Washington (die National Gallery und das Smithsonian), Minneapolis und Kopenhagen. Suchen, stöbern, groß ansehen.",
                "Museen", "Die echten Museen, die ARTEON nachbildet, ihre Pläne Saal für Saal, und das Große ARTEON-Museum.",
                "Erkunden", "Die Künstler von A bis Z, die Zeitleiste, die Themen und das Spiel „Wer war’s?“."),
         "it": ("Collezioni del mondo", f"{fine(len(gardees))} opere di pubblico dominio da {len(musees)} grandi musei: "
-               "Chicago, Cleveland, New York, Washington (la National Gallery e lo Smithsonian). Cerca, sfoglia, guarda in grande.",
+               "Chicago, Cleveland, New York, Washington (la National Gallery e lo Smithsonian), Minneapolis e Copenaghen. Cerca, sfoglia, guarda in grande.",
                "Musei", "I musei veri ricostruiti in ARTEON, le loro piante sala per sala e il Grande Museo ARTEON.",
                "Esplora", "Gli artisti dalla A alla Z, la cronologia, i temi e il gioco «Chi l'ha fatto?»."),
         "pt": ("Coleções do mundo", f"{fine(len(gardees))} obras de domínio público de {len(musees)} grandes museus: "
-               "Chicago, Cleveland, Nova Iorque, Washington (a National Gallery e o Smithsonian). Pesquisar, percorrer, ver em grande.",
+               "Chicago, Cleveland, Nova Iorque, Washington (a National Gallery e o Smithsonian), Mineápolis e Copenhaga. Pesquisar, percorrer, ver em grande.",
                "Museus", "Os museus reais reproduzidos no ARTEON, as suas plantas sala a sala e o Grande Museu ARTEON.",
                "Explorar", "Os artistas de A a Z, a cronologia, os temas e o jogo «Quem o fez?»."),
     }[code]
@@ -332,6 +332,7 @@ GABARITS = {
     "smithsonian": "https://ids.si.edu/ids/deliveryService?id={}&max=320",
     "met": "https://commons.wikimedia.org/wiki/Special:FilePath/{}?width=330",
     "cleveland": "https://openaccess-cdn.clevelandart.org/{}/{}_web.jpg",
+    "mia": "https://1.api.artsmia.org/400/{}.jpg",
 }
 
 

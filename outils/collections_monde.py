@@ -2,7 +2,7 @@
 """Les collections du monde : des dizaines de milliers d'œuvres du domaine public, pour
 l'application iOS (ios/ARTEON.swiftpm/Musee/collections/).
 
-Le script interroge les collections ouvertes de cinq institutions, qui publient en CC0 les
+Le script interroge les collections ouvertes de sept institutions, qui publient en CC0 les
 données et les images de leurs œuvres du domaine public :
 
   - l'Art Institute of Chicago (api.artic.edu) ;
@@ -11,7 +11,9 @@ données et les images de leurs œuvres du domaine public :
   - la National Gallery of Art de Washington (données ouvertes en CSV, images IIIF) ;
   - les musées d'art du Smithsonian (Smithsonian Open Access : fichiers publics sur S3,
     images ids.si.edu) : American Art Museum, National Portrait Gallery, musée d'art
-    asiatique, Cooper Hewitt, musée d'art africain, Hirshhorn.
+    asiatique, Cooper Hewitt, musée d'art africain, Hirshhorn ;
+  - le SMK, musée national du Danemark à Copenhague (api.smk.dk, images IIIF) ;
+  - le Minneapolis Institute of Art (search.artsmia.org, images api.artsmia.org).
 
 Il choisit les œuvres (les chefs-d'œuvre signalés par les musées et les peintures
 d'abord, puis la sculpture, le dessin, les objets…), garde de chacune une fiche et une
@@ -65,7 +67,8 @@ QUALITE_GRANDE = 72
 VERSION = 1
 
 # La part de chaque musée dans le total.
-PARTS = {"chicago": 0.26, "cleveland": 0.20, "met": 0.22, "washington": 0.17, "smithsonian": 0.15}
+PARTS = {"chicago": 0.22, "cleveland": 0.17, "met": 0.19, "washington": 0.14, "smithsonian": 0.12,
+         "smk": 0.09, "mia": 0.07}
 
 MUSEES = {
     "chicago": {
@@ -92,6 +95,16 @@ MUSEES = {
         "nom": "Smithsonian Institution", "ville": "Washington, États-Unis",
         "site": "https://www.si.edu", "couleur": "#0f6e8c",
         "licence": "Images et données CC0 (Smithsonian Open Access)",
+    },
+    "smk": {
+        "nom": "SMK – Statens Museum for Kunst", "ville": "Copenhague, Danemark",
+        "site": "https://open.smk.dk", "couleur": "#7a1f3d",
+        "licence": "Images et données du domaine public (SMK Open)",
+    },
+    "mia": {
+        "nom": "Minneapolis Institute of Art", "ville": "Minneapolis, États-Unis",
+        "site": "https://collections.artsmia.org", "couleur": "#4a2c6b",
+        "licence": "Images du domaine public (Minneapolis Institute of Art)",
     },
 }
 
@@ -667,7 +680,121 @@ def smithsonian(combien, alea):
     return fiches
 
 
-SOURCES = {"chicago": chicago, "cleveland": cleveland, "met": met, "washington": washington, "smithsonian": smithsonian}
+# Les noms d'objets du SMK, en danois : leur équivalent anglais, pour la catégorie.
+SMK_CATEGORIES = {
+    "maleri": "painting", "tegning": "drawing", "akvarel": "watercolor", "grafik": "print", "træsnit": "woodcut",
+    "kobberstik": "engraving", "radering": "etching", "litografi": "lithograph", "fotografi": "photograph",
+    "skulptur": "sculpture", "statue": "statue", "buste": "bust", "relief": "relief", "keramik": "ceramic",
+    "pastel": "pastel", "miniature": "painting", "gouache": "watercolor",
+}
+
+
+def annee_iso(texte):
+    """« 1508-01-01T00:00:00.000Z » → 1508."""
+    m = re.match(r"(-?\d{1,4})", str(texte or ""))
+    return int(m.group(1)) if m else None
+
+
+def smk(combien, alea):
+    """Les œuvres du domaine public du SMK, avec une image (près de 40 000)."""
+    base = "https://api.smk.dk/api/v1/art/search/"
+    filtres = "[has_image:true],[public_domain:true]"
+    fiches = []
+    for depart in range(0, 60000, 1000):
+        if trop_tard():
+            break
+        try:
+            lot = json_de(base + "?" + urllib.parse.urlencode(
+                {"keys": "*", "filters": filtres, "offset": str(depart), "rows": "1000"}))
+        except Exception as erreur:
+            dire(f"  smk : lot {depart} refusé ({erreur})")
+            continue
+        items = lot.get("items") or []
+        for o in items:
+            vignette = o.get("image_thumbnail")
+            if not vignette:
+                continue
+            titres = o.get("titles") or [{}]
+            titre = next((t.get("title") for t in titres if (t.get("language") or "").startswith("eng")), None) \
+                or titres[0].get("title")
+            production = (o.get("production") or [{}])[0]
+            artiste = " ".join(x for x in (production.get("creator_forename"), production.get("creator_surname")) if x) \
+                or production.get("creator") or "Artiste inconnu"
+            ne, mort = annee_iso(production.get("creator_date_of_birth")), annee_iso(production.get("creator_date_of_death"))
+            vie = f"{ne or ''}–{mort or ''}" if (ne or mort) else ""
+            periode = (o.get("production_date") or [{}])[0]
+            noms = " ".join(n.get("name", "") for n in (o.get("object_names") or [])).lower()
+            anglais = " ".join(v for k, v in SMK_CATEGORIES.items() if k in noms)
+            technique = (o.get("techniques") or [""])[0]
+            cat = categorie(anglais, technique)
+            largeur, hauteur = int(o.get("image_width") or 0), int(o.get("image_height") or 0)
+            fiches.append(fiche(
+                "smk", o.get("object_number"), titre, artiste, vie=vie,
+                date=propre(periode.get("period"), 80), annee=annee_iso(periode.get("start")),
+                technique=propre(technique, 200), categorie=cat,
+                image=vignette, vignette=vignette.replace("!1024,", "!400,"),
+                lien=o.get("frontend_url"),
+                ratio=round(hauteur / largeur, 3) if largeur else None,
+                score=POIDS[cat] + (60 if o.get("on_display") else 0),
+            ))
+        if len(items) < 1000:
+            break
+        time.sleep(0.3)
+    dire(f"  smk : {len(fiches)} fiches")
+    return fiches
+
+
+# Les grandes familles du Minneapolis Institute of Art : son moteur ne rend que 10 000
+# résultats par recherche, d'où une recherche par famille.
+MIA_FAMILLES = ["Paintings", "Prints", "Drawings", "Photographs", "Sculpture", "Textiles", "Ceramics",
+                "Decorative Arts", "Furniture", "Metalwork", "Glass", "Jewelry", "Books", "Arms and Armor",
+                "Costume", "Lacquer", "Ivory", "Woodwork", "Musical Instruments", "Architecture"]
+
+
+def mia(combien, alea):
+    """Les œuvres du domaine public du Minneapolis Institute of Art, avec une image."""
+    base = "https://search.artsmia.org/"
+    vues, fiches = set(), []
+    for famille in MIA_FAMILLES + [""]:
+        requete = 'public_access:1 AND image:valid AND rights_type:"Public Domain"'
+        if famille:
+            requete += f' AND classification:"{famille}"'
+        for depart in range(0, 10000, 500):
+            if trop_tard():
+                break
+            try:
+                lot = json_de(base + urllib.parse.quote(requete) + f"?size=500&from={depart}")
+            except Exception as erreur:
+                dire(f"  mia : {famille or 'tout'} {depart} refusé ({erreur})")
+                break
+            touches = (lot.get("hits") or {}).get("hits") or []
+            for h in touches:
+                o = h.get("_source") or {}
+                ident = o.get("id")
+                if not ident or ident in vues:
+                    continue
+                vues.add(ident)
+                cat = categorie(o.get("classification"), o.get("medium"), o.get("object_name"))
+                largeur, hauteur = int(o.get("image_width") or 0), int(o.get("image_height") or 0)
+                fiches.append(fiche(
+                    "mia", ident, o.get("title"), o.get("artist") or o.get("culture") or "Artiste inconnu",
+                    vie=propre(o.get("life_date"), 160), date=propre(o.get("dated"), 80), annee=annee(o.get("dated")),
+                    technique=propre(o.get("medium"), 200), mesures=propre(o.get("dimension"), 160), categorie=cat,
+                    origine=propre(o.get("culture"), 80), texte=propre(o.get("text") or o.get("description"), 900),
+                    image=f"https://1.api.artsmia.org/800/{ident}.jpg", vignette=f"https://1.api.artsmia.org/400/{ident}.jpg",
+                    lien=f"https://collections.artsmia.org/art/{ident}",
+                    ratio=round(hauteur / largeur, 3) if largeur else None, salle=propre(o.get("room"), 40),
+                    score=POIDS[cat] + (200 if o.get("highlight") == "true" else 0),
+                ))
+            if len(touches) < 500:
+                break
+            time.sleep(0.3)
+    dire(f"  mia : {len(fiches)} fiches")
+    return fiches
+
+
+SOURCES = {"chicago": chicago, "cleveland": cleveland, "met": met, "washington": washington, "smithsonian": smithsonian,
+           "smk": smk, "mia": mia}
 
 # Combien de fiches chercher, au-delà de la part de chaque musée (Cleveland et Washington
 # donnent déjà tout d'un coup ; Chicago et le Met se moissonnent peu à peu).
@@ -828,7 +955,7 @@ def main():
     parser.add_argument("--sortie", default="ios/ARTEON.swiftpm/Musee/collections")
     parser.add_argument("--cache", default="target/collections-cache")
     parser.add_argument("--total", type=int, default=50000, help="le nombre d'œuvres voulu")
-    parser.add_argument("--musees", default=",".join(PARTS), help="chicago,cleveland,met,washington,smithsonian")
+    parser.add_argument("--musees", default=",".join(PARTS), help="chicago,cleveland,met,washington,smithsonian,smk,mia")
     parser.add_argument("--fils", type=int, default=24, help="téléchargements en parallèle")
     parser.add_argument("--sans-grandes", action="store_true",
                         help="ne pas écrire les paquets d'images en grand (le site n'en a pas besoin)")
