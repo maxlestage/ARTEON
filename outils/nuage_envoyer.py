@@ -26,6 +26,7 @@ import concurrent.futures
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -167,6 +168,12 @@ def main():
         if nom in deja and deja[nom][0] == taille and (not deja[nom][1] or deja[nom][1] == md5(fichier)):
             continue
         a_envoyer.append((nom, fichier, taille))
+    # Nuage n'accepte que des lettres, des chiffres, « . », « _ » et « - » : un nom autre ferait
+    # échouer tout son paquet.
+    refuses = [nom for nom, _, _ in a_envoyer if not re.fullmatch(r"[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*", nom) or len(nom.encode()) > 512]
+    if refuses:
+        print(f"⚠ {len(refuses)} noms que Nuage refuserait, laissés de côté :", *refuses[:10], sep="\n  ")
+        a_envoyer = [x for x in a_envoyer if x[0] not in set(refuses)]
     total = sum(t for _, _, t in a_envoyer)
     print(f"{len(locaux)} fichiers, {len(a_envoyer)} à envoyer ({total / 1e6:.0f} Mo), "
           f"{len(locaux) - len(a_envoyer)} déjà sur Nuage")

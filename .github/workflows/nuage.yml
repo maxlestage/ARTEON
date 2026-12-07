@@ -159,6 +159,7 @@ jobs:
       # styles, genres, techniques et sujets ; les réponses de moins d'une semaine viennent
       # du cache, le reste avance de semaine en semaine.
       - uses: actions/cache/restore@v6
+        if: ${{ !cancelled() }}
         with:
           path: target/api-cache
           key: api-v1-${{ github.run_id }}

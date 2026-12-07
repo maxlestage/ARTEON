@@ -210,9 +210,16 @@ def annee(*valeurs):
     return None
 
 
+def identifiant(texte):
+    """L'identifiant d'une œuvre sert aussi de nom de fichier (la vignette, sur Nuage) : rien
+    que des lettres, des chiffres, « . », « _ » et « - » (le SMK a des numéros comme
+    « KMSB 39 103.4 » ou « KMS3429 verso »)."""
+    return re.sub(r"[^A-Za-z0-9._-]+", "-", str(texte)).strip("-")
+
+
 def fiche(musee, ident, titre, artiste, **champs):
     """Une fiche, aux clés courtes (le fichier compte des dizaines de milliers de fiches)."""
-    f = {"i": f"{musee}-{ident}", "t": propre(titre, 200) or "Sans titre", "a": propre(artiste, 120)}
+    f = {"i": identifiant(f"{musee}-{ident}"), "t": propre(titre, 200) or "Sans titre", "a": propre(artiste, 120)}
     noms = {"vie": "v", "date": "d", "annee": "y", "technique": "m", "mesures": "s", "categorie": "c",
             "origine": "o", "texte": "x", "image": "u", "lien": "w", "ratio": "r", "salle": "g",
             "vignette": "_vignette", "score": "_score"}
@@ -925,6 +932,8 @@ def moissonner(cle, combien, cache, alea):
     fiches = []
     if fichier.exists() and time.time() - fichier.stat().st_mtime < 7 * 86400:
         fiches = json.loads(fichier.read_text(encoding="utf-8"))
+        for f in fiches:
+            f["i"] = identifiant(f["i"])
     # Les fiches de Washington d'avant les dates des artistes sont refaites (c'est rapide :
     # les tableaux de la National Gallery sont des fichiers CSV).
     if cle == "washington" and fiches and not any("v" in f for f in fiches[:5000]):
