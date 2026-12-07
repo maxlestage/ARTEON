@@ -165,6 +165,7 @@ jobs:
           restore-keys: api-v1-
 
       - name: Les catalogues des artistes
+        if: ${{ !cancelled() }}
         continue-on-error: true
         timeout-minutes: 110
         run: |
@@ -192,6 +193,7 @@ jobs:
 
       # Puis les catalogues (et ce qui aurait changé entre-temps : seules les nouveautés partent).
       - name: Envoyer les catalogues sur Nuage
+        if: ${{ !cancelled() }}
         run: |
           envoi="$RUNNER_TEMP/nuage"
           rm -rf "$envoi" && mkdir -p "$envoi/site"

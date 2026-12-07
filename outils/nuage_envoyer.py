@@ -174,24 +174,44 @@ def main():
         return
 
     debut, envoyes, echecs, fait = time.time(), 0, [], 0
+
+    def lot(pool, paquet, taille):
+        """Un paquet : les liens (une demande), puis les octets. Si le relais ne répond pas, le
+        paquet est redemandé en plus petits morceaux ; ce qui échoue encore est rendu."""
+        nonlocal envoyes
+        try:
+            signes = liens(jeton, [nom for nom, _, _ in paquet])
+        except Exception as erreur:
+            if len(paquet) > taille:
+                return [r for k in range(0, len(paquet), taille) for r in lot(pool, paquet[k:k + taille], taille)]
+            return [(nom, fichier, t, f"lien : {erreur}") for nom, fichier, t in paquet]
+        rates = []
+        futurs = {pool.submit(envoyer, signes[nom], fichier): (nom, fichier, t) for nom, fichier, t in paquet if nom in signes}
+        for futur in concurrent.futures.as_completed(futurs):
+            try:
+                envoyes += futur.result()
+            except Exception as erreur:
+                rates.append((*futurs[futur], str(erreur)))
+        return rates
+
+    reprise = []
     with concurrent.futures.ThreadPoolExecutor(args.fils) as pool:
-        # Par paquets de cinquante : les liens d'abord (une demande), puis les octets.
         for k in range(0, len(a_envoyer), 50):
             paquet = a_envoyer[k:k + 50]
-            try:
-                signes = liens(jeton, [nom for nom, _, _ in paquet])
-            except Exception as erreur:
-                echecs += [f"{nom} (lien : {erreur})" for nom, _, _ in paquet]
-                continue
-            futurs = {pool.submit(envoyer, signes[nom], fichier): nom for nom, fichier, _ in paquet if nom in signes}
-            for futur in concurrent.futures.as_completed(futurs):
-                try:
-                    envoyes += futur.result()
-                except Exception as erreur:
-                    echecs.append(f"{futurs[futur]} ({erreur})")
+            reprise += lot(pool, paquet, 10)
             fait += len(paquet)
             if fait % 1000 < 50 or fait == len(a_envoyer):
                 print(f"  {fait}/{len(a_envoyer)} fichiers, {envoyes / 1e6:.0f} Mo", flush=True)
+        # Une seconde passe pour ce qui a échoué (Heroku qui redémarre, Nuage qui s'endort…).
+        for attente in (60, 180):
+            if not reprise:
+                break
+            print(f"  {len(reprise)} fichiers à reprendre dans {attente} s", flush=True)
+            time.sleep(attente)
+            a_reprendre, reprise = [(n, f, t) for n, f, t, _ in reprise], []
+            for k in range(0, len(a_reprendre), 10):
+                reprise += lot(pool, a_reprendre[k:k + 10], 10)
+    echecs = [f"{nom} ({erreur})" for nom, _, _, erreur in reprise]
     print(f"✓ {len(a_envoyer) - len(echecs)} fichiers envoyés sur Nuage en {(time.time() - debut) / 60:.1f} min")
     if echecs:
         print("✖ échecs :", *echecs[:20], sep="\n  ")
