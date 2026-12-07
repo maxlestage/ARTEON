@@ -76,30 +76,30 @@ def oidc():
     return _oidc["jeton"]
 
 
-def prefixes(noms):
-    """Les préfixes à lister pour ces fichiers : leurs dossiers, et la première lettre du nom
-    dans un dossier de plus de 2 000 fichiers (une liste entière de Nuage, des centaines de
-    milliers de fichiers, ne tient pas dans les trente secondes d'une réponse de Heroku)."""
-    par_dossier = {}
-    for nom in noms:
-        dossier, _, fichier = nom.rpartition("/")
-        par_dossier.setdefault(dossier + "/" if dossier else "", []).append(fichier)
-    resultat = set()
+def prefixes(noms, plafond=5000):
+    """Les préfixes à lister pour ces fichiers. Sur Nuage, un préfixe compte aussi tout ce qui
+    est dessous (« site/monde/ » contient les 65 000 vignettes de « site/monde/v/ ») : le
+    préfixe s'allonge, caractère par caractère sur le chemin entier, jusqu'à ne couvrir que
+    `plafond` fichiers au plus ; une liste entière de Nuage, des centaines de milliers de
+    fichiers, ne tient pas dans les trente secondes d'une réponse de Heroku."""
+    resultat = []
 
-    def decouper(prefixe, fichiers, k):
-        # Le début du nom s'allonge jusqu'à 5 000 fichiers au plus par liste.
-        if len(fichiers) <= 5000 or k > 12:
-            resultat.add(prefixe)
+    def decouper(prefixe, groupe):
+        if len(groupe) <= plafond:
+            resultat.append(prefixe)
             return
-        groupes = {}
-        for f in fichiers:
-            groupes.setdefault(f[:k], []).append(f)
-        for debut, groupe in groupes.items():
-            decouper(prefixe[:len(prefixe) - (k - 1)] + debut if k > 1 else prefixe + debut, groupe, k + 1)
+        suites = {}
+        for nom in groupe:
+            # Un nom égal au préfixe est couvert par le préfixe suivant, plus court (le sien).
+            suites.setdefault(nom[:len(prefixe) + 1], []).append(nom)
+        if len(suites) == 1 and next(iter(suites)) == prefixe:
+            resultat.append(prefixe)
+            return
+        for suite, sous_groupe in sorted(suites.items()):
+            decouper(suite, sous_groupe)
 
-    for dossier, fichiers in par_dossier.items():
-        decouper(dossier, fichiers, 1) if len(fichiers) > 2000 else resultat.add(dossier)
-    return sorted(resultat)
+    decouper("", sorted(set(noms)))
+    return resultat
 
 
 def distants(jeton, noms=None):
