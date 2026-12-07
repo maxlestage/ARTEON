@@ -78,8 +78,18 @@ fn memoire() -> &'static Mutex<Memoire> {
     M.get_or_init(Default::default)
 }
 
+/// L'adresse de Nuage et le jeton de lecture de l'application, s'il y en a un.
+pub(crate) fn config() -> Option<(String, String)> {
+    let jeton = std::env::var("NUAGE_TOKEN").ok().filter(|t| !t.is_empty())?;
+    let base = std::env::var("ARTEON_NUAGE_URL")
+        .unwrap_or_else(|_| "https://nuage-f48a8945f31c.herokuapp.com".to_owned())
+        .trim_end_matches('/')
+        .to_owned();
+    Some((base, jeton))
+}
+
 /// Les octets d'un fichier de Nuage (`None` : absent, ou Nuage n'a pas répondu).
-fn lire(base: &str, jeton: &str, name: &str) -> Option<Arc<Vec<u8>>> {
+pub(crate) fn lire(base: &str, jeton: &str, name: &str) -> Option<Arc<Vec<u8>>> {
     if let Ok(m) = memoire().lock() {
         if let Some((quand, gardé)) = m.fichiers.get(name) {
             if quand.elapsed() < DUREE {
@@ -140,11 +150,7 @@ pub async fn serve(req: &Request) -> Option<Response> {
     if req.method() != Method::GET && req.method() != Method::HEAD {
         return None;
     }
-    let jeton = std::env::var("NUAGE_TOKEN").ok().filter(|t| !t.is_empty())?;
-    let base = std::env::var("ARTEON_NUAGE_URL")
-        .unwrap_or_else(|_| "https://nuage-f48a8945f31c.herokuapp.com".to_owned())
-        .trim_end_matches('/')
-        .to_owned();
+    let (base, jeton) = config()?;
     let name = match name_for(req.path())? {
         Ok(name) => name,
         Err(suite) => {

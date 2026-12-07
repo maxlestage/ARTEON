@@ -16,6 +16,7 @@ use arteon::{gallery_scene, showcase_scene};
 mod api;
 mod catalogue;
 mod export;
+mod embellir;
 mod nuage;
 mod relais;
 mod style;
@@ -182,6 +183,10 @@ fn movement_or_dates(ex: &Exhibition) -> &'static str {
 
 /// Le nombre d'artistes différents exposés dans tout le musée.
 fn artist_count() -> usize {
+    // Avec les collections du monde, quand la moisson est connue (src/embellir.rs).
+    if let Some((_, artistes)) = embellir::chiffres() {
+        return artistes;
+    }
     let mut names: Vec<&str> = EXHIBITIONS
         .iter()
         .flat_map(|ex| ex.works().map(move |w| w.artist(ex)))
@@ -338,7 +343,7 @@ fn style_url() -> String {
 
 /// Le nombre d'artistes, en clair.
 fn artists_sentence() -> String {
-    tf!("{} artistes et ateliers", "{} artists and workshops", "{} artistas y talleres", artist_count())
+    tf!("{} artistes et ateliers", "{} artists and workshops", "{} artistas y talleres", embellir::nombre(artist_count(), lang()))
 }
 
 /// Le grand pied de page : une bande de couleurs animée, un défilé des œuvres, trois
@@ -362,10 +367,10 @@ fn site_footer() -> Element {
             })
         })
     };
-    let works: usize = exhibitions()
-        .iter()
-        .map(|e| e.artworks.len() + e.sculptures.len())
-        .sum();
+    let works: usize = embellir::chiffres().map_or_else(
+        || exhibitions().iter().map(|e| e.artworks.len() + e.sculptures.len()).sum(),
+        |(oeuvres, _)| oeuvres,
+    );
     let external = |link: Element| link.attr("target", "_blank").attr("rel", "noopener");
     let column = |title: &'static str, links: Vec<(&'static str, String, bool)>| {
         div()
@@ -431,8 +436,8 @@ fn site_footer() -> Element {
                     "{} exhibitions · {} works · {} artists · from Antiquity to the 20th century",
                     "{} exposiciones · {} obras · {} artistas · de la Antigüedad al siglo XX",
                     EXHIBITIONS.len(),
-                    works,
-                    artist_count()
+                    embellir::nombre(works, lang()),
+                    embellir::nombre(artist_count(), lang())
                 ))),
         )
         .child(
@@ -775,10 +780,10 @@ fn features() -> Element {
 // ─── L'accueil du musée ──────────────────────────────────────────────────────
 
 async fn home(_req: Request) -> Page {
-    let works: usize = exhibitions()
-        .iter()
-        .map(|e| e.artworks.len() + e.sculptures.len())
-        .sum();
+    let works: usize = embellir::chiffres().map_or_else(
+        || exhibitions().iter().map(|e| e.artworks.len() + e.sculptures.len()).sum(),
+        |(oeuvres, _)| oeuvres,
+    );
     let rooms: usize = exhibitions().iter().map(|e| e.rooms.len()).sum();
     // Quatre œuvres en vitrine, prises tout au long de l'histoire de l'art (et non les trois
     // premières expositions) : de l'Antiquité aux modernes.
@@ -837,8 +842,8 @@ async fn home(_req: Request) -> Page {
             section()
                 .class("stats")
                 .child(div().class("stat reveal").child(strong().text(EXHIBITIONS.len().to_string())).child(span().text(t("expositions", "exhibitions", "exposiciones"))))
-                .child(div().class("stat reveal").child(strong().text(works.to_string())).child(span().text(t("œuvres", "works", "obras"))))
-                .child(div().class("stat reveal").child(strong().text(artist_count().to_string())).child(span().text(t("artistes", "artists", "artistas"))))
+                .child(div().class("stat reveal").child(strong().text(embellir::nombre(works, lang()))).child(span().text(t("œuvres", "works", "obras"))))
+                .child(div().class("stat reveal").child(strong().text(embellir::nombre(artist_count(), lang()))).child(span().text(t("artistes", "artists", "artistas"))))
                 .child(div().class("stat reveal").child(strong().text(rooms.to_string())).child(span().text(t("salles en 3D", "rooms in 3D", "salas en 3D")))),
         )
         .child({
@@ -2459,6 +2464,8 @@ fn app() -> App {
     // en Brotli (ou gzip) : trois à dix fois moins à télécharger. Les images passent telles
     // quelles, et l'export statique (qui ne demande aucune compression) n'est pas touché.
     app.middleware(middleware::compress());
+    // Les ajouts de la moisson des collections (src/embellir.rs), avant la compression.
+    app.middleware(embellir::middleware());
     // L'application installable (PWA) : le manifeste, les icônes et le service worker, qui
     // garde les pages visitées, les images et les îlots 3D pour la visite hors ligne.
     app.pwa(
@@ -2585,6 +2592,10 @@ fn main() -> std::io::Result<()> {
             eprintln!("commande inconnue {other:?} : lancer sans argument, `export <dossier>` ou `api <dossier> <noms.txt>`");
             std::process::exit(2);
         }
-        None => app().run(),
+        None => {
+            // Les ajouts de la moisson des collections, lus sur Nuage (src/embellir.rs).
+            embellir::demarrer();
+            app().run()
+        }
     }
 }

@@ -18,24 +18,48 @@ on:
   schedule:
     - cron: "17 5 * * 1"
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "complet : la moisson et tout le reste ; pages : seulement les ajouts aux pages (quelques minutes, d'après le site en ligne)"
+        type: choice
+        options: [complet, pages]
+        default: complet
 
 permissions:
   contents: read
   actions: write # pour effacer les anciens caches (outils/caches.sh)
   id-token: write # le jeton d'identité présenté au relais du serveur ARTEON
 
-concurrency:
-  group: nuage
-  cancel-in-progress: false
-
 env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  # Les ajouts aux pages du site (src/embellir.rs) seulement, d'après le site en ligne : les
+  # chiffres et les blocs des collections, en quelques minutes, sans refaire la moisson.
+  pages:
+    name: Les ajouts aux pages
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'pages'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: nuage-pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - name: Faire et envoyer pages.json
+        run: |
+          envoi="$RUNNER_TEMP/nuage"
+          python3 outils/monde_web.py --pages https://arteon-1ed4594ee106.herokuapp.com "$envoi/site/monde/donnees/pages.json"
+          python3 outils/nuage_envoyer.py "$envoi"
+
   nuage:
     name: Faire et envoyer sur Nuage
+    if: github.event_name != 'workflow_dispatch' || inputs.mode != 'pages'
     runs-on: ubuntu-latest
     timeout-minutes: 360
+    concurrency:
+      group: nuage
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
 

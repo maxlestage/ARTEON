@@ -48,6 +48,157 @@ PAR_FICHIER = 1000
 MAX_HEBERGEES = 65_000
 
 
+def fine(n):
+    """166904 → « 166 904 » (espace fine insécable)."""
+    return f"{n:,}".replace(",", "\u202f")
+
+
+def textes_accueil(code, n_gardees, n_musees):
+    """Les entrées Collections, Musées et Explorer de l'accueil, dans une langue."""
+    gardees, musees = range(n_gardees), range(n_musees)
+    return {
+        "fr": (f"Les collections du monde", f"{fine(len(gardees))} œuvres du domaine public de {len(musees)} grands musées : "
+               "Chicago, Cleveland, New York, Washington (la National Gallery et le Smithsonian). Chercher, parcourir, regarder en grand.",
+               "Les musées", "Les vrais musées reproduits dans ARTEON, leurs plans salle par salle, et le Grand Musée ARTEON.",
+               "Explorer", "Les artistes de A à Z, la chronologie, les thèmes, et le jeu « Qui l'a fait ? »."),
+        "en": ("World collections", f"{fine(len(gardees))} public-domain works from {len(musees)} great museums: "
+               "Chicago, Cleveland, New York, Washington (the National Gallery and the Smithsonian). Search, browse, view them large.",
+               "Museums", "The real museums reproduced in ARTEON, their plans room by room, and the Grand ARTEON Museum.",
+               "Explore", "Artists from A to Z, the timeline, themes, and the “Who made it?” game."),
+        "es": ("Colecciones del mundo", f"{fine(len(gardees))} obras de dominio público de {len(musees)} grandes museos: "
+               "Chicago, Cleveland, Nueva York, Washington (la National Gallery y el Smithsonian). Buscar, recorrer, ver en grande.",
+               "Museos", "Los museos reales reproducidos en ARTEON, sus planos sala por sala y el Gran Museo ARTEON.",
+               "Explorar", "Los artistas de la A a la Z, la cronología, los temas y el juego «¿Quién lo hizo?»."),
+        "de": ("Sammlungen der Welt", f"{fine(len(gardees))} gemeinfreie Werke aus {len(musees)} großen Museen: "
+               "Chicago, Cleveland, New York, Washington (die National Gallery und das Smithsonian). Suchen, stöbern, groß ansehen.",
+               "Museen", "Die echten Museen, die ARTEON nachbildet, ihre Pläne Saal für Saal, und das Große ARTEON-Museum.",
+               "Erkunden", "Die Künstler von A bis Z, die Zeitleiste, die Themen und das Spiel „Wer war’s?“."),
+        "it": ("Collezioni del mondo", f"{fine(len(gardees))} opere di pubblico dominio da {len(musees)} grandi musei: "
+               "Chicago, Cleveland, New York, Washington (la National Gallery e lo Smithsonian). Cerca, sfoglia, guarda in grande.",
+               "Musei", "I musei veri ricostruiti in ARTEON, le loro piante sala per sala e il Grande Museo ARTEON.",
+               "Esplora", "Gli artisti dalla A alla Z, la cronologia, i temi e il gioco «Chi l'ha fatto?»."),
+        "pt": ("Coleções do mundo", f"{fine(len(gardees))} obras de domínio público de {len(musees)} grandes museus: "
+               "Chicago, Cleveland, Nova Iorque, Washington (a National Gallery e o Smithsonian). Pesquisar, percorrer, ver em grande.",
+               "Museus", "Os museus reais reproduzidos no ARTEON, as suas plantas sala a sala e o Grande Museu ARTEON.",
+               "Explorar", "Os artistas de A a Z, a cronologia, os temas e o jogo «Quem o fez?»."),
+    }[code]
+
+
+def textes_exposition(code, propres, n):
+    """L'annonce et la section des œuvres liées d'une exposition, dans une langue."""
+    return {
+        "fr": ("Toutes les œuvres de l'exposition et de ses artistes",
+               f"Les {propres} œuvres de la visite, {fine(n)} œuvres liées dans les collections du monde, et toutes les œuvres de chaque artiste dans les musées, sur la même page →",
+               f"{fine(n)} œuvres de plus dans les collections du monde",
+               "Les œuvres des mêmes artistes et du même sujet dans les grands musées, de la plus ancienne à la plus récente.",
+               f"Toutes les œuvres : {fine(propres + n)}…",
+               f"Cette page les montre toutes : les {propres} de la visite 3D d'abord, puis celles des collections du monde, puis toutes les œuvres de chaque artiste dans les musées du monde. Tout s'affiche de soi-même : touchez une œuvre pour la voir en grand."),
+        "en": ("All the works of the exhibition and its artists",
+               f"The {propres} works on the tour, {fine(n)} related works in the world collections, and every work by each artist in the museums, all on one page →",
+               f"{fine(n)} more works in the world collections",
+               "Works by the same artists and on the same subject in the great museums, from oldest to most recent.",
+               f"All the works: {fine(propres + n)}…",
+               f"This page shows them all: the {propres} on the 3D tour first, then those in the world collections, then every work by each artist in the world's museums. Everything loads by itself: tap a work to see it full screen."),
+        "es": ("Todas las obras de la exposición y de sus artistas",
+               f"Las {propres} obras de la visita, {fine(n)} obras relacionadas en las colecciones del mundo y todas las obras de cada artista en los museos, en la misma página →",
+               f"{fine(n)} obras más en las colecciones del mundo",
+               "Obras de los mismos artistas y del mismo tema en los grandes museos, de la más antigua a la más reciente.",
+               f"Todas las obras: {fine(propres + n)}…",
+               f"Esta página las muestra todas: primero las {propres} de la visita 3D, luego las de las colecciones del mundo y después todas las obras de cada artista en los museos del mundo. Todo se muestra solo: toque una obra para verla en grande."),
+        "de": ("Alle Werke der Ausstellung und ihrer Künstler",
+               f"Die {propres} Werke des Rundgangs, {fine(n)} verwandte Werke in den Sammlungen der Welt und alle Werke jedes Künstlers in den Museen, auf einer Seite →",
+               f"{fine(n)} weitere Werke in den Sammlungen der Welt",
+               "Werke derselben Künstler und zum selben Thema in den großen Museen, vom ältesten bis zum jüngsten.",
+               f"Alle Werke: {fine(propres + n)} …",
+               f"Diese Seite zeigt sie alle: zuerst die {propres} des 3D-Rundgangs, dann die aus den Sammlungen der Welt, dann alle Werke jedes Künstlers in den Museen der Welt. Alles lädt von selbst: Tippen Sie auf ein Werk, um es groß zu sehen."),
+        "it": ("Tutte le opere della mostra e dei suoi artisti",
+               f"Le {propres} opere della visita, {fine(n)} opere collegate nelle collezioni del mondo e tutte le opere di ogni artista nei musei, nella stessa pagina →",
+               f"{fine(n)} opere in più nelle collezioni del mondo",
+               "Opere degli stessi artisti e sullo stesso tema nei grandi musei, dalla più antica alla più recente.",
+               f"Tutte le opere: {fine(propres + n)}…",
+               f"Questa pagina le mostra tutte: prima le {propres} della visita 3D, poi quelle delle collezioni del mondo, poi tutte le opere di ogni artista nei musei del mondo. Tutto si carica da sé: tocca un'opera per vederla in grande."),
+        "pt": ("Todas as obras da exposição e dos seus artistas",
+               f"As {propres} obras da visita, {fine(n)} obras relacionadas nas coleções do mundo e todas as obras de cada artista nos museus, na mesma página →",
+               f"{fine(n)} obras a mais nas coleções do mundo",
+               "Obras dos mesmos artistas e do mesmo tema nos grandes museus, da mais antiga à mais recente.",
+               f"Todas as obras: {fine(propres + n)}…",
+               f"Esta página mostra-as todas: primeiro as {propres} da visita 3D, depois as das coleções do mundo e, por fim, todas as obras de cada artista nos museus do mundo. Tudo aparece sozinho: toque numa obra para a ver em grande."),
+    }[code]
+
+
+LANGUES_CODES = ["fr", "en", "es", "de", "it", "pt"]
+MOTS_OEUVRES = {"fr": ("œuvres", "en 3D"), "en": ("works", "in 3D"), "es": ("obras", "en 3D"),
+                "de": ("Werke", "in 3D"), "it": ("opere", "in 3D"), "pt": ("obras", "em 3D")}
+
+
+def html_entree(p, textes):
+    """Les trois entrées de l'accueil (Collections, Musées, Explorer)."""
+    return (f'<div class="monde-entrees">'
+            f'<a class="monde-accueil" href="{p}/monde/"><div><strong>{textes[0]}</strong><span>{textes[1]}</span></div></a>'
+            f'<a class="monde-accueil musees" href="{p}/musees/"><div><strong>{textes[2]}</strong><span>{textes[3]}</span></div></a>'
+            f'<a class="monde-accueil explorer" href="{p}/explorer/"><div><strong>{textes[4]}</strong><span>{textes[5]}</span></div></a>'
+            "</div>")
+
+
+def html_exposition(code, p, slug, propres, n, artistes_json):
+    """L'annonce (présentation), la section et l'en-tête (page des œuvres) d'une exposition."""
+    titre, phrase, titre_page, phrase_page, total, suite = textes_exposition(code, propres, n)
+    presentation = (f'<section class="monde-liees"><a class="monde-accueil" href="{p}/{slug}/oeuvres/#oeuvres-liees"><div>'
+                    f'<strong>{titre}</strong><span>{phrase}</span></div></a></section>')
+    section = (f'<section class="monde monde-suite" id="oeuvres-liees" data-exposition="{slug}" '
+               f'data-visite="{propres}" data-artistes="{artistes_json}">'
+               f'<section class="monde-liees-collections"><h2 class="section-title">{titre_page}</h2>'
+               f'<p class="lead">{phrase_page}</p><p class="monde-compte"></p><div class="monde-grille"></div></section>'
+               '</section>')
+    annonce = (f'<p class="monde-total"><strong id="total-oeuvres">{total}</strong> {suite} '
+               f'<a href="#oeuvres-liees">↓</a></p>')
+    return {"liees": n, "total": fine(propres + n), "presentation": presentation, "section": section, "annonce": annonce}
+
+
+def artistes_de(exposition):
+    """Les artistes d'une exposition (noms du catalogue français), pour liees.js."""
+    artistes = []
+    for w in exposition["works"]:
+        a = w.get("artist") or exposition.get("artist")
+        if a and a != "Artiste inconnu" and a not in artistes:
+            artistes.append(a)
+    return html.escape(json.dumps(artistes, ensure_ascii=False), quote=True)
+
+
+def pages_depuis(site_url, sortie):
+    """donnees/pages.json d'après un site en ligne (le serveur Heroku et ses collections sur
+    Nuage), sans refaire la moisson : `python3 outils/monde_web.py --pages <site> <fichier>`."""
+    import urllib.request
+    lire = lambda chemin: json.loads(urllib.request.urlopen(f"{site_url.rstrip('/')}/{chemin}", timeout=300).read())
+    catalogue = lire("catalogue.json")
+    index = lire("monde/donnees/index.json")
+    liees = lire("monde/donnees/expositions.json")
+    liste = lire("monde/donnees/liste.json")
+    annuaire = lire("monde/annuaire.json")
+    noms = {w.get("artist") or ex.get("artist") for ex in catalogue["exhibitions"] for w in ex["works"]}
+    noms |= {r[1] for r in liste if isinstance(r, list) and len(r) > 1}
+    noms |= {a[0] for a in annuaire}
+    noms -= {None, "", "Artiste inconnu"}
+    chiffres = {"oeuvres": sum(len(ex["works"]) for ex in catalogue["exhibitions"]) + len(liste),
+                "artistes": len({cle_nom(n) for n in noms})}
+    blocs = {}
+    for code in LANGUES_CODES:
+        p = "" if code == "fr" else f"/{code}"
+        mot, en3d = MOTS_OEUVRES[code]
+        b = {"accueil": html_entree(p, textes_accueil(code, index["total"], len(index["musees"]))),
+             "mot": mot, "en3d": en3d, "expositions": {}}
+        for ex in catalogue["exhibitions"]:
+            if ex["slug"] in liees:
+                b["expositions"][ex["slug"]] = html_exposition(code, p, ex["slug"], len(ex["works"]),
+                                                               len(liees[ex["slug"]]["indices"]), artistes_de(ex))
+        blocs[code] = b
+    Path(sortie).parent.mkdir(parents=True, exist_ok=True)
+    Path(sortie).write_text(json.dumps({"chiffres": chiffres, "langues": blocs}, ensure_ascii=False, separators=(",", ":")),
+                            encoding="utf-8")
+    print(f"✓ {sortie} : {chiffres['oeuvres']} œuvres, {chiffres['artistes']} artistes, "
+          f"{len(blocs['fr']['expositions'])} expositions liées")
+
+
 def rang(y):
     if y <= -100000:
         return -999999
@@ -453,6 +604,9 @@ def main():
         "pt": {"prefixe": "/pt", "js": "precisa de JavaScript.", "monde": "Coleções do mundo", "musees": "Museus", "explorer": "Explorar"},
     }
     fine = lambda n: f"{n:,}".replace(",", " ")
+    # Ce que ce script ajoute aux pages exportées, aussi en données (donnees/pages.json) : le
+    # serveur Heroku, qui fait ses pages lui-même, l'y ajoute à son tour (src/embellir.rs).
+    blocs = {code: {"accueil": "", "expositions": {}} for code in LANGUES}
     accueil_fr = (site / "index.html").read_text(encoding="utf-8")
     base = re.search(r'<a class="logo" href="([^"]*)/"', accueil_fr).group(1)
     for code, L in LANGUES.items():
@@ -486,37 +640,9 @@ def main():
 
         # L'accueil : l'entrée des musées, des collections et d'Explorer.
         p = f'{base}{L["prefixe"]}'
-        textes = {
-            "fr": (f"Les collections du monde", f"{fine(len(gardees))} œuvres du domaine public de {len(musees)} grands musées : "
-                   "Chicago, Cleveland, New York, Washington (la National Gallery et le Smithsonian). Chercher, parcourir, regarder en grand.",
-                   "Les musées", "Les vrais musées reproduits dans ARTEON, leurs plans salle par salle, et le Grand Musée ARTEON.",
-                   "Explorer", "Les artistes de A à Z, la chronologie, les thèmes, et le jeu « Qui l'a fait ? »."),
-            "en": ("World collections", f"{fine(len(gardees))} public-domain works from {len(musees)} great museums: "
-                   "Chicago, Cleveland, New York, Washington (the National Gallery and the Smithsonian). Search, browse, view them large.",
-                   "Museums", "The real museums reproduced in ARTEON, their plans room by room, and the Grand ARTEON Museum.",
-                   "Explore", "Artists from A to Z, the timeline, themes, and the “Who made it?” game."),
-            "es": ("Colecciones del mundo", f"{fine(len(gardees))} obras de dominio público de {len(musees)} grandes museos: "
-                   "Chicago, Cleveland, Nueva York, Washington (la National Gallery y el Smithsonian). Buscar, recorrer, ver en grande.",
-                   "Museos", "Los museos reales reproducidos en ARTEON, sus planos sala por sala y el Gran Museo ARTEON.",
-                   "Explorar", "Los artistas de la A a la Z, la cronología, los temas y el juego «¿Quién lo hizo?»."),
-            "de": ("Sammlungen der Welt", f"{fine(len(gardees))} gemeinfreie Werke aus {len(musees)} großen Museen: "
-                   "Chicago, Cleveland, New York, Washington (die National Gallery und das Smithsonian). Suchen, stöbern, groß ansehen.",
-                   "Museen", "Die echten Museen, die ARTEON nachbildet, ihre Pläne Saal für Saal, und das Große ARTEON-Museum.",
-                   "Erkunden", "Die Künstler von A bis Z, die Zeitleiste, die Themen und das Spiel „Wer war’s?“."),
-            "it": ("Collezioni del mondo", f"{fine(len(gardees))} opere di pubblico dominio da {len(musees)} grandi musei: "
-                   "Chicago, Cleveland, New York, Washington (la National Gallery e lo Smithsonian). Cerca, sfoglia, guarda in grande.",
-                   "Musei", "I musei veri ricostruiti in ARTEON, le loro piante sala per sala e il Grande Museo ARTEON.",
-                   "Esplora", "Gli artisti dalla A alla Z, la cronologia, i temi e il gioco «Chi l'ha fatto?»."),
-            "pt": ("Coleções do mundo", f"{fine(len(gardees))} obras de domínio público de {len(musees)} grandes museus: "
-                   "Chicago, Cleveland, Nova Iorque, Washington (a National Gallery e o Smithsonian). Pesquisar, percorrer, ver em grande.",
-                   "Museus", "Os museus reais reproduzidos no ARTEON, as suas plantas sala a sala e o Grande Museu ARTEON.",
-                   "Explorar", "Os artistas de A a Z, a cronologia, os temas e o jogo «Quem o fez?»."),
-        }[code]
-        entree = (f'<div class="monde-entrees">'
-                  f'<a class="monde-accueil" href="{p}/monde/"><div><strong>{textes[0]}</strong><span>{textes[1]}</span></div></a>'
-                  f'<a class="monde-accueil musees" href="{p}/musees/"><div><strong>{textes[2]}</strong><span>{textes[3]}</span></div></a>'
-                  f'<a class="monde-accueil explorer" href="{p}/explorer/"><div><strong>{textes[4]}</strong><span>{textes[5]}</span></div></a>'
-                  "</div>")
+        textes = textes_accueil(code, len(gardees), len(musees))
+        entree = html_entree(p, textes)
+        blocs[code]["accueil"] = entree
         if "monde-entrees" not in accueil and '<section class="exhibitions ephemeral"' in accueil:
             accueil = accueil.replace('<section class="exhibitions ephemeral"', entree + '<section class="exhibitions ephemeral"', 1)
             accueil = accueil.replace("</head>", f'<link rel="stylesheet" href="{base}/monde/app.css"/></head>', 1)
@@ -560,6 +686,7 @@ def main():
         if neuf != texte:
             fichier.write_text(neuf, encoding="utf-8")
     print(f"✓ partout : {fine(oeuvres)} œuvres ({oeuvres_expositions} dans les expositions), {fine(artistes)} artistes")
+    chiffres = {"oeuvres": oeuvres, "artistes": artistes}
 
     # Chaque exposition : toutes ses œuvres liées dans les collections du monde, sur une page
     # (/monde/#/exposition/<nom>), annoncée en tête de la page de l'exposition.
@@ -567,6 +694,8 @@ def main():
     (sortie / "donnees" / "expositions.json").write_text(json.dumps(liees, **compact), encoding="utf-8")
     mots_oeuvres = {"fr": ("œuvres", "en 3D"), "en": ("works", "in 3D"), "es": ("obras", "en 3D"),
                     "de": ("Werke", "in 3D"), "it": ("opere", "in 3D"), "pt": ("obras", "em 3D")}
+    for code in blocs:
+        blocs[code]["mot"], blocs[code]["en3d"] = mots_oeuvres[code]
     # Une exposition sans aucune œuvre liée : la visite n'a que son accrochage d'origine.
     for ex in catalogue["exhibitions"]:
         if ex["slug"] not in liees:
@@ -597,45 +726,10 @@ def main():
         for code, L in LANGUES.items():
             dossier_langue = site / L["prefixe"].lstrip("/") if L["prefixe"] else site
             p = f'{base}{L["prefixe"]}'
-            titre, phrase, titre_page, phrase_page, total, suite = {
-                "fr": ("Toutes les œuvres de l'exposition et de ses artistes",
-                       f"Les {propres} œuvres de la visite, {fine(n)} œuvres liées dans les collections du monde, et toutes les œuvres de chaque artiste dans les musées, sur la même page →",
-                       f"{fine(n)} œuvres de plus dans les collections du monde",
-                       "Les œuvres des mêmes artistes et du même sujet dans les grands musées, de la plus ancienne à la plus récente.",
-                       f"Toutes les œuvres : {fine(propres + n)}…",
-                       f"Cette page les montre toutes : les {propres} de la visite 3D d'abord, puis celles des collections du monde, puis toutes les œuvres de chaque artiste dans les musées du monde. Tout s'affiche de soi-même : touchez une œuvre pour la voir en grand."),
-                "en": ("All the works of the exhibition and its artists",
-                       f"The {propres} works on the tour, {fine(n)} related works in the world collections, and every work by each artist in the museums, all on one page →",
-                       f"{fine(n)} more works in the world collections",
-                       "Works by the same artists and on the same subject in the great museums, from oldest to most recent.",
-                       f"All the works: {fine(propres + n)}…",
-                       f"This page shows them all: the {propres} on the 3D tour first, then those in the world collections, then every work by each artist in the world's museums. Everything loads by itself: tap a work to see it full screen."),
-                "es": ("Todas las obras de la exposición y de sus artistas",
-                       f"Las {propres} obras de la visita, {fine(n)} obras relacionadas en las colecciones del mundo y todas las obras de cada artista en los museos, en la misma página →",
-                       f"{fine(n)} obras más en las colecciones del mundo",
-                       "Obras de los mismos artistas y del mismo tema en los grandes museos, de la más antigua a la más reciente.",
-                       f"Todas las obras: {fine(propres + n)}…",
-                       f"Esta página las muestra todas: primero las {propres} de la visita 3D, luego las de las colecciones del mundo y después todas las obras de cada artista en los museos del mundo. Todo se muestra solo: toque una obra para verla en grande."),
-                "de": ("Alle Werke der Ausstellung und ihrer Künstler",
-                       f"Die {propres} Werke des Rundgangs, {fine(n)} verwandte Werke in den Sammlungen der Welt und alle Werke jedes Künstlers in den Museen, auf einer Seite →",
-                       f"{fine(n)} weitere Werke in den Sammlungen der Welt",
-                       "Werke derselben Künstler und zum selben Thema in den großen Museen, vom ältesten bis zum jüngsten.",
-                       f"Alle Werke: {fine(propres + n)} …",
-                       f"Diese Seite zeigt sie alle: zuerst die {propres} des 3D-Rundgangs, dann die aus den Sammlungen der Welt, dann alle Werke jedes Künstlers in den Museen der Welt. Alles lädt von selbst: Tippen Sie auf ein Werk, um es groß zu sehen."),
-                "it": ("Tutte le opere della mostra e dei suoi artisti",
-                       f"Le {propres} opere della visita, {fine(n)} opere collegate nelle collezioni del mondo e tutte le opere di ogni artista nei musei, nella stessa pagina →",
-                       f"{fine(n)} opere in più nelle collezioni del mondo",
-                       "Opere degli stessi artisti e sullo stesso tema nei grandi musei, dalla più antica alla più recente.",
-                       f"Tutte le opere: {fine(propres + n)}…",
-                       f"Questa pagina le mostra tutte: prima le {propres} della visita 3D, poi quelle delle collezioni del mondo, poi tutte le opere di ogni artista nei musei del mondo. Tutto si carica da sé: tocca un'opera per vederla in grande."),
-                "pt": ("Todas as obras da exposição e dos seus artistas",
-                       f"As {propres} obras da visita, {fine(n)} obras relacionadas nas coleções do mundo e todas as obras de cada artista nos museus, na mesma página →",
-                       f"{fine(n)} obras a mais nas coleções do mundo",
-                       "Obras dos mesmos artistas e do mesmo tema nos grandes museus, da mais antiga à mais recente.",
-                       f"Todas as obras: {fine(propres + n)}…",
-                       f"Esta página mostra-as todas: primeiro as {propres} da visita 3D, depois as das coleções do mundo e, por fim, todas as obras de cada artista nos museus do mundo. Tudo aparece sozinho: toque numa obra para a ver em grande."),
-            }[code]
             css = f'<link rel="stylesheet" href="{base}/monde/app.css"/></head>'
+            bloc = html_exposition(code, p, slug, propres, n, artistes_json)
+            blocs[code]["expositions"][slug] = bloc
+            presentation, section, annonce = bloc["presentation"], bloc["section"], bloc["annonce"]
             # La galerie 3D : les puces ne proposent que les œuvres liées qui existent.
             page = dossier_langue / slug / "galerie" / "index.html"
             if page.exists() and n < 120:
@@ -648,9 +742,7 @@ def main():
             if page.exists():
                 texte = page.read_text(encoding="utf-8")
                 if "monde-liees" not in texte and '<section class="building"' in texte:
-                    bloc = (f'<section class="monde-liees"><a class="monde-accueil" href="{p}/{slug}/oeuvres/#oeuvres-liees"><div>'
-                            f'<strong>{titre}</strong><span>{phrase}</span></div></a></section>')
-                    texte = texte.replace('<section class="building"', bloc + '<section class="building"', 1)
+                    texte = texte.replace('<section class="building"', presentation + '<section class="building"', 1)
                     if "monde/app.css" not in texte:
                         texte = texte.replace("</head>", css, 1)
                     page.write_text(texte, encoding="utf-8")
@@ -659,15 +751,8 @@ def main():
             if page.exists():
                 texte = page.read_text(encoding="utf-8")
                 if 'id="oeuvres-liees"' not in texte and "</main>" in texte:
-                    bloc = (f'<section class="monde monde-suite" id="oeuvres-liees" data-exposition="{slug}" '
-                            f'data-visite="{propres}" data-artistes="{artistes_json}">'
-                            f'<section class="monde-liees-collections"><h2 class="section-title">{titre_page}</h2>'
-                            f'<p class="lead">{phrase_page}</p><p class="monde-compte"></p><div class="monde-grille"></div></section>'
-                            '</section>')
-                    texte = texte.replace("</main>", bloc + "</main>", 1)
+                    texte = texte.replace("</main>", section + "</main>", 1)
                     # En tête de page : le nombre de toutes les œuvres (complété par liees.js).
-                    annonce = (f'<p class="monde-total"><strong id="total-oeuvres">{total}</strong> {suite} '
-                               f'<a href="#oeuvres-liees">↓</a></p>')
                     texte = texte.replace("</h1>", "</h1>" + annonce, 1)
                     if "monde/app.css" not in texte:
                         texte = texte.replace("</head>", css, 1)
@@ -683,10 +768,15 @@ def main():
                 if neuf != texte:
                     accueil.write_text(neuf, encoding="utf-8")
     print(f"✓ expositions : {sum(len(v['indices']) for v in liees.values())} liens vers les collections du monde")
+    (sortie / "donnees" / "pages.json").write_text(
+        json.dumps({"chiffres": chiffres, "langues": blocs}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
     taille = sum(f.stat().st_size for f in sortie.rglob("*") if f.is_file())
     print(f"✓ /monde/ : {len(gardees)} œuvres, {taille / 1e6:.0f} Mo")
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) == 4 and sys.argv[1] == "--pages":
+        pages_depuis(sys.argv[2], sys.argv[3])
+    else:
+        main()
