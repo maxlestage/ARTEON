@@ -86,7 +86,9 @@ def prefixes(noms, plafond=5000):
 
     def decouper(prefixe, groupe):
         if len(groupe) <= plafond:
-            resultat.append(prefixe)
+            # Le début commun du groupe (un fichier seul : son nom entier), jamais plus large.
+            commun = os.path.commonprefix(groupe)
+            resultat.append(commun if len(commun) > len(prefixe) else prefixe)
             return
         suites = {}
         for nom in groupe:
