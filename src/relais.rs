@@ -108,11 +108,23 @@ async fn relayer(req: Request, appel: impl FnOnce(&str, &str) -> Result<String, 
     }
 }
 
-/// Une réponse de Nuage, ou son refus.
+/// Une réponse de Nuage, ou son refus (avec ce que Nuage en dit, aussi dans le journal).
 fn nuage(requete: Result<ureq::http::Response<ureq::Body>, ureq::Error>) -> Result<String, String> {
     match requete {
-        Ok(r) => r.into_body().with_config().limit(256 << 20).read_to_string().map_err(|e| e.to_string()),
-        Err(e) => Err(format!("Nuage : {e}")),
+        Ok(r) if r.status().is_success() => {
+            r.into_body().with_config().limit(256 << 20).read_to_string().map_err(|e| e.to_string())
+        }
+        Ok(r) => {
+            let code = r.status().as_u16();
+            let texte = r.into_body().read_to_string().unwrap_or_default();
+            let message = format!("Nuage {code} : {}", texte.chars().take(300).collect::<String>());
+            eprintln!("relais : {message}");
+            Err(message)
+        }
+        Err(e) => {
+            eprintln!("relais : Nuage : {e}");
+            Err(format!("Nuage : {e}"))
+        }
     }
 }
 
@@ -127,6 +139,9 @@ fn lien(base: &str, jeton: &str, nom: &str) -> Result<String, String> {
     nuage(
         crate::api::client()
             .post(&format!("{base}/v1/files/{}", chemin.join("/")))
+            .config()
+            .http_status_as_error(false)
+            .build()
             .header("Authorization", &format!("Bearer {jeton}"))
             .send_empty(),
     )
@@ -136,7 +151,15 @@ fn lien(base: &str, jeton: &str, nom: &str) -> Result<String, String> {
 pub fn routes(app: &mut App) {
     app.post("/nuage/liste", |req: Request| async move {
         relayer(req, |base, jeton| {
-            nuage(crate::api::client().get(&format!("{base}/v1/files")).header("Authorization", &format!("Bearer {jeton}")).call())
+            nuage(
+                crate::api::client()
+                    .get(&format!("{base}/v1/files"))
+                    .config()
+                    .http_status_as_error(false)
+                    .build()
+                    .header("Authorization", &format!("Bearer {jeton}"))
+                    .call(),
+            )
         })
         .await
     });
