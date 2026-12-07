@@ -35,7 +35,7 @@ jobs:
   nuage:
     name: Faire et envoyer sur Nuage
     runs-on: ubuntu-latest
-    timeout-minutes: 340
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v7
 
@@ -79,12 +79,14 @@ jobs:
         timeout-minutes: 50
         run: python3 outils/annuaire.py --minutes 40
 
+      # Une grande moisson : partie du cache, elle ajoute à chaque passage des œuvres (et donc
+      # des artistes) aux collections ; 30 minutes de fiches, une heure de réserve.
       - name: Les collections du monde
-        timeout-minutes: 150
+        timeout-minutes: 170
         run: |
           python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet pillow \
             || python3 -m pip install --quiet --break-system-packages pillow
-          python3 outils/collections_monde.py --total 50000 --minutes 15 --minutes-reserve 20 --sans-grandes \
+          python3 outils/collections_monde.py --total 50000 --minutes 30 --minutes-reserve 60 --sans-grandes \
             --sortie target/monde --cache target/collections-cache
           python3 outils/monde_web.py target/monde target/collections-cache/vignettes dist
           du -sh dist/monde
