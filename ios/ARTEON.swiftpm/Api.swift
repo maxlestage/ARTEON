@@ -22,7 +22,7 @@ struct Json: @unchecked Sendable {
 
 enum Api {
     /// Le serveur Paquets d'ARTEON (Heroku).
-    static let server = URL(string: "https://arteon-1ed4594ee106.herokuapp.com/")!
+    static let server = URL(string: "https://arteon-a0yh.onrender.com/")!
 
     /// La session de toute l'application : en mémoire seulement.
     static let session: URLSession = {

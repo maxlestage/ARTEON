@@ -369,7 +369,7 @@ def main():
     if len(sys.argv) < 2:
         sys.exit("usage : python3 outils/partage.py <site exporté> [adresse du site]")
     site = Path(sys.argv[1])
-    adresse = sys.argv[2] if len(sys.argv) > 2 else os.environ.get("SITE_URL", "https://arteon-1ed4594ee106.herokuapp.com")
+    adresse = sys.argv[2] if len(sys.argv) > 2 else os.environ.get("SITE_URL", "https://arteon-a0yh.onrender.com")
     domaine = adresse.split("://", 1)[-1].rstrip("/")
     with ProcessPoolExecutor(max_workers=os.cpu_count() or 3) as pool:
         for langue, n, ratees in pool.map(langue_entiere, [(str(site), l, domaine) for l in TEXTES]):

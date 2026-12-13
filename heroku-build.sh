@@ -104,7 +104,7 @@ PY
     export PYTHONPATH="$tmp/py"
   fi
   ARTEON_DONNEES=donnees timeout 600 target/release/arteon export "$tmp/site" > /dev/null || return 1
-  timeout 600 python3 outils/partage.py "$tmp/site" "$(config SITE_URL https://arteon-1ed4594ee106.herokuapp.com)" || return 1
+  timeout 600 python3 outils/partage.py "$tmp/site" "$(config SITE_URL https://arteon-a0yh.onrender.com)" || return 1
   [ -d "$tmp/site/partage" ] || return 1
   rm -rf public/partage
   cp -r "$tmp/site/partage" public/partage

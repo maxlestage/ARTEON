@@ -11,7 +11,7 @@ import { lien, plier } from "./commun.js";
 import { garder, jsonGarde, relire, versionDuSite } from "./memoire.js";
 
 /** L'adresse du serveur ARTEON (Heroku). */
-export const API = "https://arteon-1ed4594ee106.herokuapp.com";
+export const API = "https://arteon-a0yh.onrender.com";
 
 const DERNIERE_ANNEE = 1930, DERNIERE_MORT = 1955;
 

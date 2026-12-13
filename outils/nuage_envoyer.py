@@ -56,7 +56,7 @@ def requete(methode, url, jeton=None, corps=None, entetes=None, essais=5):
     return b""
 
 
-RELAIS = os.environ.get("ARTEON_RELAIS", "https://arteon-1ed4594ee106.herokuapp.com/nuage").rstrip("/")
+RELAIS = os.environ.get("ARTEON_RELAIS", "https://arteon-a0yh.onrender.com/nuage").rstrip("/")
 _oidc = {"jeton": None, "quand": 0.0}
 
 
