@@ -44,7 +44,24 @@ fi
 
 # Les données des expositions (mosaïques, sculptures, textes), écrites par build.rs dans
 # le dossier de compilation : copiées dans l'application (ARTEON_DONNEES, voir Procfile).
-donnees=$(ls -td "$target"/release/build/arteon-*/out/donnees 2> /dev/null | head -1 || true)
+# Le dossier de sortie de build.rs, tel que Cargo le donne (son emplacement change avec
+# les versions de Cargo et le build-dir) ; à défaut, l'ancien emplacement.
+out_dir() {
+  local id
+  id=$(cargo metadata --no-deps --format-version 1 | python3 -c '
+import json, sys
+print(next(p["id"] for p in json.load(sys.stdin)["packages"] if p["name"] == "arteon"))')
+  cargo build --release --bin arteon --message-format=json 2> /dev/null | python3 -c '
+import json, sys
+for ligne in sys.stdin:
+    m = json.loads(ligne)
+    if m.get("reason") == "build-script-executed" and m.get("package_id") == sys.argv[1]:
+        print(m["out_dir"])' "$id" | tail -1
+}
+donnees=""
+dossier=$(out_dir || true)
+[ -n "$dossier" ] && [ -d "$dossier/donnees" ] && donnees="$dossier/donnees"
+[ -n "$donnees" ] || donnees=$(ls -td "$target"/release/build/arteon-*/out/donnees 2> /dev/null | head -1 || true)
 if [ -z "$donnees" ]; then
   # Le cache du buildpack a gardé l'empreinte de build.rs mais perdu son dossier de sortie :
   # Cargo croit les données à jour et ne relance pas build.rs (déploiements du 19/11 à
@@ -52,7 +69,9 @@ if [ -z "$donnees" ]; then
   echo "       données des expositions absentes du cache : build.rs relancé"
   touch build.rs
   cargo build --release --bin arteon
-  donnees=$(ls -td "$target"/release/build/arteon-*/out/donnees | head -1)
+  dossier=$(out_dir || true)
+  donnees="$dossier/donnees"
+  [ -d "$donnees" ] || donnees=$(ls -td "$target"/release/build/arteon-*/out/donnees | head -1)
 fi
 rm -rf donnees
 cp -r "$donnees" donnees
