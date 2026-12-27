@@ -8,6 +8,7 @@
 #   pkg/                    les îlots 3D compilés en WebAssembly
 #   <exposition>/galerie/   la page de chaque galerie 3D
 #   <langue>/…              le catalogue et les galeries dans les autres langues
+#   moteur/, sculptures/    les mêmes musées pour le nouveau moteur (arteon-ios)
 #   monde/                  l'annuaire des artistes, les sujets, les musées interrogés
 #
 # Usage (depuis n'importe où) :
@@ -53,6 +54,8 @@ done
 for langue in en es de it pt; do
   cp "$dist/$langue/catalogue.json" "$out/$langue/"
 done
+# Les musées du nouveau moteur : le plan, les cadres, les sculptures.
+cargo run --quiet --locked --release -p arteon-catalogue --example musees -- "$out"
 # Les listes que l'application lit pour interroger elle-même les musées et Wikidata.
 mkdir -p "$out/monde"
 cp outils/monde/annuaire.json outils/monde/alias.json outils/monde/liens_expositions.json outils/monde/sujets.json outils/monde/sources.json "$out/monde/"
@@ -67,7 +70,7 @@ missing = []
 works = 0
 for ex in c["exhibitions"]:
     pages = [f'{langue}{ex["gallery"]}/index.html' for langue in ("", "en/", "es/", "de/", "it/", "pt/")]
-    for f in (*pages, f'donnees/{ex["slug"]}.bin'):
+    for f in (*pages, f'donnees/{ex["slug"]}.bin', f'moteur/{ex["slug"]}.json'):
         if not os.path.isfile(os.path.join(out, f)):
             missing.append(f)
     for w in ex["works"]:

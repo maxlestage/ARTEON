@@ -18,7 +18,7 @@ pub use accrochage::{Accrochage, Crochet, Matiere, Pose, matiere, verifier, vitr
 pub use catalogue::{Interface, Mesures, VERSION, catalogue, differences};
 pub use fichier::*;
 pub use modeles::{Mesh, modele, read};
-pub use musee::{hauteur, musee};
+pub use musee::{hauteur, musee, musee_du_disque};
 pub use plan::{couleur, plan};
 pub use traductions::{AJOUTEES, LANGUES, Traductions};
 

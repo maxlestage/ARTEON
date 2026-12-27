@@ -40,6 +40,13 @@ jobs:
           name: musee
           path: ${{ runner.temp }}
 
+      # Sans lui, l'application se compile sans l'écran du nouveau moteur.
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: moteur
+          path: ${{ runner.temp }}
+
       - name: Le musée embarqué
         run: tar -xf "$RUNNER_TEMP/musee.tar" -C ARTEON.swiftpm
 
@@ -50,7 +57,7 @@ jobs:
           curl -sSfL -o "$RUNNER_TEMP/xcodegen.zip" \
             "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
-          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate --spec project.yml
+          ./projet.sh "$RUNNER_TEMP/xcodegen/bin/xcodegen" "$RUNNER_TEMP/moteur.tar.gz"
           xcodebuild build -project ARTEON.xcodeproj -scheme ARTEON \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
@@ -95,6 +102,10 @@ jobs:
           name=09-jeu shoot -ouvrir jeu
           name=10-collections wait=14 shoot -ouvrir collections
           name=11-collection-met wait=14 shoot -ouvrir collection:met
+          # La galerie actuelle et le nouveau moteur, sur la même exposition ; puis des sculptures.
+          name=12-galerie-3d wait=40 shoot -ouvrir 3d:van-gogh
+          name=13-moteur wait=16 shoot -ouvrir moteur:van-gogh
+          name=14-moteur-sculptures wait=12 shoot -ouvrir moteur:smithsonian
           ls -la captures
 
       - uses: actions/upload-artifact@v7

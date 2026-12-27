@@ -1,0 +1,13 @@
+# Le même projet, avec le nouveau moteur : les bibliothèques bâties par musee.yml dans Moteur/, et le
+# module C « ArteonMoteur » (crates/arteon-ios/include). Choisi par projet.sh.
+include:
+  - project.yml
+settings:
+  base:
+    SWIFT_INCLUDE_PATHS: $(SRCROOT)/../crates/arteon-ios/include
+targets:
+  ARTEON:
+    settings:
+      base:
+        LIBRARY_SEARCH_PATHS: $(inherited) $(SRCROOT)/Moteur/$(PLATFORM_NAME)
+        OTHER_LDFLAGS: $(inherited) -larteon_ios -framework Metal -framework QuartzCore -framework CoreGraphics -framework CoreFoundation -framework Foundation -lobjc -liconv

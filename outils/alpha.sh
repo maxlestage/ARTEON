@@ -13,7 +13,9 @@ mkdir -p "$sortie/tableaux/$slug"
 cargo build --locked -p arteon-web --target wasm32-unknown-unknown --profile wasm-release
 wasm-bindgen --target web --no-typescript --remove-name-section --remove-producers-section \
   --out-dir "$sortie" "$cible/wasm32-unknown-unknown/wasm-release/arteon_web.wasm"
-cargo run --quiet --locked -p arteon-render --example musee -- "$slug" "$sortie"
+cargo run --quiet --locked -p arteon-catalogue --example musees -- "$sortie" "$slug"
+mv "$sortie/moteur/$slug.json" "$sortie/musee.json"
+rmdir "$sortie/moteur"
 cp crates/arteon-web/page/index.html "$sortie/"
 cp "public/tableaux/$slug/"*.jpg "$sortie/tableaux/$slug/"
 du -sh "$sortie/arteon_web_bg.wasm" "$sortie/musee.json"

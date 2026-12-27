@@ -1,6 +1,8 @@
 # Le musée embarqué de l'application iOS (ios/preparer-musee.sh) : les catalogues, les images
 # et les galeries 3D, compilés et exportés sous Linux, puis passés aux jobs du Mac dans
-# l'artefact « musee » (un fichier tar). Appelé par ios.yml et captures-iphone.yml.
+# l'artefact « musee » (un fichier tar). Le nouveau moteur (crates/arteon-ios) y est bâti aussi, en
+# bibliothèque pour l'appareil et le simulateur : artefact « moteur ». Appelé par ios.yml et
+# captures-iphone.yml.
 name: Musée embarqué
 
 on:
@@ -22,7 +24,7 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: wasm32-unknown-unknown
+          targets: wasm32-unknown-unknown,aarch64-apple-ios,aarch64-apple-ios-sim
 
       - uses: Swatinem/rust-cache@v2
 
@@ -45,3 +47,27 @@ jobs:
           path: ${{ runner.temp }}/musee.tar
           retention-days: 1
           compression-level: 1
+
+      # Une bibliothèque statique se bâtit sans les outils d'Apple. Si elle manque, l'application se
+      # compile sans l'écran du nouveau moteur (ios/projet.sh).
+      - name: Le nouveau moteur pour iOS
+        continue-on-error: true
+        env:
+          IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+        run: |
+          set -euo pipefail
+          for cible in iphoneos:aarch64-apple-ios iphonesimulator:aarch64-apple-ios-sim; do
+            cargo build --locked -p arteon-ios --lib --profile wasm-release --target "${cible#*:}"
+            mkdir -p "$RUNNER_TEMP/Moteur/${cible%%:*}"
+            cp "target/${cible#*:}/wasm-release/libarteon_ios.a" "$RUNNER_TEMP/Moteur/${cible%%:*}/"
+          done
+          tar -czf "$RUNNER_TEMP/moteur.tar.gz" -C "$RUNNER_TEMP" Moteur
+          ls -la "$RUNNER_TEMP/moteur.tar.gz"
+
+      - uses: actions/upload-artifact@v7
+        continue-on-error: true
+        with:
+          name: moteur
+          path: ${{ runner.temp }}/moteur.tar.gz
+          retention-days: 1
+          compression-level: 0

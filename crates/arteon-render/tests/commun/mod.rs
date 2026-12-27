@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use arteon_catalogue::{Lue, Mesh, Mesures, SculptureToml, lire};
+use arteon_catalogue::{Lue, lire};
 use arteon_core::plan::Door;
 use arteon_render::{Decor, Matiere, Modele, Regard, Rendu, Volume, limites};
 use arteon_scene::{Musee, Posee, Scene, Shape};
@@ -17,21 +17,9 @@ pub fn exposition(slug: &str) -> Lue {
     lues.into_iter().find(|l| l.slug == slug).unwrap_or_else(|| panic!("{slug} : exposition inconnue"))
 }
 
-/// Le modèle d'une sculpture du dépôt.
-pub fn modele(s: &SculptureToml) -> Mesh {
-    arteon_catalogue::modele(&racine().join("modeles").join(&s.modele), s.haut.trim()).unwrap()
-}
-
 /// Le musée d'une exposition, et les maillages de ses sculptures.
 pub fn musee(lue: &Lue) -> (Musee, Vec<Vec<u8>>) {
-    let modeles: Vec<Mesh> = lue.file.sculptures.iter().map(modele).collect();
-    let emprise = |_: &str, s: &SculptureToml| {
-        let i = lue.file.sculptures.iter().position(|x| std::ptr::eq(x, s)).unwrap();
-        Ok(modeles[i].emprise())
-    };
-    let tableaux = racine().join("public/tableaux");
-    let mesures = Mesures { hauteur: &|slug, o| arteon_catalogue::hauteur(&tableaux, slug, o), emprise: &emprise };
-    (arteon_catalogue::musee(lue, &mesures).unwrap(), modeles.iter().map(|m| m.encode().0).collect())
+    arteon_catalogue::musee_du_disque(&racine(), lue).unwrap()
 }
 
 /// Le volume d'une sculpture.

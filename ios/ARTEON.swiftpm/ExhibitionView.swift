@@ -33,6 +33,13 @@ struct ExhibitionView: View {
                             .buttonStyle(.glassProminent)
                             .tint(accent)
 
+                            if hasNewEngine {
+                                NavigationLink(value: Route.engine(exhibition.slug)) {
+                                    Label(L("Nouveau moteur (essai)", "New engine (trial)", "Nuevo motor (prueba)"), systemImage: "sparkles")
+                                }
+                                .buttonStyle(.glass)
+                            }
+
                             Button(L("Diaporama", "Slideshow", "Diapositivas"), systemImage: "play.rectangle") { slideshow = true }
                                 .buttonStyle(.glass)
 

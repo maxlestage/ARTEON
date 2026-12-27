@@ -24,6 +24,8 @@ enum Route: Hashable {
     case exhibition(String)
     case work(WorkKey)
     case gallery(String, work: String?)
+    /// La même exposition, dessinée par le nouveau moteur (EngineView).
+    case engine(String)
     case artist(String)
     case works(title: String, subtitle: String, keys: [WorkKey])
     case timeline

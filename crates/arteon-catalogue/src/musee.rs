@@ -5,7 +5,7 @@ use std::path::Path;
 
 use arteon_scene::{Accrochee, Frame, Musee, Posee, Statue, Tableau, VERSION_MUSEE};
 
-use crate::{Accrochage, Lue, Mesures, Oeuvre, matiere, verifier, work_slug};
+use crate::{Accrochage, Lue, Mesh, Mesures, Oeuvre, SculptureToml, matiere, modele, verifier, work_slug};
 
 /// La hauteur d'un tableau, en mètres, d'après son image (dans le dossier `tableaux` du site).
 pub fn hauteur(tableaux: &Path, slug: &str, o: &Oeuvre) -> Result<f32, String> {
@@ -54,4 +54,20 @@ pub fn musee(lue: &Lue, mesures: &Mesures) -> Result<Musee, String> {
     }
     let titre = file.exposition.titre.clone();
     Ok(Musee { version: VERSION_MUSEE, slug: lue.slug.clone(), titre, salles: accrochage.rooms().to_vec(), oeuvres, sculptures })
+}
+
+/// Le musée de `lue` et les maillages de ses sculptures, d'après les images et les modèles du dépôt
+/// (`racine`).
+pub fn musee_du_disque(racine: &Path, lue: &Lue) -> Result<(Musee, Vec<Vec<u8>>), String> {
+    let lire = |s: &SculptureToml| {
+        modele(&racine.join("modeles").join(&s.modele), s.haut.trim()).map_err(|e| format!("« {} » : {e}", s.titre))
+    };
+    let modeles: Vec<Mesh> = lue.file.sculptures.iter().map(lire).collect::<Result<_, _>>()?;
+    let emprise = |_: &str, s: &SculptureToml| {
+        let i = lue.file.sculptures.iter().position(|x| std::ptr::eq(x, s)).ok_or("sculpture inconnue")?;
+        Ok(modeles[i].emprise())
+    };
+    let tableaux = racine.join("public/tableaux");
+    let mesures = Mesures { hauteur: &|slug, o| hauteur(&tableaux, slug, o), emprise: &emprise };
+    Ok((musee(lue, &mesures)?, modeles.iter().map(|m| m.encode().0).collect()))
 }
