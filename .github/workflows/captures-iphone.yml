@@ -16,9 +16,9 @@ permissions:
   actions: read
 
 env:
-  XCODE: /Applications/Xcode_27.2.app
+  XCODE: /Applications/Xcode_26.5.app
   XCODEGEN_VERSION: "2.48.0"
-  IOS: "27.2"
+  IOS: "26.5"
 
 jobs:
   musee:
@@ -27,7 +27,9 @@ jobs:
   iphone:
     name: Captures sur iPhone
     needs: musee
-    runs-on: xcode-27
+    # Pas l'image « xcode-27 » de TestFlight : ses Mac manquent parfois pendant des heures. iOS 26 est
+    # aussi la plus ancienne version que l'application accepte.
+    runs-on: macos-26
     timeout-minutes: 90
     defaults:
       run:
