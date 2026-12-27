@@ -35,7 +35,7 @@ Règles, pour chaque tâche :
 - [x] 47 musées de plus par Wikidata (Munich, Tate, British Museum, Taipei, Tokyo, São Paulo,
   Wellington…) : 53 573 œuvres mesurées, 27 décembre 2026. En tout, environ 375 000 œuvres de 81
   musées, sans compter le SMK.
-- [ ] 55 musées de plus par Wikidata : Pékin, Shanghai, Buenos Aires, São Paulo, Rio, La Havane, Erevan,
+- [ ] 55 musées de plus par Wikidata (23 reçus : 32 526 œuvres lues par l'application, 32 en attente) : Pékin, Shanghai, Buenos Aires, São Paulo, Rio, La Havane, Erevan,
   puis Écosse, pays de Galles, Gand, Dresde, Versailles, Petit Palais, Bratislava… Listes demandées à
   GitHub ; reste à mesurer les œuvres reçues, puis à cocher.
 - [ ] Afrique, Inde, Corée, Iran, Turquie : presque rien dans Wikidata (moins de 100 œuvres libres par
@@ -46,7 +46,8 @@ Règles, pour chaque tâche :
 - [x] Annuaire et noms des artistes (`outils/noms_artistes.py`, d'après les listes Wikidata) : 2 166 formes
   d'un nom réunies avec l'artiste de l'annuaire (« J. M. W. Turner » et William Turner, « Ilya Repin » et
   Ilia Répine), soit 23 818 œuvres mieux rangées, et 938 artistes nouveaux (27 décembre 2026).
-- [ ] Relancer `outils/noms_artistes.py` quand les 55 nouvelles listes sont là ; relire les 605 cas laissés
+  Repassé sur 101 musées : 349 formes et 152 artistes de plus, 31 909 artistes dans l'annuaire.
+- [ ] Relancer `outils/noms_artistes.py` quand les 32 dernières listes sont là ; relire les 695 cas laissés
   de côté (Claude Lorrain, Olga Boznańska…). Plus sûr encore : demander le nom français à Wikidata dans
   `outils/listes_wikidata.py`.
 
