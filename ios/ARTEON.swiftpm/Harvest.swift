@@ -45,6 +45,8 @@ struct HarvestMuseum: Sendable {
     var pause: Double
     var timeout: Double
     var version: Int
+    /// Le nombre de jours après lequel ses œuvres sont relues (30 sans précision).
+    var days: Double?
     var record: Record?
 
     /// Le détail d'une œuvre, demandé au musée quand on l'ouvre.
@@ -93,6 +95,7 @@ struct HarvestMuseum: Sendable {
         pause = number("pause") ?? 1
         timeout = number("delai") ?? 30
         version = json["version"] as? Int ?? 1
+        days = number("jours")
         if let r = json["fiche"] as? [String: Any], let address = r["adresse"] as? String {
             record = Record(address: address, root: r["racine"] as? String,
                             fields: r["champs"] as? [String: String] ?? [:], large: r["grande"] as? String ?? "")
@@ -243,6 +246,7 @@ extension HarvestMuseum {
             medium: self.record == nil && !v("technique").isEmpty ? v("technique") : nil,
             category: rules.category(type: known.isEmpty ? "\(type) \(v("classement"))" : known, technique: v("technique"),
                                      title: title, origin: v("origine")),
+            origin: v("origine").isEmpty ? nil : String(v("origine").prefix(80)),
             imageURL: self.record == nil ? full : nil,
             museum: key, thumbURL: thumb,
             remoteID: clean == v("id") ? nil : v("id")
@@ -342,7 +346,7 @@ struct HarvestFiles: Sendable {
         var lines = Data()
         for w in works {
             let row: [Any] = [w.id, w.title, w.artist, w.date ?? "", w.year ?? NSNull(), w.category ?? "", w.thumbURL ?? "",
-                              w.imageURL ?? "", w.medium ?? "", w.remoteID ?? ""]
+                              w.imageURL ?? "", w.medium ?? "", w.remoteID ?? "", w.origin ?? ""]
             lines.append(try JSONSerialization.data(withJSONObject: row, options: .withoutEscapingSlashes))
             lines.append(0x0A)
         }
@@ -370,10 +374,10 @@ struct HarvestFiles: Sendable {
     private static func work(_ line: Data, _ museum: String) -> CollectionWork? {
         guard let row = try? JSONSerialization.jsonObject(with: Data(line)) as? [Any], row.count >= 10,
               let id = row[0] as? String else { return nil }
-        func text(_ i: Int) -> String? { (row[i] as? String).flatMap { $0.isEmpty ? nil : $0 } }
+        func text(_ i: Int) -> String? { row.count > i ? (row[i] as? String).flatMap { $0.isEmpty ? nil : $0 } : nil }
         return CollectionWork(
             id: id, title: text(1) ?? "Sans titre", artist: text(2) ?? "", date: text(3), year: row[4] as? Int, medium: text(8),
-            category: text(5), imageURL: text(7), museum: museum, thumbURL: text(6), remoteID: text(9)
+            category: text(5), origin: text(10), imageURL: text(7), museum: museum, thumbURL: text(6), remoteID: text(9)
         )
     }
 
@@ -424,7 +428,8 @@ struct Harvester: Sendable {
     var plan: HarvestPlan
     var files: HarvestFiles
     var fetch: Fetch
-    /// L'âge auquel une moisson complète est refaite.
+    /// L'âge auquel une moisson complète est refaite, sauf si le musée en demande un plus court
+    /// (les listes de Wikidata changent chaque semaine).
     var lifetime: TimeInterval = 30 * 24 * 3600
     /// Les attentes avant de redemander une page refusée, en secondes.
     var retries: [Double] = [3, 15, 40]
@@ -450,7 +455,7 @@ struct Harvester: Sendable {
 
     private func isFresh(_ state: HarvestFiles.State?, _ museum: HarvestMuseum, _ now: Date) -> Bool {
         guard let state, state.version == museum.version, state.complete == state.pass, let finished = state.finished else { return false }
-        return now.timeIntervalSince(finished) < lifetime
+        return now.timeIntervalSince(finished) < min(lifetime, (museum.days ?? .infinity) * 24 * 3600)
     }
 
     /// La moisson : chaque serveur à son rythme, tous en même temps.
@@ -557,6 +562,9 @@ struct Harvester: Sendable {
                 return page
             } catch {
                 try Task.checkCancellation()
+                // Pas encore publiée (une liste en préparation) : insister n'y change rien, elle
+                // sera redemandée à la prochaine ouverture.
+                if let status = (error as? HTTPFailure)?.status, status == 404 || status == 410 { throw error }
                 guard attempt < retries.count else { throw error }
                 // Le musée dit parfois combien attendre : jamais moins ; trop long, ce sera pour la
                 // prochaine fois.

@@ -52,8 +52,13 @@ Règles, pour chaque tâche :
 - [x] L'aile des œuvres liées dans la galerie 3D : l'application la compose avec les œuvres récoltées des
   artistes de l'exposition, et sert leurs vignettes ; « Sa page » ouvre la fiche dans l'application.
   Vérifié sous Linux avec les vraies œuvres (27 décembre 2026) ; à revoir sur un iPad.
-- [ ] L'aile des expositions sans artiste connu (Antiquité, Byzance, robes…) : reprendre les conditions
-  de `outils/monde/liens_expositions.json` (catégories, mots, origine, années).
+- [x] L'aile des expositions sans artiste connu (Antiquité, Byzance, robes, armures…), d'après les
+  conditions de `outils/monde/liens_expositions.json` : 52 expositions sur 53 ont une aile, mesuré sur
+  310 587 œuvres ; au plus 2,8 s de calcul, hors du fil d'affichage (27 décembre 2026).
+- [ ] L'aile de « Trésors de la Terre » (vide : aucune règle ne trouve ses minéraux).
+- [x] Les œuvres paraissent au fil de leur arrivée : l'écran suit toutes les trente secondes, une liste pas
+  encore publiée est redemandée à l'ouverture suivante sans retenir les autres musées, et les listes de
+  Wikidata sont relues chaque semaine (27 décembre 2026).
 - [ ] Les expositions éphémères de la semaine, composées dans l'application.
 - [ ] La mémoire : 321 417 œuvres prennent 105 Mo sur le disque et 345 Mo de mémoire une fois relues
   (mesuré sous Linux) ; mesurer sur un vrai iPad, puis réduire si besoin.

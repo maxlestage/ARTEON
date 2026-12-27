@@ -158,6 +158,50 @@ private func harvester(_ museum: FakeMuseum, _ folder: URL, version: Int = 1, li
         #expect(await server.asked == 2 && h.isNeeded())
     }
 
+    /// Une liste pas encore publiée n'est demandée qu'une fois, n'arrête pas les autres musées, et
+    /// arrive à l'ouverture suivante.
+    @Test func aListNotPublishedYetIsAskedAgainNextTime() async throws {
+        actor Lists {
+            private(set) var asked = 0
+            private var published = false
+            func publish() { published = true }
+            func answer(_ url: URL) throws -> Data {
+                asked += 1
+                if !published, url.absoluteString.contains("attendue") { throw HTTPFailure(status: 404) }
+                return Data(#"[{"id":"1","t":"T","a":"Monet","d":"1880","m":1926,"i":"i","k":"Painting"}]"#.utf8)
+            }
+        }
+        let target = try folder()
+        defer { try? FileManager.default.removeItem(at: target) }
+        var plan = try plan()
+        var waiting = plan.museums[0]
+        waiting.key = "attendue"
+        waiting.lots = waiting.lots.map { $0 + "&attendue" }
+        plan.museums.insert(waiting, at: 0)
+        let lists = Lists()
+        let h = Harvester(plan: plan, files: HarvestFiles(folder: target), fetch: { url, _, _ in try await lists.answer(url) }, retries: [0, 0])
+        await h.run { _ in }
+        #expect(await lists.asked == 1 + plan.museums[1].lots.count)
+        #expect(h.collected().museums.map(\.key) == [plan.museums[1].key] && h.isNeeded())
+        await lists.publish()
+        await h.run { _ in }
+        #expect(h.collected().museums.count == 2 && !h.isNeeded())
+    }
+
+    /// Les listes, refaites chaque semaine sur GitHub, sont relues aussi souvent ; pas les musées
+    /// interrogés directement.
+    @Test func weeklyListsAreReadEveryWeek() async throws {
+        for m in try realPlan().museums { #expect((m.days == 7) == m.lots[0].contains("/listes/"), "\(m.key)") }
+        let target = try folder()
+        defer { try? FileManager.default.removeItem(at: target) }
+        var h = try harvester(FakeMuseum(count: 3), target, lifetime: 30 * 24 * 3600)
+        await h.run { _ in }
+        let later = Date().addingTimeInterval(8 * 24 * 3600)
+        #expect(!h.isNeeded(now: later))
+        h.plan.museums[0].days = 7
+        #expect(!h.isNeeded() && h.isNeeded(now: later))
+    }
+
     @Test func theYearOfAFullDateIsNotItsDay() {
         #expect(HarvestMuseum.year("1 April 1830") == 1830)
         #expect(HarvestMuseum.year("[between 1800 and 1899?]") == 1800)
@@ -297,6 +341,7 @@ private func harvester(_ museum: FakeMuseum, _ folder: URL, version: Int = 1, li
         #expect(page.received == 4 && page.last == "4")
         #expect(page.works.map(\.id) == ["chicago-28560", "chicago-2"])
         #expect(page.works[0].category == "Peinture" && page.works[0].imageURL == nil)
+        #expect(page.works[1].origin == nil)
         #expect(page.works[1].title == "Vase" && page.works[1].artist == "Artiste inconnu" && page.works[1].year == -490)
         #expect(chicago.page(Data("<html>".utf8), rules) == nil && chicago.page(Data(#"{"erreur":1}"#.utf8), rules) == nil)
         // Le détail d'une œuvre, avec son image en grand.

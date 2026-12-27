@@ -234,7 +234,8 @@ final class MuseumSchemeHandler: NSObject, WKURLSchemeHandler {
     private nonisolated static func answer(_ url: URL, _ exhibition: Exhibition, _ collections: CollectionIndex?) async -> LocalServer.Answer? {
         switch GalleryPath(url) {
         case .wing(let slug) where slug == exhibition.slug:
-            guard let data = collections?.wingData(of: exhibition) else { return nil }
+            let rule = LocalServer.shared.answer("monde/liens_expositions.json").flatMap { WingRule.of(slug, in: $0.data) }
+            guard let data = collections?.wingData(of: exhibition, rule: rule) else { return nil }
             return LocalServer.Answer(data: data, type: "application/json; charset=utf-8")
         case .thumbnail(let id):
             guard let address = collections?.work(id)?.thumbURL, let data = await ImageStore.shared.data(for: address) else { return nil }

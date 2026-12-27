@@ -113,6 +113,70 @@ enum CollectionFilter: Hashable, Sendable {
 
 /// Les index des collections, calculés une fois (en arrière-plan) : par musée, par
 /// catégorie, par siècle, par artiste, et le texte de recherche de chaque œuvre.
+/// Ce qui rattache une œuvre du monde à une exposition, au-delà de ses artistes
+/// (outils/monde/liens_expositions.json, les règles du site) : les armures n'ont pas d'auteur.
+struct WingRule: @unchecked Sendable {
+    var artists: [String]
+    /// Seulement les conditions : les artistes de l'exposition ne comptent pas.
+    var conditionsOnly: Bool
+    private var categories: Set<String>
+    private var words, origin: NSRegularExpression?
+    private var inTitle: Bool
+    private var from, to: Int?
+
+    /// Les catégories plus fines de l'application, dans celles des règles.
+    private static let finer: [String: [String]] = [
+        "Peinture": ["Rouleaux et paravents", "Icônes et retables", "Miniature et enluminure"],
+        "Dessin": ["Aquarelle", "Pastel", "Dessin d'architecture"], "Estampe": ["Estampe japonaise", "Affiche"],
+        "Livres et manuscrits": ["Miniature et enluminure"], "Céramique": ["Vases grecs", "Porcelaine"], "Mobilier": ["Horlogerie"],
+        "Textile et costume": ["Tapisseries et tapis", "Costume et mode", "Dentelle et broderie"],
+        "Sculpture": ["Sculpture en bronze", "Sculpture en marbre et en pierre", "Sculpture en bois", "Sculpture en terre cuite"],
+        "Autres objets": ["Laque", "Ivoire", "Jade et pierres dures", "Vannerie", "Masques", "Éventails", "Mosaïques et vitraux",
+                          "Sceaux et amulettes", "Art funéraire égyptien"],
+    ]
+
+    init(_ json: [String: Any]) {
+        func pattern(_ key: String) -> NSRegularExpression? {
+            (json[key] as? String).flatMap { try? NSRegularExpression(pattern: $0, options: .caseInsensitive) }
+        }
+        artists = json["artistes"] as? [String] ?? []
+        conditionsOnly = json["seulement_conditions"] as? Bool ?? false
+        let names = json["categories"] as? [String] ?? []
+        categories = Set(names + names.flatMap { Self.finer[$0] ?? [] })
+        words = pattern("mots")
+        origin = pattern("origine")
+        inTitle = json["dans_titre"] as? Bool ?? false
+        from = json["de"] as? Int
+        to = json["a"] as? Int
+    }
+
+    /// La règle d'une exposition dans `liens_expositions.json`.
+    static func of(_ slug: String, in data: Data) -> WingRule? {
+        ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?[slug].flatMap { $0 as? [String: Any] }.map(WingRule.init)
+    }
+
+    var hasConditions: Bool { !categories.isEmpty || words != nil || origin != nil }
+
+    /// Une œuvre sans date n'entre pas dans une période.
+    func dates(_ year: Int?) -> Bool {
+        guard from != nil || to != nil else { return true }
+        guard let year else { return false }
+        return year >= from ?? .min && year <= to ?? .max
+    }
+
+    func matches(_ w: CollectionWork) -> Bool {
+        func found(_ pattern: NSRegularExpression, _ text: String) -> Bool {
+            pattern.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
+        }
+        guard hasConditions, dates(w.year), categories.isEmpty || categories.contains(w.category ?? "Autres objets") else { return false }
+        if let origin {
+            guard let place = w.origin, found(origin, "\(place) \(w.artist)") else { return false }
+        }
+        guard let words else { return true }
+        return found(words, inTitle ? w.title : "\(w.title) \(w.medium ?? "") \(w.origin ?? "")")
+    }
+}
+
 struct CollectionIndex: Sendable {
     let collections: WorldCollections
     private let positions: [String: Int]
@@ -181,32 +245,45 @@ struct CollectionIndex: Sendable {
         }
     }
 
-    /// L'aile de la galerie 3D d'une exposition : les œuvres de ses artistes dans les collections
-    /// du monde, de la plus ancienne à la plus récente, sans celles qu'elle montre déjà. Au plus
-    /// `limit`, partagées entre les artistes et réparties sur toute leur vie. Des œuvres à plat :
-    /// la galerie les accroche au mur, encadrées.
-    func wing(of exhibition: Exhibition, limit: Int = 240) -> [CollectionWork] {
-        let keys = Set((exhibition.works.map(\.artist) + [exhibition.artist]).map(ArtistKey.of)).intersection(artistKeys)
-        guard !keys.isEmpty else { return [] }
+    /// L'aile de la galerie 3D d'une exposition : les œuvres des collections du monde qui s'y
+    /// rattachent, de la plus ancienne à la plus récente, sans celles qu'elle montre déjà. Au plus
+    /// `limit`, partagées entre les artistes et réparties sur toute leur vie.
+    func wing(of exhibition: Exhibition, rule: WingRule? = nil, limit: Int = 240) -> [CollectionWork] {
         let shown = Set(exhibition.works.map { folded($0.title) })
-        let flat: Set<String> = ["Peinture", "Dessin", "Estampe", "Estampe japonaise", "Aquarelle", "Pastel", "Affiche",
-                                 "Miniature et enluminure", "Icônes et retables", "Photographie"]
-        let share = max(4, limit / keys.count)
-        var result: [CollectionWork] = []
-        for key in keys.sorted() {
-            let works = (byArtist[key] ?? []).map { collections.works[$0] }
-                .filter { flat.contains($0.category ?? "") && $0.thumbURL != nil && !shown.contains(folded($0.title)) }
-                .sorted { ($0.year ?? .max, $0.id) < ($1.year ?? .max, $1.id) }
-            let n = min(share, works.count)
-            result += (0..<n).map { works[$0 * works.count / n] }
+        func hangs(_ w: CollectionWork) -> Bool { w.thumbURL != nil && !shown.contains(folded(w.title)) }
+        func byDate(_ works: [CollectionWork]) -> [CollectionWork] {
+            works.sorted { ($0.year ?? .max, $0.id) < ($1.year ?? .max, $1.id) }
         }
-        return Array(result.prefix(limit)).sorted { ($0.year ?? .max, $0.id) < ($1.year ?? .max, $1.id) }
+        func spread(_ works: [CollectionWork], _ n: Int) -> [CollectionWork] {
+            let n = min(n, works.count)
+            return (0..<n).map { works[$0 * works.count / n] }
+        }
+        var result: [CollectionWork] = []
+        if rule?.conditionsOnly != true {
+            // Des œuvres à plat : la galerie les accroche au mur, encadrées.
+            let flat: Set<String> = ["Peinture", "Dessin", "Estampe", "Estampe japonaise", "Aquarelle", "Pastel", "Affiche",
+                                     "Miniature et enluminure", "Icônes et retables", "Photographie"]
+            let names = exhibition.works.map(\.artist) + [exhibition.artist] + (rule?.artists ?? [])
+            let keys = Set(names.map(ArtistKey.of)).intersection(artistKeys)
+            let room = rule?.hasConditions == true ? limit / 2 : limit
+            for key in keys.sorted() {
+                let works = (byArtist[key] ?? []).map { collections.works[$0] }
+                    .filter { flat.contains($0.category ?? "") && rule?.dates($0.year) != false && hangs($0) }
+                result += spread(byDate(works), max(4, room / keys.count))
+            }
+            result = Array(result.prefix(limit))
+        }
+        if let rule, rule.hasConditions {
+            let taken = Set(result.map(\.id))
+            result += spread(byDate(collections.works.filter { rule.matches($0) && !taken.contains($0.id) && hangs($0) }), limit - result.count)
+        }
+        return byDate(result)
     }
 
     /// Ce que la galerie 3D demande au musée du site et que l'application compose elle-même :
     /// la liste de l'aile (`/monde/donnees/expo-van-gogh.json`).
-    func wingData(of exhibition: Exhibition) -> Data {
-        let rows = wing(of: exhibition).map { [$0.id, $0.title, $0.artist, $0.date ?? $0.year.map(String.init) ?? ""] }
+    func wingData(of exhibition: Exhibition, rule: WingRule? = nil) -> Data {
+        let rows = wing(of: exhibition, rule: rule).map { [$0.id, $0.title, $0.artist, $0.date ?? $0.year.map(String.init) ?? ""] }
         return (try? JSONEncoder().encode(rows)) ?? Data("[]".utf8)
     }
 

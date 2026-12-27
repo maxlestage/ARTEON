@@ -307,6 +307,19 @@ private func worldFixture() throws -> WorldCollections {
     #expect(index.wing(of: exhibition).map(\.id) == (0..<30).reversed().map { "essai-\($0)" })
     #expect(index.wing(of: exhibition, limit: 5).map(\.id) == ["essai-29", "essai-23", "essai-17", "essai-11", "essai-5"])
     let rows = try #require(try JSONSerialization.jsonObject(with: index.wingData(of: exhibition)) as? [[String]])
+    // Une règle : des objets sans auteur, par catégorie, origine et époque.
+    func object(_ i: Int, _ category: String, _ origin: String?, _ year: Int?) -> CollectionWork {
+        var w = work(i, "Artiste inconnu", "Objet \(i)", category)
+        w.origin = origin; w.year = year
+        return w
+    }
+    let objects = CollectionIndex(WorldCollections(version: 1, date: "", museums: [], works: works + [
+        object(60, "Vases grecs", "Greek, Attic", -480), object(61, "Vases grecs", nil, -480), object(62, "Vases grecs", "Greece", nil),
+        object(63, "Porcelaine", "China", -100), object(64, "Vases grecs", "Greece", 1880), object(65, "Verre", "Roman Empire", 100),
+    ]))
+    let rule = WingRule(["categories": ["Céramique", "Verre"], "origine": "gree|roman", "a": 600, "seulement_conditions": true])
+    #expect(objects.wing(of: exhibition, rule: rule).map(\.id) == ["essai-60", "essai-65"])
+    #expect(objects.wing(of: exhibition, rule: WingRule(["artistes": ["Personne d'autre"], "de": 1849, "a": 1872])).map(\.id) == ["essai-51", "essai-29", "essai-28"])
     #expect(rows.count == 30 && rows[0] == ["essai-29", "Œuvre 29", shown.artist, "1871"])
 }
 
