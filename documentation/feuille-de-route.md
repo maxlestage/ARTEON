@@ -21,13 +21,13 @@ Règles, pour chaque tâche :
   vérifier l'entrée de `moisson.json` sur de vraies réponses.
 - [x] Smithsonian American Art Museum : les 10 lots aboutissent (5 375 œuvres, 27 décembre 2026).
 - [x] 28 musées d'Europe et des États-Unis par Wikidata : Louvre, Orsay, Rijksmuseum, Prado, National
-  Gallery (Londres), Offices, Ermitage, Vienne, Yale… (27 décembre 2026).
+  Gallery (Londres), Offices, Ermitage, Vienne, Yale… : environ 112 000 œuvres (27 décembre 2026).
 - [ ] Rijksmuseum : son API ouverte a bien plus d'œuvres que Wikidata (environ 6 000) ; la compter,
   puis l'ajouter.
 - [ ] Musées de Paris (Petit Palais, Carnavalet…) et Louvre : même recherche dans leurs données ouvertes.
-- [ ] 47 musées de plus par Wikidata (Munich, Tate, British Museum, Taipei, Tokyo, São Paulo,
-  Wellington…) : ajoutés à `moisson.json` et comptés ; la moisson complète est en cours de
-  vérification.
+- [x] 47 musées de plus par Wikidata (Munich, Tate, British Museum, Taipei, Tokyo, São Paulo,
+  Wellington…) : 53 573 œuvres mesurées, 27 décembre 2026. En tout, environ 375 000 œuvres de 81
+  musées (SMK non compris).
 - [ ] Afrique, Inde, Chine, Corée, Amérique latine : chercher les fonds ouverts, avec une image libre.
 - [ ] Annuaire des artistes : ajouter ceux que les nouvelles collections apportent.
 - [ ] Les artistes dont le nom varie d'un musée à l'autre : compléter `outils/monde/alias.json`.
