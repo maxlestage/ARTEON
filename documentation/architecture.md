@@ -14,7 +14,7 @@ cet audit ; le moteur actuel reste en service et sert de référence.
 | `catalogue.rs` | 263 | 2 | `catalogue.json`, que lit l'application iOS | `arteon-catalogue` |
 | `data.rs` | 103 | 0 | lit les mosaïques et les maillages (`donnees/*.bin`) | `arteon-catalogue` |
 | `texts.rs` | 127 | 0 | lit les textes longs avec le JSON du navigateur | `arteon-catalogue`, avec un lecteur JSON commun |
-| `museum.rs` | 458 | 3 | murs, portes, lampes, obstacles, chemins entre les salles | `arteon-scene` |
+| `museum.rs` | 57 | — | relie une exposition du site à la géométrie d'`arteon-scene` (murs, portes, lampes, obstacles, chemins entre les salles) | fait |
 | `tour.rs` | 639 | 4 | la visite guidée, fonction pure du temps | `arteon-scene` |
 | `aile.rs` | 483 | 2 | l'aile ajoutée pendant la visite | `arteon-scene` |
 | `editor.rs` | 385 | 3 | déplacer une œuvre, réécrire le `.toml` | `arteon-scene` (contrôles), `arteon-catalogue` (réécriture) |

@@ -547,6 +547,24 @@ private func harvester(_ museum: FakeMuseum, _ folder: URL, version: Int = 1, li
         #expect(louvre.page(Data(#"{"oeuvres":[]}"#.utf8), try plan().categories)?.received == 0)
     }
 
+    /// Les données ouvertes du Rijksmuseum : ses types sont en partie en néerlandais.
+    @Test func theRijksmuseumIsRead() throws {
+        let rijks = try #require(try realPlan().museum("rijks"))
+        let data = Data("""
+        {"oeuvres":[
+        ["200439821","Boerenvrouw staand bij een haard","Emanuel Samson van Beever","1876","1912","1886","1912","print","paper, etching, aquatint","BpETz","","1886–1912"],
+        ["1","Schets","","","","1700","1750","schetsboekblad","paper","a","","1700–1750"],
+        ["2","Penning","","","","1700","1700","erepenning","silver","b","Amsterdam","1700"]
+        ]}
+        """.utf8)
+        let rules = CategoryRules(["categories": [["Dessin", "drawing"], ["Monnaies et médailles", "coin|medal"]]])
+        let works = try #require(rijks.page(data, rules)).works
+        #expect(works.map(\.id) == ["rijks-200439821", "rijks-1", "rijks-2"])
+        #expect(works[0].date == "1886–1912" && works[0].thumbURL == "https://iiif.micr.io/BpETz/full/250,/0/default.jpg")
+        #expect(works[0].imageURL == "https://iiif.micr.io/BpETz/full/%5E1280,/0/default.jpg")
+        #expect(works[1].category == "Dessin" && works[2].category == "Monnaies et médailles")
+    }
+
     @Test func aRealAnswerIsReadAndFiltered() throws {
         let chicago = try #require(try realPlan().museum("chicago"))
         let rules = try plan().categories

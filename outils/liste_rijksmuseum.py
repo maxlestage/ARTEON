@@ -11,15 +11,17 @@ heures, en plusieurs fois ; ensuite, une fois par semaine, seulement ce qui a ch
   rijks/<décalage>.json  le choix que lit l'application, au plus PLAFOND œuvres
   rijks/etat.json        sa date et son empreinte
 
-Le choix : chaque artiste y est, avec au plus le même nombre d'œuvres par genre, réparties sur toute
-sa vie ; les anonymes, par type et par siècle. Domaine public seulement : l'image est dans le
-domaine public pour le musée, l'artiste est mort en 1955 ou avant, l'œuvre date d'avant 1931.
+Le choix : chaque artiste y est, d'autant plus qu'il a d'œuvres, réparties sur toute sa vie ; les
+anonymes, par type et par siècle ; sans ce que la liste de Wikidata (<dossier>/rijksmuseum) a déjà.
+Domaine public seulement : l'image est dans le domaine public pour le musée, l'artiste est mort en
+1955 ou avant, l'œuvre date d'avant 1931.
 Rend 3 quand il reste à récolter. Bibliothèque standard de Python seulement.
 """
 
 import gzip
 import hashlib
 import json
+import math
 import re
 import sys
 import time
@@ -119,25 +121,47 @@ def oeuvre(fiche):
             (nommes("dcterms:spatial") or [""])[0]]
 
 
+def plat(texte):
+    return re.sub(r"[\W_]+", "", texte.lower())
+
+
+def nouvelles(lignes, dossier):
+    """Sans ce qui vient déjà de Wikidata (<dossier>/rijksmuseum) : ses tableaux, presque tous là-bas
+    sous d'autres titres, et les œuvres du même titre et du même artiste."""
+    connues = [o for f in (dossier / "rijksmuseum").glob("*.json") for o in json.loads(f.read_text(encoding="utf-8"))["oeuvres"]]
+    titres = {(plat(o[1]), plat(o[2])) for o in connues}
+    return [o for o in lignes if not (connues and o[7] == "painting") and (plat(o[1]), plat(o[2])) not in titres]
+
+
 def choisir(lignes, plafond=PLAFOND):
-    """Au plus `plafond` œuvres : le même nombre au plus par artiste et par genre, réparties dans le temps."""
+    """Au plus `plafond` œuvres : chaque artiste dans chaque genre, d'autant plus présent qu'il a
+    d'œuvres (selon leur racine carrée), réparties dans le temps. Un titre déjà pris (une autre épreuve
+    de la même estampe) passe après les autres."""
     groupes = defaultdict(list)
     for o in lignes:
         annee = int(o[5]) if o[5] else 9999
         groupes[(o[7], o[2] or f"anonyme {annee // 100}")].append((annee, int(o[0]), o))
-    haut = max(map(len, groupes.values()), default=0)
-    bas = 0
-    while bas < haut:
-        milieu = (bas + haut + 1) // 2
-        if sum(min(len(g), milieu) for g in groupes.values()) <= plafond:
+
+    def part(taille, k):
+        return min(taille, math.ceil(k * math.sqrt(taille)))
+
+    bas, haut = 0.0, math.sqrt(max(map(len, groupes.values()), default=0)) + 1
+    for _ in range(40):
+        milieu = (bas + haut) / 2
+        if sum(part(len(g), milieu) for g in groupes.values()) <= plafond:
             bas = milieu
         else:
-            haut = milieu - 1
+            haut = milieu
     choix = []
     for groupe in groupes.values():
         groupe.sort(key=lambda g: g[:2])
-        n = min(len(groupe), bas)
-        choix += [groupe[i * len(groupe) // n][2] for i in range(n)]
+        n, vus, premieres, epreuves = part(len(groupe), bas), set(), [], []
+        for _, _, o in groupe:
+            (epreuves if plat(o[1]) in vus else premieres).append(o)
+            vus.add(plat(o[1]))
+        if n < len(premieres):
+            premieres = [premieres[i * len(premieres) // n] for i in range(n)]
+        choix += (premieres + epreuves)[:n]
     if not choix:
         # Plus de groupes que de places : un par groupe, tant qu'il y en a.
         choix = [g[0][2] for g in list(groupes.values())[:plafond]]
@@ -160,7 +184,7 @@ def garder(sortie, oeuvres, etat):
     (dossier / "brut.jsonl.gz").write_bytes(gzip.compress(brut.encode(), 9, mtime=0))
     (dossier / "etat.json").write_text(json.dumps(etat, indent=1) + "\n", encoding="utf-8")
     # La date telle qu'on l'affiche : « 1851–1902 », et non « 1851 ».
-    choix = [[*o, "–".join(dict.fromkeys(a for a in o[5:7] if a))] for o in choisir(list(oeuvres.values()))]
+    choix = [[*o, "–".join(dict.fromkeys(a for a in o[5:7] if a))] for o in choisir(nouvelles(oeuvres.values(), sortie))]
     if choix:
         (sortie / "rijks" / "etat.json").unlink(missing_ok=True)
         ecrire(sortie / "rijks", choix)
@@ -185,6 +209,10 @@ def main():
         print("à jour")
         return
     oeuvres = lire(sortie / "_rijks")
+    if oeuvres and etat.get("script") != SCRIPT:
+        # Pareil au milieu d'une récolte : le nouveau choix d'abord, la suite au passage suivant.
+        garder(sortie, oeuvres, etat)
+        sys.exit(3)
     if etat.get("suite"):
         adresse = "resumptionToken=" + urllib.parse.quote(etat["suite"])
     else:

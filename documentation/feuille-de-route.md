@@ -29,10 +29,10 @@ Règles, pour chaque tâche :
 - [x] Wellcome Collection (Londres), par son API ouverte : 21 730 peintures, dessins et estampes d'avant
   1931, moisson complète mesurée (27 décembre 2026).
 - [ ] Rijksmuseum : ses 850 431 fiches ouvertes sont récoltées par GitHub (`.github/workflows/rijksmuseum.yml`,
-  `outils/liste_rijksmuseum.py`), une dizaine d'heures la première fois ; 88 % de l'échantillon est libre, avec
-  image. L'application en lira 60 000, chaque artiste compris. Reste, une fois la liste publiée : remplacer le
-  `rijksmuseum` de Wikidata par `rijks` dans `moisson.json`, traduire les types néerlandais, mesurer ; puis
-  relever le plafond quand la mémoire de l'application aura baissé.
+  `outils/liste_rijksmuseum.py`). L'application lit déjà ce qui est arrivé (`rijks` dans `moisson.json`) : au
+  plus 60 000 estampes, dessins, photographies et objets, chaque artiste compris, à côté des tableaux de
+  Wikidata et sans les répéter ; types néerlandais traduits. Reste la fin de la récolte, puis relever le
+  plafond quand la mémoire de l'application aura baissé.
 - [x] Licence privée (27 décembre 2026) : `LICENSE`, le site et l'application. Vérifié pour un usage commercial :
   les musées de `moisson.json` donnent leurs images en CC0 ou domaine public, et aucune image des expositions
   n'est « non commerciale » ; celles en CC BY et CC BY-SA sont créditées.
@@ -109,7 +109,8 @@ Règles, pour chaque tâche :
 - [x] La mémoire : 310 587 œuvres relues et indexées prennent 250 Mo au lieu de 355 (mesuré sous Linux,
   27 décembre 2026) : champs rares à part, adresses d'images abrégées, noms partagés, texte de recherche
   bout à bout. Une recherche prend 16 à 34 ms, avec les mêmes résultats. Avec les listes du même jour :
-  419 109 œuvres, 337 Mo ; avec le Met, la Finlande et le Smithsonian : 482 640 œuvres, 373 Mo. À mesurer encore sur un vrai
+  419 109 œuvres, 337 Mo ; avec le Met, la Finlande et le Smithsonian : 482 640 œuvres, 373 Mo ; avec le
+  Rijksmuseum : 542 429 œuvres, 411 Mo. À mesurer encore sur un vrai
   iPhone, puis à baisser avant d'en ajouter beaucoup plus.
 
 ## 3. ARTEON 2.0 (Rust, wgpu ; Web, iOS, VR)
@@ -142,7 +143,10 @@ créé que lorsqu'il a un premier usage réel, dans cet ordre :
   vérifications (murs, portes, plafond, crédits, pages, artistes), avec leurs tests ; les fichiers des expositions
   sont toujours identiques, octet pour octet (27 décembre 2026).
 - [ ] `arteon-catalogue`, la suite : produire `catalogue.json` et le comparer au catalogue actuel.
-- [ ] `arteon-scene` : la salle d'une exposition, comparée à `src/gallery.rs`.
+- [x] `arteon-scene`, le bâtiment : murs percés de portes, sols, plafonds, lampes, bancs, obstacles, passages
+  et chemins ; utilisé par le site, identique à l'ancien calcul sur les 273 salles (27 décembre 2026).
+- [ ] `arteon-scene`, la suite : la visite guidée (`tour.rs`), l'aile ajoutée (`aile.rs`), et la marche, le
+  regard et l'œuvre visée, comparés à `src/gallery.rs`.
 - [ ] `arteon-render` : une salle et ses tableaux avec wgpu, dans le navigateur.
 - [ ] Alpha : une exposition, trois plateformes, un seul moteur.
 - [ ] Flutter : relever ce qui n'existe que dans `flutter/`, le reprendre, puis retirer le dossier.

@@ -1,0 +1,13 @@
+[package]
+name = "arteon-scene"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "La géométrie des musées d'ARTEON : murs, lampes, obstacles, passages, chemins."
+license-file = "../../LICENSE"
+
+[dependencies]
+arteon-core = { path = "../arteon-core" }
+
+[dev-dependencies]
+arteon-catalogue = { path = "../arteon-catalogue" }

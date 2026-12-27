@@ -151,6 +151,7 @@ version = "0.1.0"
 dependencies = [
  "arteon-catalogue",
  "arteon-core",
+ "arteon-scene",
  "eframe",
  "flate2",
  "image",
@@ -178,6 +179,14 @@ dependencies = [
 [[package]]
 name = "arteon-core"
 version = "0.1.0"
+
+[[package]]
+name = "arteon-scene"
+version = "0.1.0"
+dependencies = [
+ "arteon-catalogue",
+ "arteon-core",
+]
 
 [[package]]
 name = "atomic-waker"
