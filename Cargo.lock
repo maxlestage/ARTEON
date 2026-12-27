@@ -204,6 +204,7 @@ dependencies = [
  "bytemuck",
  "image",
  "pollster",
+ "serde_json",
  "wgpu",
 ]
 
@@ -214,6 +215,20 @@ dependencies = [
  "arteon-catalogue",
  "arteon-core",
  "serde",
+]
+
+[[package]]
+name = "arteon-web"
+version = "0.1.0"
+dependencies = [
+ "arteon-core",
+ "arteon-render",
+ "arteon-scene",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
 ]
 
 [[package]]

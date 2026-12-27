@@ -1,0 +1,20 @@
+[package]
+name = "arteon-web"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Le musée d'ARTEON dans une page du navigateur : WebGPU, sinon WebGL 2."
+license-file = "../../LICENSE"
+
+[lib]
+crate-type = ["cdylib"]
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+arteon-core = { path = "../arteon-core" }
+arteon-scene = { path = "../arteon-scene", features = ["serde"] }
+arteon-render = { path = "../arteon-render" }
+serde_json = "1"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["HtmlCanvasElement"] }
+wgpu = { version = "31", default-features = false, features = ["std", "webgpu", "webgl"] }

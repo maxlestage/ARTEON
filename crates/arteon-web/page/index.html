@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ARTEON 2.0 – essai</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #14120f; color: #f4efe4; font: 16px/1.4 system-ui, sans-serif; overflow: hidden; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline-offset: -4px; }
+  #cartel { position: fixed; left: max(16px, env(safe-area-inset-left)); top: max(16px, env(safe-area-inset-top)); max-width: min(26rem, 70vw);
+    padding: 10px 14px; border-radius: 10px; background: rgb(20 18 15 / .78); }
+  #cartel:empty { display: none; }
+  #cartel strong { display: block; }
+  nav { position: fixed; left: 0; right: 0; bottom: max(16px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 8px; }
+  button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: rgb(20 18 15 / .82); color: inherit; font: inherit; cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  button[aria-pressed=true] { background: #d9b25f; color: #14120f; }
+  #moteur { position: fixed; right: 12px; top: 12px; font-size: 12px; opacity: .7; color: #14120f; }
+</style>
+</head>
+<body>
+<canvas id="toile" tabindex="0" aria-label="Le musée. Flèches pour marcher en visite libre, glisser pour regarder autour."></canvas>
+<div id="cartel" role="status"></div>
+<div id="moteur"></div>
+<nav aria-label="Visite">
+  <button id="avant" aria-label="Œuvre précédente">←</button>
+  <button id="pause" aria-pressed="false">Pause</button>
+  <button id="apres" aria-label="Œuvre suivante">→</button>
+  <button id="libre" aria-pressed="false">Visite libre</button>
+</nav>
+<script type="module">
+import init, { Visite } from "./arteon_web.js";
+
+const $ = (id) => document.getElementById(id);
+const toile = $("toile"), cartel = $("cartel");
+const dire = (texte) => { cartel.textContent = texte; };
+
+const mesurer = () => {
+  const d = Math.min(devicePixelRatio || 1, 2);
+  return [Math.max(1, Math.round(innerWidth * d)), Math.max(1, Math.round(innerHeight * d))];
+};
+
+async function charger(visite, i, adresse) {
+  const image = await createImageBitmap(await (await fetch(adresse)).blob());
+  const e = Math.min(1, Math.min(2048, visite.image_max()) / Math.max(image.width, image.height));
+  const [w, h] = [Math.max(1, Math.round(image.width * e)), Math.max(1, Math.round(image.height * e))];
+  const c = new OffscreenCanvas(w, h).getContext("2d", { willReadFrequently: true });
+  c.imageSmoothingQuality = "high";
+  c.drawImage(image, 0, 0, w, h);
+  image.close();
+  visite.image(i, w, h, new Uint8Array(c.getImageData(0, 0, w, h).data.buffer));
+}
+
+async function commencer() {
+  dire("Le musée ouvre…");
+  await init();
+  const texte = await (await fetch("musee.json")).text();
+  const { titre, oeuvres } = JSON.parse(texte);
+  document.title = `${titre} – ARTEON 2.0 (essai)`;
+  [toile.width, toile.height] = mesurer();
+  const visite = await Visite.ouvrir(toile, texte);
+  $("moteur").textContent = visite.moteur();
+
+  let pause = matchMedia("(prefers-reduced-motion: reduce)").matches, libre = false, saut = 0, tourne = 0, penche = 0;
+  const touches = new Set();
+  const boutons = () => {
+    $("pause").setAttribute("aria-pressed", pause); $("libre").setAttribute("aria-pressed", libre);
+    $("pause").disabled = $("avant").disabled = $("apres").disabled = libre;
+  };
+  $("pause").onclick = () => { pause = !pause; boutons(); };
+  $("libre").onclick = () => { libre = !libre; boutons(); toile.focus(); };
+  $("avant").onclick = () => { saut = -1; };
+  $("apres").onclick = () => { saut = 1; };
+  boutons();
+  addEventListener("keydown", (e) => { if (e.target === toile || e.target === document.body) touches.add(e.code); });
+  addEventListener("keyup", (e) => touches.delete(e.code));
+  addEventListener("blur", () => touches.clear());
+  toile.onpointermove = (e) => {
+    if (!e.buttons) return;
+    toile.setPointerCapture(e.pointerId);
+    tourne -= e.movementX * 0.004; penche -= e.movementY * 0.004;
+  };
+  // Les tableaux se cadrent entre le cartel et les boutons ; sur un écran large, le cartel tient à côté.
+  const cadrer = () => {
+    const haut = innerWidth < innerHeight ? 110 : 0;
+    visite.bandes(haut / innerHeight, (innerHeight - document.querySelector("nav").getBoundingClientRect().top + 8) / innerHeight);
+  };
+  addEventListener("resize", () => { [toile.width, toile.height] = mesurer(); visite.taille(toile.width, toile.height); cadrer(); });
+  cadrer();
+
+  const axe = (plus, moins) => plus.some((t) => touches.has(t)) - moins.some((t) => touches.has(t));
+  let avant = performance.now(), vue = null;
+  const image = (t) => {
+    const dt = (t - avant) / 1000; avant = t;
+    const i = visite.avancer(dt, libre, pause, saut, axe(["ArrowUp", "KeyW"], ["ArrowDown", "KeyS"]), axe(["KeyD"], ["KeyA"]),
+      touches.has("ShiftLeft"), tourne + axe(["ArrowRight"], ["ArrowLeft"]) * 1.6 * Math.min(dt, 0.1), penche);
+    saut = 0; tourne = penche = 0;
+    if (i !== vue) {
+      vue = i;
+      cartel.replaceChildren();
+      if (i >= 0) {
+        const nom = document.createElement("strong");
+        nom.textContent = oeuvres[i].titre;
+        cartel.append(nom, `${oeuvres[i].artiste}, ${oeuvres[i].annee}`);
+      }
+    }
+    requestAnimationFrame(image);
+  };
+  requestAnimationFrame(image);
+  // Pour les essais automatiques.
+  globalThis.arteon = { visite, oeuvres };
+  let arrivees = 0;
+  for (const [i, o] of oeuvres.entries()) {
+    await charger(visite, i, o.image).then(() => { arrivees += 1; }, (e) => console.error(o.image, e));
+    globalThis.arteon.arrivees = arrivees;
+  }
+  globalThis.arteon.fini = true;
+}
+commencer().catch((e) => { console.error(e); dire(`Le musée ne s'ouvre pas : ${e.message ?? e}`); });
+</script>
+</body>
+</html>

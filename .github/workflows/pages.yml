@@ -114,6 +114,9 @@ jobs:
       - name: Tests
         run: cargo test --locked --workspace
 
+      - name: Le nouveau moteur se compile pour le navigateur
+        run: cargo check --locked -p arteon-web --target wasm32-unknown-unknown
+
       - name: Îlots 3D (WebAssembly)
         run: |
           cargo build --locked --lib --target wasm32-unknown-unknown --profile wasm-release

@@ -53,9 +53,9 @@ Règles, pour chaque tâche :
   2026) ; à l'écran une fois la liste publiée et `moisson.json` sur `master`. Au passage, les dates de vie
   avec jour et mois (« 27 Mar 1879 - 25 Mar 1973 ») sont lues, et une personne dont la mort n'est pas
   connue n'est gardée que pour une œuvre d'avant 1876.
-- [ ] Galerie nationale de Finlande, par son catalogue ouvert CC0 : 11 552 dessins, estampes et peintures de
+- [x] Galerie nationale de Finlande, par son catalogue ouvert CC0 : 11 552 dessins, estampes et peintures de
   1 208 artistes (Edelfelt, Simberg, Gallen-Kallela…), sans les pages de carnets, les lettres ni ce qui venait
-  déjà de Wikidata. Mesuré avec le code de l'application (27 décembre 2026) ; reste à voir la liste publiée.
+  déjà de Wikidata. Mesuré avec le code de l'application ; liste publiée le 27 décembre 2026.
 - [x] 47 musées de plus par Wikidata (Munich, Tate, British Museum, Taipei, Tokyo, São Paulo,
   Wellington…) : 53 573 œuvres mesurées, 27 décembre 2026. En tout, environ 375 000 œuvres de 81
   musées, sans compter le SMK.
@@ -155,8 +155,11 @@ créé que lorsqu'il a un premier usage réel, dans cet ordre :
 - [x] `arteon-render`, le premier rendu : une exposition entière avec wgpu et des shaders WGSL (murs, parquet,
   lampes, cadres, cartels, tableaux dans leurs vraies couleurs), dessinée hors écran ; un test place chaque
   tableau et vérifie sa couleur (27 décembre 2026). `cargo run -p arteon-render --example capture`.
-- [ ] `arteon-render`, la suite : la même exposition dans une page du navigateur (WebGPU, sinon WebGL), les
-  sculptures, les cartels écrits, puis la comparaison avec le moteur actuel.
+- [x] `arteon-web`, l'essai : la même exposition dans une page du navigateur, en WebGPU ou sinon en WebGL 2,
+  visite guidée et visite libre (27 décembre 2026). Vu dans Chromium avec les deux. `outils/alpha.sh <dossier>`
+  écrit la page ; elle n'est pas publiée. Le moteur pèse 2,4 Mo, 0,9 Mo compressé.
+- [ ] `arteon-render`, la suite : les sculptures (`build/mesh.rs` à mettre dans un crate), les cartels écrits,
+  puis la comparaison avec le moteur actuel.
 - [ ] Alpha : une exposition, trois plateformes, un seul moteur.
 - [ ] Flutter : relever ce qui n'existe que dans `flutter/`, le reprendre, puis retirer le dossier.
 
