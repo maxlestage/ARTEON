@@ -9,8 +9,24 @@ struct GalleryView: View {
     let exhibition: Exhibition
     let work: String?
 
+    @Environment(CatalogueStore.self) private var store
+    @State private var opened: Opened?
     @State private var reload = 0
     @State private var failed: String?
+
+    /// L'écran dont la galerie demande la page, montré par-dessus elle.
+    private struct Opened: Identifiable {
+        let id = UUID()
+        let route: Route
+    }
+
+    private func open(_ page: GalleryPath) {
+        switch page {
+        case .work(let exhibition, let work): opened = Opened(route: .work(WorkKey(exhibition: exhibition, work: work)))
+        case .collectionWork(let id): opened = Opened(route: .collectionWork(id))
+        case .wing, .thumbnail: break
+        }
+    }
 
     private var url: URL {
         let page = Site.page(exhibition.gallery + "/")
@@ -22,7 +38,7 @@ struct GalleryView: View {
     var body: some View {
         ZStack {
             Color(red: 0.04, green: 0.04, blue: 0.06).ignoresSafeArea()
-            GalleryWebView(url: url, reload: reload) { failed = $0 }
+            GalleryWebView(url: url, reload: reload, exhibition: exhibition, collections: store.collections, onOpen: open) { failed = $0 }
                 .ignoresSafeArea(edges: .bottom)
             if let failed {
                 ContentUnavailableView {
@@ -49,6 +65,19 @@ struct GalleryView: View {
                 }
             }
         }
+        .sheet(item: $opened) { opened in
+            if let catalogue = store.catalogue {
+                NavigationStack {
+                    RouteView(route: opened.route, catalogue: catalogue)
+                        .navigationDestination(for: Route.self) { RouteView(route: $0, catalogue: catalogue) }
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button(L("Fermer", "Close", "Cerrar"), systemImage: "xmark") { self.opened = nil }
+                            }
+                        }
+                }
+            }
+        }
         .toolbarVisibility(.hidden, for: .tabBar)
         .persistentSystemOverlays(.hidden)
     }
@@ -58,6 +87,10 @@ struct GalleryView: View {
 struct GalleryWebView: UIViewRepresentable {
     let url: URL
     let reload: Int
+    let exhibition: Exhibition
+    /// Les œuvres du monde, pour l'aile de l'exposition ; `nil` tant qu'elles n'ont pas été lues.
+    let collections: CollectionIndex?
+    let onOpen: (GalleryPath) -> Void
     let onError: (String) -> Void
 
     /// Ne garde de la page que la galerie, sur toute la vue.
@@ -98,6 +131,7 @@ struct GalleryWebView: UIViewRepresentable {
     final class Coordinator: NSObject, WKNavigationDelegate {
         var loaded = 0
         var onError: (String) -> Void = { _ in }
+        var onOpen: (GalleryPath) -> Void = { _ in }
 
         func webView(
             _ webView: WKWebView,
@@ -112,6 +146,7 @@ struct GalleryWebView: UIViewRepresentable {
             }
             // Une page du site qui n'est pas embarquée (les fiches des œuvres) : l'application a les siennes.
             if let url = action.request.url, url.scheme == LocalServer.scheme, LocalServer.shared.file(url.path) == nil {
+                if let page = GalleryPath(url) { onOpen(page) }
                 return .cancel
             }
             return .allow
@@ -146,7 +181,9 @@ struct GalleryWebView: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.allowsInlineMediaPlayback = true
-        configuration.setURLSchemeHandler(MuseumSchemeHandler(), forURLScheme: LocalServer.scheme)
+        configuration.setURLSchemeHandler(MuseumSchemeHandler(exhibition: exhibition, collections: collections), forURLScheme: LocalServer.scheme)
+        // La galerie ouvre la page d'une œuvre par `window.open`, depuis sa boucle d'affichage.
+        configuration.preferences.javaScriptCanOpenWindowsAutomatically = true
         // Rien n'est gardé : ni cache, ni stockage du site sur l'appareil.
         configuration.websiteDataStore = .nonPersistent()
         configuration.userContentController.addUserScript(
@@ -158,6 +195,7 @@ struct GalleryWebView: UIViewRepresentable {
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = context.coordinator
         context.coordinator.onError = onError
+        context.coordinator.onOpen = onOpen
         view.isOpaque = false
         view.backgroundColor = .black
         view.scrollView.backgroundColor = .black
@@ -171,17 +209,40 @@ struct GalleryWebView: UIViewRepresentable {
 
     func updateUIView(_ view: WKWebView, context: Context) {
         context.coordinator.onError = onError
+        context.coordinator.onOpen = onOpen
         guard context.coordinator.loaded != reload else { return }
         context.coordinator.loaded = reload
         view.load(URLRequest(url: url))
     }
 }
 
-/// Répond aux demandes `arteon://musee/…` de la galerie avec les fichiers du musée embarqué.
+/// Répond aux demandes `arteon://musee/…` de la galerie avec les fichiers du musée embarqué, et
+/// compose son aile avec les œuvres des artistes de l'exposition reçues des musées du monde.
 @MainActor
 final class MuseumSchemeHandler: NSObject, WKURLSchemeHandler {
     /// Les demandes en cours : WebKit interdit de répondre à une demande arrêtée.
     private var running: [ObjectIdentifier: Task<Void, Never>] = [:]
+    private let exhibition: Exhibition
+    private let collections: CollectionIndex?
+
+    init(exhibition: Exhibition, collections: CollectionIndex?) {
+        self.exhibition = exhibition
+        self.collections = collections
+    }
+
+    /// Hors du fil d'affichage : les données d'une exposition font plusieurs mégaoctets.
+    private nonisolated static func answer(_ url: URL, _ exhibition: Exhibition, _ collections: CollectionIndex?) async -> LocalServer.Answer? {
+        switch GalleryPath(url) {
+        case .wing(let slug) where slug == exhibition.slug:
+            guard let data = collections?.wingData(of: exhibition) else { return nil }
+            return LocalServer.Answer(data: data, type: "application/json; charset=utf-8")
+        case .thumbnail(let id):
+            guard let address = collections?.work(id)?.thumbURL, let data = await ImageStore.shared.data(for: address) else { return nil }
+            return LocalServer.Answer(data: data, type: "image/jpeg")
+        default:
+            return LocalServer.shared.answer(url.path)
+        }
+    }
 
     func webView(_ webView: WKWebView, start urlSchemeTask: any WKURLSchemeTask) {
         let id = ObjectIdentifier(urlSchemeTask)
@@ -190,8 +251,8 @@ final class MuseumSchemeHandler: NSObject, WKURLSchemeHandler {
             return
         }
         running[id] = Task {
-            // Lu hors du fil d'affichage (les données d'une exposition font plusieurs mégaoctets).
-            let answer = await Task.detached(priority: .userInitiated) { LocalServer.shared.answer(url.path) }.value
+            let (exhibition, collections) = (exhibition, collections)
+            let answer = await Task.detached(priority: .userInitiated) { await Self.answer(url, exhibition, collections) }.value
             guard !Task.isCancelled, running.removeValue(forKey: id) != nil else { return }
             let data = answer?.data ?? Data()
             let headers = ["Content-Type": answer?.type ?? "text/plain", "Content-Length": String(data.count),

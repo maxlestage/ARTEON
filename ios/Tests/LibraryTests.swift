@@ -276,6 +276,40 @@ private func worldFixture() throws -> WorldCollections {
     #expect(c.works.allSatisfy { $0.imageURL?.hasPrefix("https://") == true })
 }
 
+/// Les pages que la galerie 3D demande au site : des écrans de l'application, ou l'aile qu'elle compose.
+@Test func lesPagesDeLaGalerieSontReconnues() throws {
+    func page(_ text: String) -> GalleryPath? { URL(string: "arteon://musee\(text)").flatMap(GalleryPath.init) }
+    #expect(page("/van-gogh/oeuvres/iris") == .work(exhibition: "van-gogh", work: "iris"))
+    #expect(page("/en/van-gogh/oeuvres/iris") == .work(exhibition: "van-gogh", work: "iris"))
+    #expect(page("/monde/#/oeuvre/met-436535") == .collectionWork("met-436535"))
+    #expect(page("/pt/monde/#/oeuvre/met-436535") == .collectionWork("met-436535"))
+    #expect(page("/monde/donnees/expo-van-gogh.json") == .wing("van-gogh"))
+    #expect(page("/monde/v/chicago-28560.webp") == .thumbnail("chicago-28560"))
+    #expect(page("/van-gogh/galerie/") == nil && page("/donnees/van-gogh.bin") == nil && page("/") == nil)
+}
+
+/// L'aile d'une exposition : les œuvres de ses artistes, sans doublon, réparties dans le temps.
+@Test func lAileDUneExpositionSeCompose() throws {
+    var exhibition = try #require(try fixture().exhibitions.first)
+    let shown = try #require(exhibition.works.first)
+    exhibition.works = [shown]
+    exhibition.artist = shown.artist
+    let model = try #require(try worldFixture().works.first)
+    func work(_ i: Int, _ artist: String, _ title: String, _ category: String = "Peinture") -> CollectionWork {
+        var w = model
+        w.id = "essai-\(i)"; w.artist = artist; w.title = title; w.category = category
+        w.year = 1900 - i; w.date = nil; w.thumbURL = "https://exemple.org/\(i).jpg"
+        return w
+    }
+    var works = (0..<30).map { work($0, shown.artist, "Œuvre \($0)") }
+    works += [work(50, shown.artist, shown.title), work(51, "Personne d'autre", "Ailleurs"), work(52, shown.artist, "Buste", "Sculpture en bronze")]
+    let index = CollectionIndex(WorldCollections(version: 1, date: "", museums: [], works: works))
+    #expect(index.wing(of: exhibition).map(\.id) == (0..<30).reversed().map { "essai-\($0)" })
+    #expect(index.wing(of: exhibition, limit: 5).map(\.id) == ["essai-29", "essai-23", "essai-17", "essai-11", "essai-5"])
+    let rows = try #require(try JSONSerialization.jsonObject(with: index.wingData(of: exhibition)) as? [[String]])
+    #expect(rows.count == 30 && rows[0] == ["essai-29", "Œuvre 29", shown.artist, "1871"])
+}
+
 /// Le moteur générique des œuvres en direct : la règle du domaine public et les noms.
 @Test func lesOeuvresEnDirectSuiventLaRegle() {
     #expect(LiveWorks.years("1606-07-15T00:00:00Z") == [1606])

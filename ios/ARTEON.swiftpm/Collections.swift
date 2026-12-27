@@ -181,6 +181,35 @@ struct CollectionIndex: Sendable {
         }
     }
 
+    /// L'aile de la galerie 3D d'une exposition : les œuvres de ses artistes dans les collections
+    /// du monde, de la plus ancienne à la plus récente, sans celles qu'elle montre déjà. Au plus
+    /// `limit`, partagées entre les artistes et réparties sur toute leur vie. Des œuvres à plat :
+    /// la galerie les accroche au mur, encadrées.
+    func wing(of exhibition: Exhibition, limit: Int = 240) -> [CollectionWork] {
+        let keys = Set((exhibition.works.map(\.artist) + [exhibition.artist]).map(ArtistKey.of)).intersection(artistKeys)
+        guard !keys.isEmpty else { return [] }
+        let shown = Set(exhibition.works.map { folded($0.title) })
+        let flat: Set<String> = ["Peinture", "Dessin", "Estampe", "Estampe japonaise", "Aquarelle", "Pastel", "Affiche",
+                                 "Miniature et enluminure", "Icônes et retables", "Photographie"]
+        let share = max(4, limit / keys.count)
+        var result: [CollectionWork] = []
+        for key in keys.sorted() {
+            let works = (byArtist[key] ?? []).map { collections.works[$0] }
+                .filter { flat.contains($0.category ?? "") && $0.thumbURL != nil && !shown.contains(folded($0.title)) }
+                .sorted { ($0.year ?? .max, $0.id) < ($1.year ?? .max, $1.id) }
+            let n = min(share, works.count)
+            result += (0..<n).map { works[$0 * works.count / n] }
+        }
+        return Array(result.prefix(limit)).sorted { ($0.year ?? .max, $0.id) < ($1.year ?? .max, $1.id) }
+    }
+
+    /// Ce que la galerie 3D demande au musée du site et que l'application compose elle-même :
+    /// la liste de l'aile (`/monde/donnees/expo-van-gogh.json`).
+    func wingData(of exhibition: Exhibition) -> Data {
+        let rows = wing(of: exhibition).map { [$0.id, $0.title, $0.artist, $0.date ?? $0.year.map(String.init) ?? ""] }
+        return (try? JSONEncoder().encode(rows)) ?? Data("[]".utf8)
+    }
+
     /// La première œuvre d'un artiste (pour sa vignette).
     func firstWork(ofArtist key: String) -> CollectionWork? {
         byArtist[key]?.first.map { collections.works[$0] }

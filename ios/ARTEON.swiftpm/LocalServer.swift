@@ -100,6 +100,37 @@ struct LocalServer: Sendable {
     }
 }
 
+/// Les pages du site que la galerie 3D demande et qui sont des écrans de l'application, ou des
+/// réponses qu'elle compose elle-même.
+enum GalleryPath: Equatable {
+    /// La page d'une œuvre de l'exposition (`/van-gogh/oeuvres/iris`).
+    case work(exhibition: String, work: String)
+    /// La page d'une œuvre du monde (`/monde/#/oeuvre/met-1`).
+    case collectionWork(String)
+    /// La liste des œuvres de l'aile (`/monde/donnees/expo-van-gogh.json`).
+    case wing(String)
+    /// La vignette d'une œuvre de l'aile (`/monde/v/met-1.webp`).
+    case thumbnail(String)
+
+    init?(_ url: URL) {
+        var parts = url.path.split(separator: "/").map(String.init)
+        // La langue de la page d'abord (`/en/van-gogh/…`).
+        if let first = parts.first, AppLanguage(rawValue: first) != nil { parts.removeFirst() }
+        let page = "/oeuvre/"
+        if parts == ["monde"], let fragment = url.fragment?.removingPercentEncoding, fragment.hasPrefix(page) {
+            self = .collectionWork(String(fragment.dropFirst(page.count)))
+        } else if parts.count == 3, parts[0] == "monde", parts[1] == "donnees", parts[2].hasPrefix("expo-"), parts[2].hasSuffix(".json") {
+            self = .wing(String(parts[2].dropFirst(5).dropLast(5)))
+        } else if parts.count == 3, parts[0] == "monde", parts[1] == "v", parts[2].hasSuffix(".webp") {
+            self = .thumbnail(String(parts[2].dropLast(5)))
+        } else if parts.count == 3, parts[1] == "oeuvres" {
+            self = .work(exhibition: parts[0], work: parts[2])
+        } else {
+            return nil
+        }
+    }
+}
+
 /// Les listes qui s'enrichissent entre deux versions de l'application (les musées à
 /// moissonner, ceux interrogés pour un artiste, les sujets, l'annuaire des artistes) : relues
 /// une fois par jour dans le dépôt public d'ARTEON sur GitHub, de simples fichiers. Un musée
