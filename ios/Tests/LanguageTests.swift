@@ -79,3 +79,10 @@ import Testing
     #expect(centuryLabel(1850, in: .de) == "19. Jahrhundert")
     #expect(centuryLabel(1850, in: .it) == "XIX secolo")
 }
+
+@Test func lesPaysDesMuseesSontTraduits() {
+    #expect(localizedCountry("Royaume-Uni", in: .en) == "United Kingdom")
+    #expect(localizedCountry("Pays-Bas", in: .es) == "Países Bajos")
+    #expect(localizedCountry("Suède", in: .de) == "Schweden")
+    #expect(localizedCountry("Nulle part", in: .en) == nil)
+}

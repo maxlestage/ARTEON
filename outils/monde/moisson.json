@@ -415,6 +415,1270 @@
    ],
    "vignette": "{image}?width=250",
    "grande": "{image}?width=1280"
+  },
+  {
+   "cle": "louvre",
+   "nom": "Musée du Louvre",
+   "ville": "Paris, France",
+   "site": "https://www.louvre.fr",
+   "couleur": "#6b4f2a",
+   "licence": "Œuvres du domaine public (Wikimedia Commons)",
+   "lots": [
+    "https://query-main.wikidata.org/sparql?format=json&query={sparql}"
+   ],
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ],
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { VALUES ?c { wd:Q19675 wd:Q3044768 wd:Q3044753 } ?o wdt:P195 ?c . FILTER(STRENDS(STR(?o), \"{v}\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"fr\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(BOUND(?m) || BOUND(?d)) } GROUP BY ?id",
+   "lien": "https://www.wikidata.org/wiki/{id}",
+   "liste": "results.bindings",
+   "delai": 60,
+   "pause": 3,
+   "entetes": {
+    "Accept": "application/sparql-results+json"
+   },
+   "champs": {
+    "id": "id.value",
+    "titre": "titre.value",
+    "image": "image.value",
+    "annee": "annee.value",
+    "fin": "fin.value",
+    "ne": "ne.value",
+    "mort": "mort.value",
+    "type": "type.value",
+    "technique": "technique.value",
+    "artiste": "nom.value",
+    "date": "annee.value"
+   },
+   "exige": [
+    "id",
+    "image"
+   ],
+   "vignette": "{image}?width=250",
+   "grande": "{image}?width=1280"
+  },
+  {
+   "cle": "orsay",
+   "nom": "Musée d’Orsay",
+   "ville": "Paris, France",
+   "site": "https://www.musee-orsay.fr",
+   "couleur": "#2e4053",
+   "licence": "Œuvres du domaine public (Wikimedia Commons)",
+   "lots": [
+    "https://query-main.wikidata.org/sparql?format=json&query={sparql}"
+   ],
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q23402 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"fr\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(BOUND(?m) || BOUND(?d)) } GROUP BY ?id",
+   "lien": "https://www.wikidata.org/wiki/{id}",
+   "liste": "results.bindings",
+   "delai": 60,
+   "pause": 3,
+   "entetes": {
+    "Accept": "application/sparql-results+json"
+   },
+   "champs": {
+    "id": "id.value",
+    "titre": "titre.value",
+    "image": "image.value",
+    "annee": "annee.value",
+    "fin": "fin.value",
+    "ne": "ne.value",
+    "mort": "mort.value",
+    "type": "type.value",
+    "technique": "technique.value",
+    "artiste": "nom.value",
+    "date": "annee.value"
+   },
+   "exige": [
+    "id",
+    "image"
+   ],
+   "vignette": "{image}?width=250",
+   "grande": "{image}?width=1280"
+  },
+  {
+   "cle": "rijksmuseum",
+   "nom": "Rijksmuseum",
+   "ville": "Amsterdam, Pays-Bas",
+   "site": "https://www.rijksmuseum.nl",
+   "couleur": "#1a5276",
+   "licence": "Œuvres du domaine public (Wikimedia Commons)",
+   "lots": [
+    "https://query-main.wikidata.org/sparql?format=json&query={sparql}"
+   ],
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ],
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q190804 . FILTER(STRENDS(STR(?o), \"{v}\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"nl\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(BOUND(?m) || BOUND(?d)) } GROUP BY ?id",
+   "lien": "https://www.wikidata.org/wiki/{id}",
+   "liste": "results.bindings",
+   "delai": 60,
+   "pause": 3,
+   "entetes": {
+    "Accept": "application/sparql-results+json"
+   },
+   "champs": {
+    "id": "id.value",
+    "titre": "titre.value",
+    "image": "image.value",
+    "annee": "annee.value",
+    "fin": "fin.value",
+    "ne": "ne.value",
+    "mort": "mort.value",
+    "type": "type.value",
+    "technique": "technique.value",
+    "artiste": "nom.value",
+    "date": "annee.value"
+   },
+   "exige": [
+    "id",
+    "image"
+   ],
+   "vignette": "{image}?width=250",
+   "grande": "{image}?width=1280"
+  },
+  {
+   "cle": "prado",
+   "nom": "Museo del Prado",
+   "ville": "Madrid, Espagne",
+   "site": "https://www.museodelprado.es",
+   "couleur": "#7b241c",
+   "licence": "Œuvres du domaine public (Wikimedia Commons)",
+   "lots": [
+    "https://query-main.wikidata.org/sparql?format=json&query={sparql}"
+   ],
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ],
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q160112 . FILTER(STRENDS(STR(?o), \"{v}\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"es\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(BOUND(?m) || BOUND(?d)) } GROUP BY ?id",
+   "lien": "https://www.wikidata.org/wiki/{id}",
+   "liste": "results.bindings",
+   "delai": 60,
+   "pause": 3,
+   "entetes": {
+    "Accept": "application/sparql-results+json"
+   },
+   "champs": {
+    "id": "id.value",
+    "titre": "titre.value",
+    "image": "image.value",
+    "annee": "annee.value",
+    "fin": "fin.value",
+    "ne": "ne.value",
+    "mort": "mort.value",
+    "type": "type.value",
+    "technique": "technique.value",
+    "artiste": "nom.value",
+    "date": "annee.value"
+   },
+   "exige": [
+    "id",
+    "image"
+   ],
+   "vignette": "{image}?width=250",
+   "grande": "{image}?width=1280"
+  },
+  {
+   "cle": "londres",
+   "nom": "National Gallery",
+   "ville": "Londres, Royaume-Uni",
+   "site": "https://www.nationalgallery.org.uk",
+   "couleur": "#4a235a",
+   "licence": "Œuvres du domaine public (Wikimedia Commons)",
+   "lots": [
+    "https://query-main.wikidata.org/sparql?format=json&query={sparql}"
+   ],
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ],
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q180788 . FILTER(STRENDS(STR(?o), \"{v}\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(BOUND(?m) || BOUND(?d)) } GROUP BY ?id",
+   "lien": "https://www.wikidata.org/wiki/{id}",
+   "liste": "results.bindings",
+   "delai": 60,
+   "pause": 3,
+   "entetes": {
+    "Accept": "application/sparql-results+json"
+   },
+   "champs": {
+    "id": "id.value",
+    "titre": "titre.value",
+    "image": "image.value",
+    "annee": "annee.value",
+    "fin": "fin.value",
+    "ne": "ne.value",
+    "mort": "mort.value",
+    "type": "type.value",
+    "technique": "technique.value",
+    "artiste": "nom.value",
+    "date": "annee.value"
+   },
+   "exige": [
+    "id",
+    "image"
+   ],
+   "vignette": "{image}?width=250",
+   "grande": "{image}?width=1280"
+  },
+  {
+   "cle": "offices",
+   "nom": "Gallerie degli Uffizi",
+   "ville": "Florence, Italie",
+   "site": "https://www.uffizi.it",
+   "couleur": "#78281f",
+   "licence": "Œuvres du domaine public (Wikimedia Commons)",
+   "lots": [
+    "https://query-main.wikidata.org/sparql?format=json&query={sparql}"
+   ],
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q51252 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"it\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(BOUND(?m) || BOUND(?d)) } GROUP BY ?id",
+   "lien": "https://www.wikidata.org/wiki/{id}",
+   "liste": "results.bindings",
+   "delai": 60,
+   "pause": 3,
+   "entetes": {
+    "Accept": "application/sparql-results+json"
+   },
+   "champs": {
+    "id": "id.value",
+    "titre": "titre.value",
+    "image": "image.value",
+    "annee": "annee.value",
+    "fin": "fin.value",
+    "ne": "ne.value",
+    "mort": "mort.value",
+    "type": "type.value",
+    "technique": "technique.value",
+    "artiste": "nom.value",
+    "date": "annee.value"
+   },
+   "exige": [
+    "id",
+    "image"
+   ],
+   "vignette": "{image}?width=250",
+   "grande": "{image}?width=1280"
+  },
+  {
+   "cle": "ermitage",
+   "nom": "Hermitage Museum",
+   "ville": "Saint-Pétersbourg, Russie",
+   "site": "https://www.hermitagemuseum.org",
+   "couleur": "#0e6655",
+   "licence": "Œuvres du domaine public (Wikimedia Commons)",
+   "lots": [
+    "https://query-main.wikidata.org/sparql?format=json&query={sparql}"
+   ],
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ],
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q132783 . FILTER(STRENDS(STR(?o), \"{v}\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"ru\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(BOUND(?m) || BOUND(?d)) } GROUP BY ?id",
+   "lien": "https://www.wikidata.org/wiki/{id}",
+   "liste": "results.bindings",
+   "delai": 60,
+   "pause": 3,
+   "entetes": {
+    "Accept": "application/sparql-results+json"
+   },
+   "champs": {
+    "id": "id.value",
+    "titre": "titre.value",
+    "image": "image.value",
+    "annee": "annee.value",
+    "fin": "fin.value",
+    "ne": "ne.value",
+    "mort": "mort.value",
+    "type": "type.value",
+    "technique": "technique.value",
+    "artiste": "nom.value",
+    "date": "annee.value"
+   },
+   "exige": [
+    "id",
+    "image"
+   ],
+   "vignette": "{image}?width=250",
+   "grande": "{image}?width=1280"
+  },
+  {
+   "cle": "vienne",
+   "nom": "Kunsthistorisches Museum",
+   "ville": "Vienne, Autriche",
+   "site": "https://www.khm.at",
+   "couleur": "#935116",
+   "licence": "Œuvres du domaine public (Wikimedia Commons)",
+   "lots": [
+    "https://query-main.wikidata.org/sparql?format=json&query={sparql}"
+   ],
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ],
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q95569 . FILTER(STRENDS(STR(?o), \"{v}\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"de\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(BOUND(?m) || BOUND(?d)) } GROUP BY ?id",
+   "lien": "https://www.wikidata.org/wiki/{id}",
+   "liste": "results.bindings",
+   "delai": 60,
+   "pause": 3,
+   "entetes": {
+    "Accept": "application/sparql-results+json"
+   },
+   "champs": {
+    "id": "id.value",
+    "titre": "titre.value",
+    "image": "image.value",
+    "annee": "annee.value",
+    "fin": "fin.value",
+    "ne": "ne.value",
+    "mort": "mort.value",
+    "type": "type.value",
+    "technique": "technique.value",
+    "artiste": "nom.value",
+    "date": "annee.value"
+   },
+   "exige": [
+    "id",
+    "image"
+   ],
+   "vignette": "{image}?width=250",
+   "grande": "{image}?width=1280"
+  },
+  {
+   "cle": "mauritshuis",
+   "nom": "Mauritshuis",
+   "ville": "La Haye, Pays-Bas",
+   "site": "https://www.mauritshuis.nl",
+   "couleur": "#154360",
+   "licence": "Œuvres du domaine public (Wikimedia Commons)",
+   "lots": [
+    "https://query-main.wikidata.org/sparql?format=json&query={sparql}"
+   ],
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q221092 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"nl\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(BOUND(?m) || BOUND(?d)) } GROUP BY ?id",
+   "lien": "https://www.wikidata.org/wiki/{id}",
+   "liste": "results.bindings",
+   "delai": 60,
+   "pause": 3,
+   "entetes": {
+    "Accept": "application/sparql-results+json"
+   },
+   "champs": {
+    "id": "id.value",
+    "titre": "titre.value",
+    "image": "image.value",
+    "annee": "annee.value",
+    "fin": "fin.value",
+    "ne": "ne.value",
+    "mort": "mort.value",
+    "type": "type.value",
+    "technique": "technique.value",
+    "artiste": "nom.value",
+    "date": "annee.value"
+   },
+   "exige": [
+    "id",
+    "image"
+   ],
+   "vignette": "{image}?width=250",
+   "grande": "{image}?width=1280"
+  },
+  {
+   "cle": "berlin",
+   "nom": "Gemäldegalerie",
+   "ville": "Berlin, Allemagne",
+   "site": "https://www.smb.museum",
+   "couleur": "#515a5a",
+   "licence": "Œuvres du domaine public (Wikimedia Commons)",
+   "lots": [
+    "https://query-main.wikidata.org/sparql?format=json&query={sparql}"
+   ],
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q165631 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"de\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(BOUND(?m) || BOUND(?d)) } GROUP BY ?id",
+   "lien": "https://www.wikidata.org/wiki/{id}",
+   "liste": "results.bindings",
+   "delai": 60,
+   "pause": 3,
+   "entetes": {
+    "Accept": "application/sparql-results+json"
+   },
+   "champs": {
+    "id": "id.value",
+    "titre": "titre.value",
+    "image": "image.value",
+    "annee": "annee.value",
+    "fin": "fin.value",
+    "ne": "ne.value",
+    "mort": "mort.value",
+    "type": "type.value",
+    "technique": "technique.value",
+    "artiste": "nom.value",
+    "date": "annee.value"
+   },
+   "exige": [
+    "id",
+    "image"
+   ],
+   "vignette": "{image}?width=250",
+   "grande": "{image}?width=1280"
+  },
+  {
+   "cle": "belvedere",
+   "nom": "Belvedere",
+   "ville": "Vienne, Autriche",
+   "site": "https://www.belvedere.at",
+   "couleur": "#7d6608",
+   "licence": "Œuvres du domaine public (Wikimedia Commons)",
+   "lots": [
+    "https://query-main.wikidata.org/sparql?format=json&query={sparql}"
+   ],
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ],
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q303139 . FILTER(STRENDS(STR(?o), \"{v}\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"de\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(BOUND(?m) || BOUND(?d)) } GROUP BY ?id",
+   "lien": "https://www.wikidata.org/wiki/{id}",
+   "liste": "results.bindings",
+   "delai": 60,
+   "pause": 3,
+   "entetes": {
+    "Accept": "application/sparql-results+json"
+   },
+   "champs": {
+    "id": "id.value",
+    "titre": "titre.value",
+    "image": "image.value",
+    "annee": "annee.value",
+    "fin": "fin.value",
+    "ne": "ne.value",
+    "mort": "mort.value",
+    "type": "type.value",
+    "technique": "technique.value",
+    "artiste": "nom.value",
+    "date": "annee.value"
+   },
+   "exige": [
+    "id",
+    "image"
+   ],
+   "vignette": "{image}?width=250",
+   "grande": "{image}?width=1280"
+  },
+  {
+   "cle": "anvers",
+   "nom": "KMSKA – Koninklijk Museum voor Schone Kunsten",
+   "ville": "Anvers, Belgique",
+   "site": "https://kmska.be",
+   "couleur": "#b9770e",
+   "licence": "Œuvres du domaine public (Wikimedia Commons)",
+   "lots": [
+    "https://query-main.wikidata.org/sparql?format=json&query={sparql}"
+   ],
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ],
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q1471477 . FILTER(STRENDS(STR(?o), \"{v}\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"nl\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(BOUND(?m) || BOUND(?d)) } GROUP BY ?id",
+   "lien": "https://www.wikidata.org/wiki/{id}",
+   "liste": "results.bindings",
+   "delai": 60,
+   "pause": 3,
+   "entetes": {
+    "Accept": "application/sparql-results+json"
+   },
+   "champs": {
+    "id": "id.value",
+    "titre": "titre.value",
+    "image": "image.value",
+    "annee": "annee.value",
+    "fin": "fin.value",
+    "ne": "ne.value",
+    "mort": "mort.value",
+    "type": "type.value",
+    "technique": "technique.value",
+    "artiste": "nom.value",
+    "date": "annee.value"
+   },
+   "exige": [
+    "id",
+    "image"
+   ],
+   "vignette": "{image}?width=250",
+   "grande": "{image}?width=1280"
+  },
+  {
+   "cle": "stockholm",
+   "nom": "Nationalmuseum",
+   "ville": "Stockholm, Suède",
+   "site": "https://www.nationalmuseum.se",
+   "couleur": "#c8963e",
+   "licence": "Œuvres du domaine public (Wikimedia Commons)",
+   "lots": [
+    "https://query-main.wikidata.org/sparql?format=json&query={sparql}"
+   ],
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ],
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q842858 . FILTER(STRENDS(STR(?o), \"{v}\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"sv\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(BOUND(?m) || BOUND(?d)) } GROUP BY ?id",
+   "lien": "https://www.wikidata.org/wiki/{id}",
+   "liste": "results.bindings",
+   "delai": 60,
+   "pause": 3,
+   "entetes": {
+    "Accept": "application/sparql-results+json"
+   },
+   "champs": {
+    "id": "id.value",
+    "titre": "titre.value",
+    "image": "image.value",
+    "annee": "annee.value",
+    "fin": "fin.value",
+    "ne": "ne.value",
+    "mort": "mort.value",
+    "type": "type.value",
+    "technique": "technique.value",
+    "artiste": "nom.value",
+    "date": "annee.value"
+   },
+   "exige": [
+    "id",
+    "image"
+   ],
+   "vignette": "{image}?width=250",
+   "grande": "{image}?width=1280"
+  },
+  {
+   "cle": "oslo",
+   "nom": "Nasjonalmuseet",
+   "ville": "Oslo, Norvège",
+   "site": "https://www.nasjonalmuseet.no",
+   "couleur": "#3d5a6c",
+   "licence": "Œuvres du domaine public (Wikimedia Commons)",
+   "lots": [
+    "https://query-main.wikidata.org/sparql?format=json&query={sparql}"
+   ],
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ],
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q1132918 . FILTER(STRENDS(STR(?o), \"{v}\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"nb\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(BOUND(?m) || BOUND(?d)) } GROUP BY ?id",
+   "lien": "https://www.wikidata.org/wiki/{id}",
+   "liste": "results.bindings",
+   "delai": 60,
+   "pause": 3,
+   "entetes": {
+    "Accept": "application/sparql-results+json"
+   },
+   "champs": {
+    "id": "id.value",
+    "titre": "titre.value",
+    "image": "image.value",
+    "annee": "annee.value",
+    "fin": "fin.value",
+    "ne": "ne.value",
+    "mort": "mort.value",
+    "type": "type.value",
+    "technique": "technique.value",
+    "artiste": "nom.value",
+    "date": "annee.value"
+   },
+   "exige": [
+    "id",
+    "image"
+   ],
+   "vignette": "{image}?width=250",
+   "grande": "{image}?width=1280"
+  },
+  {
+   "cle": "helsinki",
+   "nom": "Kansallisgalleria",
+   "ville": "Helsinki, Finlande",
+   "site": "https://www.kansallisgalleria.fi",
+   "couleur": "#21618c",
+   "licence": "Œuvres du domaine public (Wikimedia Commons)",
+   "lots": [
+    "https://query-main.wikidata.org/sparql?format=json&query={sparql}"
+   ],
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ],
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q2983474 . FILTER(STRENDS(STR(?o), \"{v}\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"fi\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(BOUND(?m) || BOUND(?d)) } GROUP BY ?id",
+   "lien": "https://www.wikidata.org/wiki/{id}",
+   "liste": "results.bindings",
+   "delai": 60,
+   "pause": 3,
+   "entetes": {
+    "Accept": "application/sparql-results+json"
+   },
+   "champs": {
+    "id": "id.value",
+    "titre": "titre.value",
+    "image": "image.value",
+    "annee": "annee.value",
+    "fin": "fin.value",
+    "ne": "ne.value",
+    "mort": "mort.value",
+    "type": "type.value",
+    "technique": "technique.value",
+    "artiste": "nom.value",
+    "date": "annee.value"
+   },
+   "exige": [
+    "id",
+    "image"
+   ],
+   "vignette": "{image}?width=250",
+   "grande": "{image}?width=1280"
+  },
+  {
+   "cle": "varsovie",
+   "nom": "Muzeum Narodowe w Warszawie",
+   "ville": "Varsovie, Pologne",
+   "site": "https://www.mnw.art.pl",
+   "couleur": "#8c1c2e",
+   "licence": "Œuvres du domaine public (Wikimedia Commons)",
+   "lots": [
+    "https://query-main.wikidata.org/sparql?format=json&query={sparql}"
+   ],
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ],
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q153306 . FILTER(STRENDS(STR(?o), \"{v}\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"pl\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(BOUND(?m) || BOUND(?d)) } GROUP BY ?id",
+   "lien": "https://www.wikidata.org/wiki/{id}",
+   "liste": "results.bindings",
+   "delai": 60,
+   "pause": 3,
+   "entetes": {
+    "Accept": "application/sparql-results+json"
+   },
+   "champs": {
+    "id": "id.value",
+    "titre": "titre.value",
+    "image": "image.value",
+    "annee": "annee.value",
+    "fin": "fin.value",
+    "ne": "ne.value",
+    "mort": "mort.value",
+    "type": "type.value",
+    "technique": "technique.value",
+    "artiste": "nom.value",
+    "date": "annee.value"
+   },
+   "exige": [
+    "id",
+    "image"
+   ],
+   "vignette": "{image}?width=250",
+   "grande": "{image}?width=1280"
+  },
+  {
+   "cle": "francfort",
+   "nom": "Städel Museum",
+   "ville": "Francfort, Allemagne",
+   "site": "https://www.staedelmuseum.de",
+   "couleur": "#9a7d0a",
+   "licence": "Œuvres du domaine public (Wikimedia Commons)",
+   "lots": [
+    "https://query-main.wikidata.org/sparql?format=json&query={sparql}"
+   ],
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q163804 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"de\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(BOUND(?m) || BOUND(?d)) } GROUP BY ?id",
+   "lien": "https://www.wikidata.org/wiki/{id}",
+   "liste": "results.bindings",
+   "delai": 60,
+   "pause": 3,
+   "entetes": {
+    "Accept": "application/sparql-results+json"
+   },
+   "champs": {
+    "id": "id.value",
+    "titre": "titre.value",
+    "image": "image.value",
+    "annee": "annee.value",
+    "fin": "fin.value",
+    "ne": "ne.value",
+    "mort": "mort.value",
+    "type": "type.value",
+    "technique": "technique.value",
+    "artiste": "nom.value",
+    "date": "annee.value"
+   },
+   "exige": [
+    "id",
+    "image"
+   ],
+   "vignette": "{image}?width=250",
+   "grande": "{image}?width=1280"
+  },
+  {
+   "cle": "thyssen",
+   "nom": "Museo Thyssen-Bornemisza",
+   "ville": "Madrid, Espagne",
+   "site": "https://www.museothyssen.org",
+   "couleur": "#cb4335",
+   "licence": "Œuvres du domaine public (Wikimedia Commons)",
+   "lots": [
+    "https://query-main.wikidata.org/sparql?format=json&query={sparql}"
+   ],
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q176251 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"es\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(BOUND(?m) || BOUND(?d)) } GROUP BY ?id",
+   "lien": "https://www.wikidata.org/wiki/{id}",
+   "liste": "results.bindings",
+   "delai": 60,
+   "pause": 3,
+   "entetes": {
+    "Accept": "application/sparql-results+json"
+   },
+   "champs": {
+    "id": "id.value",
+    "titre": "titre.value",
+    "image": "image.value",
+    "annee": "annee.value",
+    "fin": "fin.value",
+    "ne": "ne.value",
+    "mort": "mort.value",
+    "type": "type.value",
+    "technique": "technique.value",
+    "artiste": "nom.value",
+    "date": "annee.value"
+   },
+   "exige": [
+    "id",
+    "image"
+   ],
+   "vignette": "{image}?width=250",
+   "grande": "{image}?width=1280"
+  },
+  {
+   "cle": "carnavalet",
+   "nom": "Musée Carnavalet",
+   "ville": "Paris, France",
+   "site": "https://www.carnavalet.paris.fr",
+   "couleur": "#1b4f72",
+   "licence": "Œuvres du domaine public (Wikimedia Commons)",
+   "lots": [
+    "https://query-main.wikidata.org/sparql?format=json&query={sparql}"
+   ],
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q640447 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"fr\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(BOUND(?m) || BOUND(?d)) } GROUP BY ?id",
+   "lien": "https://www.wikidata.org/wiki/{id}",
+   "liste": "results.bindings",
+   "delai": 60,
+   "pause": 3,
+   "entetes": {
+    "Accept": "application/sparql-results+json"
+   },
+   "champs": {
+    "id": "id.value",
+    "titre": "titre.value",
+    "image": "image.value",
+    "annee": "annee.value",
+    "fin": "fin.value",
+    "ne": "ne.value",
+    "mort": "mort.value",
+    "type": "type.value",
+    "technique": "technique.value",
+    "artiste": "nom.value",
+    "date": "annee.value"
+   },
+   "exige": [
+    "id",
+    "image"
+   ],
+   "vignette": "{image}?width=250",
+   "grande": "{image}?width=1280"
+  },
+  {
+   "cle": "boston",
+   "nom": "Museum of Fine Arts",
+   "ville": "Boston, États-Unis",
+   "site": "https://www.mfa.org",
+   "couleur": "#a93226",
+   "licence": "Œuvres du domaine public (Wikimedia Commons)",
+   "lots": [
+    "https://query-main.wikidata.org/sparql?format=json&query={sparql}"
+   ],
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ],
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q49133 . FILTER(STRENDS(STR(?o), \"{v}\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(BOUND(?m) || BOUND(?d)) } GROUP BY ?id",
+   "lien": "https://www.wikidata.org/wiki/{id}",
+   "liste": "results.bindings",
+   "delai": 60,
+   "pause": 3,
+   "entetes": {
+    "Accept": "application/sparql-results+json"
+   },
+   "champs": {
+    "id": "id.value",
+    "titre": "titre.value",
+    "image": "image.value",
+    "annee": "annee.value",
+    "fin": "fin.value",
+    "ne": "ne.value",
+    "mort": "mort.value",
+    "type": "type.value",
+    "technique": "technique.value",
+    "artiste": "nom.value",
+    "date": "annee.value"
+   },
+   "exige": [
+    "id",
+    "image"
+   ],
+   "vignette": "{image}?width=250",
+   "grande": "{image}?width=1280"
+  },
+  {
+   "cle": "philadelphie",
+   "nom": "Philadelphia Museum of Art",
+   "ville": "Philadelphie, États-Unis",
+   "site": "https://www.philamuseum.org",
+   "couleur": "#6c3483",
+   "licence": "Œuvres du domaine public (Wikimedia Commons)",
+   "lots": [
+    "https://query-main.wikidata.org/sparql?format=json&query={sparql}"
+   ],
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q510324 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(BOUND(?m) || BOUND(?d)) } GROUP BY ?id",
+   "lien": "https://www.wikidata.org/wiki/{id}",
+   "liste": "results.bindings",
+   "delai": 60,
+   "pause": 3,
+   "entetes": {
+    "Accept": "application/sparql-results+json"
+   },
+   "champs": {
+    "id": "id.value",
+    "titre": "titre.value",
+    "image": "image.value",
+    "annee": "annee.value",
+    "fin": "fin.value",
+    "ne": "ne.value",
+    "mort": "mort.value",
+    "type": "type.value",
+    "technique": "technique.value",
+    "artiste": "nom.value",
+    "date": "annee.value"
+   },
+   "exige": [
+    "id",
+    "image"
+   ],
+   "vignette": "{image}?width=250",
+   "grande": "{image}?width=1280"
+  },
+  {
+   "cle": "brooklyn",
+   "nom": "Brooklyn Museum",
+   "ville": "New York, États-Unis",
+   "site": "https://www.brooklynmuseum.org",
+   "couleur": "#117a65",
+   "licence": "Œuvres du domaine public (Wikimedia Commons)",
+   "lots": [
+    "https://query-main.wikidata.org/sparql?format=json&query={sparql}"
+   ],
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q632682 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(BOUND(?m) || BOUND(?d)) } GROUP BY ?id",
+   "lien": "https://www.wikidata.org/wiki/{id}",
+   "liste": "results.bindings",
+   "delai": 60,
+   "pause": 3,
+   "entetes": {
+    "Accept": "application/sparql-results+json"
+   },
+   "champs": {
+    "id": "id.value",
+    "titre": "titre.value",
+    "image": "image.value",
+    "annee": "annee.value",
+    "fin": "fin.value",
+    "ne": "ne.value",
+    "mort": "mort.value",
+    "type": "type.value",
+    "technique": "technique.value",
+    "artiste": "nom.value",
+    "date": "annee.value"
+   },
+   "exige": [
+    "id",
+    "image"
+   ],
+   "vignette": "{image}?width=250",
+   "grande": "{image}?width=1280"
+  },
+  {
+   "cle": "harvard",
+   "nom": "Harvard Art Museums",
+   "ville": "Cambridge, États-Unis",
+   "site": "https://harvardartmuseums.org",
+   "couleur": "#a51c30",
+   "licence": "Œuvres du domaine public (Wikimedia Commons)",
+   "lots": [
+    "https://query-main.wikidata.org/sparql?format=json&query={sparql}"
+   ],
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q3783572 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(BOUND(?m) || BOUND(?d)) } GROUP BY ?id",
+   "lien": "https://www.wikidata.org/wiki/{id}",
+   "liste": "results.bindings",
+   "delai": 60,
+   "pause": 3,
+   "entetes": {
+    "Accept": "application/sparql-results+json"
+   },
+   "champs": {
+    "id": "id.value",
+    "titre": "titre.value",
+    "image": "image.value",
+    "annee": "annee.value",
+    "fin": "fin.value",
+    "ne": "ne.value",
+    "mort": "mort.value",
+    "type": "type.value",
+    "technique": "technique.value",
+    "artiste": "nom.value",
+    "date": "annee.value"
+   },
+   "exige": [
+    "id",
+    "image"
+   ],
+   "vignette": "{image}?width=250",
+   "grande": "{image}?width=1280"
+  },
+  {
+   "cle": "getty",
+   "nom": "J. Paul Getty Museum",
+   "ville": "Los Angeles, États-Unis",
+   "site": "https://www.getty.edu",
+   "couleur": "#5d6d7e",
+   "licence": "Œuvres du domaine public (Wikimedia Commons)",
+   "lots": [
+    "https://query-main.wikidata.org/sparql?format=json&query={sparql}"
+   ],
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q731126 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(BOUND(?m) || BOUND(?d)) } GROUP BY ?id",
+   "lien": "https://www.wikidata.org/wiki/{id}",
+   "liste": "results.bindings",
+   "delai": 60,
+   "pause": 3,
+   "entetes": {
+    "Accept": "application/sparql-results+json"
+   },
+   "champs": {
+    "id": "id.value",
+    "titre": "titre.value",
+    "image": "image.value",
+    "annee": "annee.value",
+    "fin": "fin.value",
+    "ne": "ne.value",
+    "mort": "mort.value",
+    "type": "type.value",
+    "technique": "technique.value",
+    "artiste": "nom.value",
+    "date": "annee.value"
+   },
+   "exige": [
+    "id",
+    "image"
+   ],
+   "vignette": "{image}?width=250",
+   "grande": "{image}?width=1280"
+  },
+  {
+   "cle": "los-angeles",
+   "nom": "Los Angeles County Museum of Art",
+   "ville": "Los Angeles, États-Unis",
+   "site": "https://www.lacma.org",
+   "couleur": "#ba4a00",
+   "licence": "Œuvres du domaine public (Wikimedia Commons)",
+   "lots": [
+    "https://query-main.wikidata.org/sparql?format=json&query={sparql}"
+   ],
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q1641836 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(BOUND(?m) || BOUND(?d)) } GROUP BY ?id",
+   "lien": "https://www.wikidata.org/wiki/{id}",
+   "liste": "results.bindings",
+   "delai": 60,
+   "pause": 3,
+   "entetes": {
+    "Accept": "application/sparql-results+json"
+   },
+   "champs": {
+    "id": "id.value",
+    "titre": "titre.value",
+    "image": "image.value",
+    "annee": "annee.value",
+    "fin": "fin.value",
+    "ne": "ne.value",
+    "mort": "mort.value",
+    "type": "type.value",
+    "technique": "technique.value",
+    "artiste": "nom.value",
+    "date": "annee.value"
+   },
+   "exige": [
+    "id",
+    "image"
+   ],
+   "vignette": "{image}?width=250",
+   "grande": "{image}?width=1280"
+  },
+  {
+   "cle": "walters",
+   "nom": "Walters Art Museum",
+   "ville": "Baltimore, États-Unis",
+   "site": "https://thewalters.org",
+   "couleur": "#784212",
+   "licence": "Œuvres du domaine public (Wikimedia Commons)",
+   "lots": [
+    "https://query-main.wikidata.org/sparql?format=json&query={sparql}"
+   ],
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q210081 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(BOUND(?m) || BOUND(?d)) } GROUP BY ?id",
+   "lien": "https://www.wikidata.org/wiki/{id}",
+   "liste": "results.bindings",
+   "delai": 60,
+   "pause": 3,
+   "entetes": {
+    "Accept": "application/sparql-results+json"
+   },
+   "champs": {
+    "id": "id.value",
+    "titre": "titre.value",
+    "image": "image.value",
+    "annee": "annee.value",
+    "fin": "fin.value",
+    "ne": "ne.value",
+    "mort": "mort.value",
+    "type": "type.value",
+    "technique": "technique.value",
+    "artiste": "nom.value",
+    "date": "annee.value"
+   },
+   "exige": [
+    "id",
+    "image"
+   ],
+   "vignette": "{image}?width=250",
+   "grande": "{image}?width=1280"
+  },
+  {
+   "cle": "yale",
+   "nom": "Yale University Art Gallery",
+   "ville": "New Haven, États-Unis",
+   "site": "https://artgallery.yale.edu",
+   "couleur": "#286dc0",
+   "licence": "Œuvres du domaine public (Wikimedia Commons)",
+   "lots": [
+    "https://query-main.wikidata.org/sparql?format=json&query={sparql}"
+   ],
+   "valeurs": [
+    "[0-4]0",
+    "[5-9]0",
+    "[0-4]1",
+    "[5-9]1",
+    "[0-4]2",
+    "[5-9]2",
+    "[0-4]3",
+    "[5-9]3",
+    "[0-4]4",
+    "[5-9]4",
+    "[0-4]5",
+    "[5-9]5",
+    "[0-4]6",
+    "[5-9]6",
+    "[0-4]7",
+    "[5-9]7",
+    "[0-4]8",
+    "[5-9]8",
+    "[0-4]9",
+    "[5-9]9"
+   ],
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q1568434 . FILTER(REGEX(STR(?o), \"{v}$\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(BOUND(?m) || BOUND(?d)) } GROUP BY ?id",
+   "lien": "https://www.wikidata.org/wiki/{id}",
+   "liste": "results.bindings",
+   "delai": 60,
+   "pause": 3,
+   "entetes": {
+    "Accept": "application/sparql-results+json"
+   },
+   "champs": {
+    "id": "id.value",
+    "titre": "titre.value",
+    "image": "image.value",
+    "annee": "annee.value",
+    "fin": "fin.value",
+    "ne": "ne.value",
+    "mort": "mort.value",
+    "type": "type.value",
+    "technique": "technique.value",
+    "artiste": "nom.value",
+    "date": "annee.value"
+   },
+   "exige": [
+    "id",
+    "image"
+   ],
+   "vignette": "{image}?width=250",
+   "grande": "{image}?width=1280"
+  },
+  {
+   "cle": "yale-britannique",
+   "nom": "Yale Center for British Art",
+   "ville": "New Haven, États-Unis",
+   "site": "https://britishart.yale.edu",
+   "couleur": "#00356b",
+   "licence": "Œuvres du domaine public (Wikimedia Commons)",
+   "lots": [
+    "https://query-main.wikidata.org/sparql?format=json&query={sparql}"
+   ],
+   "valeurs": [
+    "[0-4]0",
+    "[5-9]0",
+    "[0-4]1",
+    "[5-9]1",
+    "[0-4]2",
+    "[5-9]2",
+    "[0-4]3",
+    "[5-9]3",
+    "[0-4]4",
+    "[5-9]4",
+    "[0-4]5",
+    "[5-9]5",
+    "[0-4]6",
+    "[5-9]6",
+    "[0-4]7",
+    "[5-9]7",
+    "[0-4]8",
+    "[5-9]8",
+    "[0-4]9",
+    "[5-9]9"
+   ],
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q6352575 . FILTER(REGEX(STR(?o), \"{v}$\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(BOUND(?m) || BOUND(?d)) } GROUP BY ?id",
+   "lien": "https://www.wikidata.org/wiki/{id}",
+   "liste": "results.bindings",
+   "delai": 60,
+   "pause": 3,
+   "entetes": {
+    "Accept": "application/sparql-results+json"
+   },
+   "champs": {
+    "id": "id.value",
+    "titre": "titre.value",
+    "image": "image.value",
+    "annee": "annee.value",
+    "fin": "fin.value",
+    "ne": "ne.value",
+    "mort": "mort.value",
+    "type": "type.value",
+    "technique": "technique.value",
+    "artiste": "nom.value",
+    "date": "annee.value"
+   },
+   "exige": [
+    "id",
+    "image"
+   ],
+   "vignette": "{image}?width=250",
+   "grande": "{image}?width=1280"
   }
  ]
 }

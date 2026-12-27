@@ -316,12 +316,44 @@ enum ArtistNames {
     }
 }
 
-/// Les villes et licences des musées des collections (`monde/donnees/index.json`), écrites
+/// Les villes, pays et licences des musées des collections (`monde/moisson.json`), écrits
 /// en français.
 func localizedCollectionText(_ text: String) -> String {
     guard AppLanguage.current != .fr else { return text }
-    return text
-        .replacingOccurrences(of: "États-Unis", with: L("États-Unis", "United States", "Estados Unidos"))
+    return localizedPlace(text)
         .replacingOccurrences(of: "Images et données", with: L("Images et données", "Images and data", "Imágenes y datos"))
         .replacingOccurrences(of: " ; textes de présentation", with: L(" ; textes de présentation", "; descriptive texts", "; textos de presentación"))
+        .replacingOccurrences(of: "Œuvres du domaine public", with: L("Œuvres du domaine public", "Public-domain works", "Obras de dominio público"))
+}
+
+/// « Londres, Royaume-Uni » dans la langue : la ville, si son nom y change, et le pays.
+private func localizedPlace(_ text: String) -> String {
+    guard let comma = text.range(of: ", ", options: .backwards),
+          let country = localizedCountry(String(text[comma.upperBound...]), in: .current) else { return text }
+    return "\(localizedCity(String(text[..<comma.lowerBound]))), \(country)"
+}
+
+/// Un pays écrit en français, d'après les noms que le système connaît (celui d'un musée ajouté
+/// plus tard est donc traduit aussi) ; `nil` si ce n'est pas un pays.
+func localizedCountry(_ french: String, in language: AppLanguage) -> String? {
+    let names = Locale(identifier: "fr")
+    return Locale.Region.isoRegions.first { names.localizedString(forRegionCode: $0.identifier) == french }
+        .flatMap { Locale(identifier: language.rawValue).localizedString(forRegionCode: $0.identifier) }
+}
+
+private func localizedCity(_ city: String) -> String {
+    switch city {
+    case "Londres": L("Londres", "London", "Londres")
+    case "Copenhague": L("Copenhague", "Copenhagen", "Copenhague")
+    case "Varsovie": L("Varsovie", "Warsaw", "Varsovia")
+    case "Vienne": L("Vienne", "Vienna", "Viena")
+    case "Anvers": L("Anvers", "Antwerp", "Amberes")
+    case "La Haye": L("La Haye", "The Hague", "La Haya")
+    case "Florence": L("Florence", "Florence", "Florencia")
+    case "Francfort": L("Francfort", "Frankfurt", "Fráncfort")
+    case "Philadelphie": L("Philadelphie", "Philadelphia", "Filadelfia")
+    case "Saint-Pétersbourg": L("Saint-Pétersbourg", "Saint Petersburg", "San Petersburgo")
+    case "Paris": L("Paris", "Paris", "París")
+    default: city
+    }
 }
