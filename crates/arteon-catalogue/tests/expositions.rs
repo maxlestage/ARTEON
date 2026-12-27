@@ -237,7 +237,7 @@ fn chaque_exposition_devient_un_musee() {
     let mesures = Mesures { hauteur: &|_, o| Ok((o.largeur * 0.8).min(3.0)), emprise: &|_, _| Ok(0.4) };
     for l in &lues {
         let m = musee(l, &mesures).unwrap_or_else(|e| panic!("{} : {e}", l.slug));
-        assert_eq!((m.oeuvres.len(), m.statues.len()), (l.file.oeuvres.len(), l.file.sculptures.len()), "{}", l.slug);
+        assert_eq!((m.oeuvres.len(), m.sculptures.len()), (l.file.oeuvres.len(), l.file.sculptures.len()), "{}", l.slug);
         assert!(m.oeuvres.iter().all(|o| !o.artiste.is_empty() && o.image.starts_with("tableaux/")));
         let json = serde_json::to_string(&m).unwrap();
         let relu: arteon_scene::Musee = serde_json::from_str(&json).unwrap();

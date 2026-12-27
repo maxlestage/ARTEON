@@ -14,7 +14,7 @@ mod visite;
 mod visiteur;
 
 pub use cadres::{CANVAS_Z, Frame, Shape, frame_shapes, frame_width};
-pub use musee::{Accrochee, Musee, VERSION_MUSEE};
+pub use musee::{Accrochee, Musee, Posee, VERSION_MUSEE};
 pub use visite::{BODY, EYE, Focus, HALF_FOV_TAN, Pose, Scene, Screen, Stop, Tableau, distance_for, heading};
 pub use visiteur::{Mode, Moves, Visitor};
 

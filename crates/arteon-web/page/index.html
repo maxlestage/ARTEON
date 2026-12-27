@@ -55,7 +55,7 @@ async function commencer() {
   dire("Le musée ouvre…");
   await init();
   const texte = await (await fetch("musee.json")).text();
-  const { titre, oeuvres } = JSON.parse(texte);
+  const { titre, oeuvres, sculptures } = JSON.parse(texte), cartels = [...oeuvres, ...sculptures];
   document.title = `${titre} – ARTEON 2.0 (essai)`;
   [toile.width, toile.height] = mesurer();
   const visite = await Visite.ouvrir(toile, texte);
@@ -100,8 +100,8 @@ async function commencer() {
       cartel.replaceChildren();
       if (i >= 0) {
         const nom = document.createElement("strong");
-        nom.textContent = oeuvres[i].titre;
-        cartel.append(nom, `${oeuvres[i].artiste}, ${oeuvres[i].annee}`);
+        nom.textContent = cartels[i].titre;
+        cartel.append(nom, `${cartels[i].artiste}, ${cartels[i].annee}`);
       }
     }
     requestAnimationFrame(image);
@@ -113,6 +113,14 @@ async function commencer() {
   for (const [i, o] of oeuvres.entries()) {
     await charger(visite, i, o.image).then(() => { arrivees += 1; }, (e) => console.error(o.image, e));
     globalThis.arteon.arrivees = arrivees;
+  }
+  for (const [i, s] of sculptures.entries()) {
+    try {
+      const reponse = await fetch(s.maillage);
+      if (!reponse.ok) throw new Error(reponse.status);
+      visite.sculpture(i, new Uint8Array(await reponse.arrayBuffer()));
+      globalThis.arteon.arrivees = ++arrivees;
+    } catch (e) { console.error(s.maillage, e); }
   }
   globalThis.arteon.fini = true;
 }

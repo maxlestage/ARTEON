@@ -2,10 +2,10 @@
 
 use std::path::{Path, PathBuf};
 
-use arteon_catalogue::{Lue, Mesures, Oeuvre, lire};
+use arteon_catalogue::{Lue, Mesh, Mesures, SculptureToml, lire};
 use arteon_core::plan::Door;
-use arteon_render::{Decor, Modele, Regard, Rendu, limites};
-use arteon_scene::{Musee, Scene};
+use arteon_render::{Decor, Matiere, Modele, Regard, Rendu, Volume, limites};
+use arteon_scene::{Musee, Posee, Scene, Shape};
 
 pub fn racine() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -17,18 +17,32 @@ pub fn exposition(slug: &str) -> Lue {
     lues.into_iter().find(|l| l.slug == slug).unwrap_or_else(|| panic!("{slug} : exposition inconnue"))
 }
 
-/// Le musée d'une exposition. Les sculptures n'ont encore que leur socle.
-pub fn musee(lue: &Lue) -> Musee {
-    let hauteur = |slug: &str, o: &Oeuvre| {
-        let (w, h) = image::image_dimensions(racine().join("public/tableaux").join(slug).join(&o.image)).map_err(|e| e.to_string())?;
-        Ok(o.largeur * h as f32 / w as f32)
+/// Le modèle d'une sculpture du dépôt.
+pub fn modele(s: &SculptureToml) -> Mesh {
+    arteon_catalogue::modele(&racine().join("modeles").join(&s.modele), s.haut.trim()).unwrap()
+}
+
+/// Le musée d'une exposition, et les maillages de ses sculptures.
+pub fn musee(lue: &Lue) -> (Musee, Vec<Vec<u8>>) {
+    let modeles: Vec<Mesh> = lue.file.sculptures.iter().map(modele).collect();
+    let emprise = |_: &str, s: &SculptureToml| {
+        let i = lue.file.sculptures.iter().position(|x| std::ptr::eq(x, s)).unwrap();
+        Ok(modeles[i].emprise())
     };
-    arteon_catalogue::musee(lue, &Mesures { hauteur: &hauteur, emprise: &|_, _| Ok(0.5) }).unwrap()
+    let tableaux = racine().join("public/tableaux");
+    let mesures = Mesures { hauteur: &|slug, o| arteon_catalogue::hauteur(&tableaux, slug, o), emprise: &emprise };
+    (arteon_catalogue::musee(lue, &mesures).unwrap(), modeles.iter().map(|m| m.encode().0).collect())
+}
+
+/// Le volume d'une sculpture.
+pub fn volume(s: &Posee, maillage: &[u8]) -> Volume {
+    let matiere = Matiere { couleur: s.couleur, rugosite: s.rugosite, metal: s.metal };
+    Volume { matiere, forme: Shape::maillage(maillage, s.statue.height).unwrap() }
 }
 
 /// Les cadres du musée.
 pub fn decor(musee: &Musee) -> Decor {
-    Decor { cadres: musee.oeuvres.iter().map(|o| o.cadre).collect(), ..Default::default() }
+    Decor { cadres: musee.oeuvres.iter().map(|o| o.cadre).collect() }
 }
 
 /// Une carte graphique, même simulée ; `None` s'il n'y en a aucune (`ARTEON_CARTE=obligatoire` en fait

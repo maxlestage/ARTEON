@@ -46,12 +46,10 @@ pub struct Volume {
     pub forme: Shape,
 }
 
-/// Ce que la scène ne dit pas : le cadre de chaque tableau, et le volume des sculptures (dans l'ordre
-/// de la scène ; `None` : son socle seul).
+/// Ce que la scène ne dit pas : le cadre de chaque tableau, dans l'ordre de la scène.
 #[derive(Default)]
 pub struct Decor {
     pub cadres: Vec<Frame>,
-    pub volumes: Vec<Option<Volume>>,
 }
 
 /// Une lampe : sa place et sa puissance, en lumens.
@@ -71,10 +69,12 @@ pub struct Modele {
     /// Les triangles de chaque toile, dans l'ordre des tableaux de la scène.
     pub toiles: Vec<Range<u32>>,
     pub lampes: Vec<Lampe>,
+    /// Où se pose chaque sculpture, dans l'ordre de la scène.
+    socles: Vec<Place>,
 }
 
 /// Une place dans la salle : un point, et l'angle autour de la verticale.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 struct Place([f32; 3], f32);
 
 impl Modele {
@@ -100,16 +100,13 @@ impl Modele {
             cartel.cuboid(-0.12, 0.12, -0.075, 0.075, 0.0, 0.02);
             m.forme(&cartel, au_mur(t.width / 2.0 + frame_width(cadre).max(0.1) + 0.2, 1.45, 0.0), CARTEL, Motif::Uni, 0.7, 0.0);
         }
-        for (i, s) in scene.statues.iter().enumerate() {
+        for s in &scene.statues {
+            m.socles.push(Place([s.x, s.plinth, s.z], s.rotation));
             if s.plinth > 0.01 {
                 let demi = (s.radius * 0.62).max(0.2);
                 let mut socle = Shape::default();
                 socle.cuboid(-demi, demi, 0.0, s.plinth, -demi, demi);
                 m.forme(&socle, Place([s.x, 0.0, s.z], s.rotation), SOCLE, Motif::Uni, 0.6, 0.0);
-            }
-            if let Some(Some(v)) = decor.volumes.get(i) {
-                let Matiere { couleur, rugosite, metal } = v.matiere;
-                m.forme(&v.forme, Place([s.x, s.plinth, s.z], s.rotation), couleur, Motif::Uni, rugosite, metal);
             }
         }
         m.batiment = 0..m.indices.len() as u32;
@@ -171,6 +168,14 @@ impl Modele {
             s.uv = [p[0] / w + 0.5, 0.5 - p[1] / h];
         }
         self.toiles.push(debut..self.indices.len() as u32);
+    }
+
+    /// Les triangles de la sculpture `i`, posée sur son socle ; `None` si elle n'est pas du musée.
+    pub fn sculpture(&self, i: usize, volume: &Volume) -> Option<(Vec<Sommet>, Vec<u32>)> {
+        let mut m = Modele::default();
+        let Matiere { couleur, rugosite, metal } = volume.matiere;
+        m.forme(&volume.forme, *self.socles.get(i)?, couleur, Motif::Uni, rugosite, metal);
+        Some((m.sommets, m.indices))
     }
 
     /// Les `combien` lampes les plus proches d'un point.

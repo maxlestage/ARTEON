@@ -2,20 +2,14 @@
 //! les cases des mosaïques et les maillages des sculptures. Le navigateur le télécharge
 //! avant de construire la scène ; les tests le lisent sur le disque.
 
+use arteon_scene::Shape;
+
 use crate::artworks::{Exhibition, Mosaic, Sculpture};
 
 /// Le fichier de données d'une exposition, en mémoire.
 #[derive(Clone, Debug)]
 pub struct ExhibitionData {
     bytes: Vec<u8>,
-}
-
-/// Le maillage d'une sculpture, à sa taille réelle (en mètres), posé sur y = 0 et
-/// centré sur l'origine, avant rotation.
-pub struct SculptureMesh {
-    pub positions: Vec<f32>,
-    pub normals: Vec<f32>,
-    pub indices: Vec<u32>,
 }
 
 impl ExhibitionData {
@@ -59,45 +53,11 @@ impl ExhibitionData {
         &self.bytes[start..start + mosaic.len()]
     }
 
-    /// Le maillage d'une sculpture, mis à sa hauteur.
-    pub fn sculpture(&self, sculpture: &Sculpture) -> SculptureMesh {
+    /// Le maillage d'une sculpture, mis à sa hauteur (en mètres), posé sur y = 0 et centré sur
+    /// l'origine, avant rotation.
+    pub fn sculpture(&self, sculpture: &Sculpture) -> Shape {
         let start = sculpture.mesh.offset as usize;
-        let b = &self.bytes[start..start + sculpture.mesh.size as usize];
-        let u32_at = |o: usize| u32::from_le_bytes([b[o], b[o + 1], b[o + 2], b[o + 3]]);
-        let f32_at = |o: usize| f32::from_le_bytes([b[o], b[o + 1], b[o + 2], b[o + 3]]);
-        let (vertices, triangles) = (u32_at(0) as usize, u32_at(4) as usize);
-        let lo = [f32_at(8), f32_at(12), f32_at(16)];
-        let hi = [f32_at(20), f32_at(24), f32_at(28)];
-        let scale = sculpture.height;
-        let mut o = 32;
-        let mut positions = Vec::with_capacity(vertices * 3);
-        for _ in 0..vertices {
-            for k in 0..3 {
-                let q = f32::from(u16::from_le_bytes([b[o], b[o + 1]])) / 65535.0;
-                positions.push((lo[k] + q * (hi[k] - lo[k])) * scale);
-                o += 2;
-            }
-        }
-        let mut normals = Vec::with_capacity(vertices * 3);
-        for _ in 0..vertices * 3 {
-            normals.push(f32::from(b[o] as i8) / 127.0);
-            o += 1;
-        }
-        let small = vertices < 65_536;
-        let mut indices = Vec::with_capacity(triangles * 3);
-        for _ in 0..triangles * 3 {
-            if small {
-                indices.push(u32::from(u16::from_le_bytes([b[o], b[o + 1]])));
-                o += 2;
-            } else {
-                indices.push(u32_at(o));
-                o += 4;
-            }
-        }
-        SculptureMesh {
-            positions,
-            normals,
-            indices,
-        }
+        let bytes = &self.bytes[start..start + sculpture.mesh.size as usize];
+        Shape::maillage(bytes, sculpture.height).unwrap_or_default()
     }
 }

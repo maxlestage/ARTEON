@@ -53,6 +53,40 @@ pub struct Shape {
 }
 
 impl Shape {
+    /// Le maillage d'une sculpture, mis à sa hauteur (en mètres), posé sur y = 0 et centré sur
+    /// l'origine ; `None` si les octets ne sont pas ceux qu'écrit `arteon_catalogue::Mesh::encode` :
+    /// le nombre de sommets et de triangles (u32), la boîte englobante (6 × f32), les positions sur
+    /// 16 bits dans cette boîte, les normales sur 8 bits signés, puis les index (16 bits s'il y a moins
+    /// de 65 536 sommets, 32 bits sinon).
+    pub fn maillage(octets: &[u8], hauteur: f32) -> Option<Shape> {
+        let (tete, reste) = octets.split_at_checked(32)?;
+        let mot = |i: usize| [tete[i * 4], tete[i * 4 + 1], tete[i * 4 + 2], tete[i * 4 + 3]];
+        let (sommets, triangles) = (u32::from_le_bytes(mot(0)) as usize, u32::from_le_bytes(mot(1)) as usize);
+        let lo = [2, 3, 4].map(|i| f32::from_le_bytes(mot(i)));
+        let hi = [5, 6, 7].map(|i| f32::from_le_bytes(mot(i)));
+        let petit = sommets < 65_536;
+        let (positions, reste) = reste.split_at_checked(sommets.checked_mul(6)?)?;
+        let (normales, reste) = reste.split_at_checked(sommets.checked_mul(3)?)?;
+        let index = reste.get(..triangles.checked_mul(if petit { 6 } else { 12 })?)?;
+        let positions = positions.chunks_exact(2).enumerate().map(|(i, b)| {
+            let q = f32::from(u16::from_le_bytes([b[0], b[1]])) / 65535.0;
+            (lo[i % 3] + q * (hi[i % 3] - lo[i % 3])) * hauteur
+        });
+        let indices: Vec<u32> = if petit {
+            index.chunks_exact(2).map(|b| u32::from(u16::from_le_bytes([b[0], b[1]]))).collect()
+        } else {
+            index.chunks_exact(4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]])).collect()
+        };
+        if indices.iter().any(|&i| i as usize >= sommets) {
+            return None;
+        }
+        Some(Shape {
+            positions: positions.collect(),
+            normals: normales.iter().map(|&n| f32::from(n as i8) / 127.0).collect(),
+            indices,
+        })
+    }
+
     /// Un rectangle de `x0..x1` × `y0..y1`, à la profondeur `z`, tourné vers +z.
     pub fn rect(&mut self, x0: f32, x1: f32, y0: f32, y1: f32, z: f32) {
         let base = (self.positions.len() / 3) as u32;

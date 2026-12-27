@@ -1,10 +1,11 @@
 //! Le musée sur la carte graphique : ses tampons, ses images, et une image à la fois.
 
 use std::borrow::Cow;
+use std::collections::BTreeMap;
 
 use wgpu::util::DeviceExt;
 
-use crate::modele::{Modele, Sommet};
+use crate::modele::{Modele, Sommet, Volume};
 use crate::regard::Regard;
 
 /// Les lampes qui comptent, les plus proches du visiteur (le même nombre que dans `musee.wgsl`).
@@ -49,6 +50,8 @@ pub struct Rendu {
     /// L'image de chaque toile ; `None` : le lin.
     images: Vec<Option<wgpu::BindGroup>>,
     lin: wgpu::BindGroup,
+    /// Les sculptures arrivées : leurs sommets, leurs indices et le nombre d'indices.
+    sculptures: BTreeMap<usize, (wgpu::Buffer, wgpu::Buffer, u32)>,
     dessin: wgpu::RenderPipeline,
     format: wgpu::TextureFormat,
     cible: Option<Cible>,
@@ -166,7 +169,7 @@ impl Rendu {
             cache: None,
         });
         let images = modele.toiles.iter().map(|_| None).collect();
-        Rendu { modele, sommets, indices, vue, groupe, forme_image, filtre, images, lin, dessin, format, cible: None }
+        Rendu { modele, sommets, indices, vue, groupe, forme_image, filtre, images, lin, sculptures: BTreeMap::new(), dessin, format, cible: None }
     }
 
     /// L'image d'un tableau, quand elle est arrivée : `rgba`, quatre octets par point, ligne par ligne
@@ -179,6 +182,20 @@ impl Rendu {
         {
             *place = Some(image(device, queue, &self.forme_image, &self.filtre, largeur, hauteur, rgba));
         }
+    }
+
+    /// Le volume d'une sculpture, quand il est arrivé ; d'ici là, son socle est vide.
+    pub fn sculpture(&mut self, device: &wgpu::Device, i: usize, volume: &Volume) {
+        let Some((sommets, indices)) = self.modele.sculpture(i, volume).filter(|(_, indices)| !indices.is_empty()) else { return };
+        let tampon = |contents: &[u8], usage| {
+            device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("sculpture"), contents, usage })
+        };
+        let place = (
+            tampon(bytemuck::cast_slice(&sommets), wgpu::BufferUsages::VERTEX),
+            tampon(bytemuck::cast_slice(&indices), wgpu::BufferUsages::INDEX),
+            indices.len() as u32,
+        );
+        self.sculptures.insert(i, place);
     }
 
     /// Dessine ce que voit le visiteur dans `ecran`, large de `taille` pixels.
@@ -228,6 +245,12 @@ impl Rendu {
             for (toile, image) in self.modele.toiles.iter().zip(&self.images) {
                 passe.set_bind_group(1, image.as_ref().unwrap_or(&self.lin), &[]);
                 passe.draw_indexed(toile.clone(), 0, 0..1);
+            }
+            passe.set_bind_group(1, &self.lin, &[]);
+            for (sommets, indices, combien) in self.sculptures.values() {
+                passe.set_vertex_buffer(0, sommets.slice(..));
+                passe.set_index_buffer(indices.slice(..), wgpu::IndexFormat::Uint32);
+                passe.draw_indexed(0..*combien, 0, 0..1);
             }
         }
         queue.submit([ordres.finish()]);

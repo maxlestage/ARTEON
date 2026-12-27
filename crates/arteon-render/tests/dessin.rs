@@ -2,7 +2,7 @@
 
 mod commun;
 
-use arteon_render::{Modele, Regard};
+use arteon_render::{Matiere, Modele, Regard};
 use arteon_scene::{Focus, Screen};
 
 /// Quelques musées très différents : un peintre, des estampes, des sculptures, un grand bâtiment.
@@ -11,7 +11,7 @@ const MUSEES: [&str; 4] = ["van-gogh", "estampes-japonaises", "sculpture", "gean
 #[test]
 fn a_museum_becomes_sound_triangles() {
     for slug in MUSEES {
-        let musee = commun::musee(&commun::exposition(slug));
+        let (musee, _) = commun::musee(&commun::exposition(slug));
         let scene = musee.scene();
         let m = Modele::new(&scene, &commun::decor(&musee));
         assert_eq!(m.toiles.len(), scene.tableaux.len(), "{slug}");
@@ -36,7 +36,7 @@ fn every_painting_shows_its_colours() {
         eprintln!("aucune carte graphique : rien n'est dessiné");
         return;
     };
-    let musee = commun::musee(&commun::exposition("van-gogh"));
+    let (musee, _) = commun::musee(&commun::exposition("van-gogh"));
     let (scene, mut rendu) = commun::preparer(&carte, &musee);
     let (w, h) = (192, 108);
     let au_milieu = |rgba: &[u8]| -> [u8; 3] {
@@ -60,4 +60,30 @@ fn every_painting_shows_its_colours() {
     // Une image de la mauvaise taille est refusée, sans rien casser.
     rendu.image(&carte.0, &carte.1, 0, 8, 8, &[0; 5]);
     rendu.image(&carte.0, &carte.1, 10_000, 1, 1, &[0; 4]);
+}
+
+/// Une sculpture arrive après l'ouverture du musée et prend sa place, dans sa couleur.
+#[test]
+fn a_sculpture_stands_on_its_plinth() {
+    let Some(carte) = commun::carte() else {
+        eprintln!("aucune carte graphique : rien n'est dessiné");
+        return;
+    };
+    let (musee, maillages) = commun::musee(&commun::exposition("smithsonian"));
+    let (scene, mut rendu) = commun::preparer(&carte, &musee);
+    let taille = (192, 108);
+    let vert = |rgba: &[u8]| rgba.chunks_exact(4).filter(|p| p[1] > 60 && p[1] / 2 > p[0] && p[1] / 2 > p[2]).count();
+    for (i, (s, octets)) in musee.sculptures.iter().zip(&maillages).enumerate() {
+        let arrivee = scene.time_of(Focus::Sculpture(i)).expect("la visite passe devant chaque sculpture");
+        let regard: Regard = scene.tour_pose(arrivee + 1.0, Screen::PLAN).into();
+        assert_eq!(vert(&commun::dessiner(&carte, &mut rendu, taille, regard)), 0, "{}", s.titre);
+        let mut volume = commun::volume(s, octets);
+        volume.matiere = Matiere { couleur: [20, 220, 20], rugosite: 0.9, metal: 0.0 };
+        rendu.sculpture(&carte.0, i, &volume);
+        let vus = vert(&commun::dessiner(&carte, &mut rendu, taille, regard));
+        assert!(vus > 150, "{} : {vus} points seulement", s.titre);
+        volume.matiere.couleur = [200, 200, 200];
+        rendu.sculpture(&carte.0, i, &volume);
+    }
+    rendu.sculpture(&carte.0, 10_000, &commun::volume(&musee.sculptures[0], &maillages[0]));
 }

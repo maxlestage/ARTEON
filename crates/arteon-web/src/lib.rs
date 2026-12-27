@@ -3,8 +3,8 @@
 #![cfg(target_arch = "wasm32")]
 
 use arteon_core::plan::Door;
-use arteon_render::{Decor, Modele, Rendu, limites};
-use arteon_scene::{Focus, Mode, Moves, Musee, Scene, Screen, VERSION_MUSEE, Visitor};
+use arteon_render::{Decor, Matiere, Modele, Rendu, Volume, limites};
+use arteon_scene::{Focus, Mode, Moves, Musee, Posee, Scene, Screen, Shape, VERSION_MUSEE, Visitor};
 use wasm_bindgen::prelude::*;
 use web_sys::HtmlCanvasElement;
 
@@ -12,6 +12,7 @@ use web_sys::HtmlCanvasElement;
 #[wasm_bindgen]
 pub struct Visite {
     scene: Scene<'static, String, Vec<Door>>,
+    sculptures: Vec<Posee>,
     visiteur: Visitor,
     rendu: Rendu,
     device: wgpu::Device,
@@ -50,11 +51,12 @@ impl Visite {
             .get_default_config(&carte, taille.0, taille.1)
             .ok_or_else(|| erreur("toile", "la carte graphique ne sait pas y dessiner"))?;
         surface.configure(&device, &reglages);
-        let decor = Decor { cadres: musee.oeuvres.iter().map(|o| o.cadre).collect(), ..Default::default() };
+        let decor = Decor { cadres: musee.oeuvres.iter().map(|o| o.cadre).collect() };
+        let sculptures = musee.sculptures.clone();
         let scene = musee.into_scene();
         let rendu = Rendu::new(&device, &queue, reglages.format, Modele::new(&scene, &decor));
         let visiteur = Visitor::new(&scene);
-        Ok(Visite { scene, visiteur, rendu, device, queue, surface, reglages, moteur, but: None, bandes: (0.0, 0.0) })
+        Ok(Visite { scene, sculptures, visiteur, rendu, device, queue, surface, reglages, moteur, but: None, bandes: (0.0, 0.0) })
     }
 
     /// Ce qui dessine : « WebGPU » ou « WebGL 2 ».
@@ -70,6 +72,15 @@ impl Visite {
     /// L'image du tableau `i` est arrivée (`rgba`, comme la rend `getImageData`).
     pub fn image(&mut self, i: usize, largeur: u32, hauteur: u32, rgba: &[u8]) {
         self.rendu.image(&self.device, &self.queue, i, largeur, hauteur, rgba);
+    }
+
+    /// Le maillage de la sculpture `i` est arrivé.
+    pub fn sculpture(&mut self, i: usize, octets: &[u8]) -> Result<(), JsError> {
+        let s = self.sculptures.get(i).ok_or_else(|| erreur("sculpture", format!("{i} n'est pas du musée")))?;
+        let forme = Shape::maillage(octets, s.statue.height).ok_or_else(|| erreur(&s.titre, "maillage illisible"))?;
+        let matiere = Matiere { couleur: s.couleur, rugosite: s.rugosite, metal: s.metal };
+        self.rendu.sculpture(&self.device, i, &Volume { matiere, forme });
+        Ok(())
     }
 
     /// La toile a changé de taille.
@@ -93,7 +104,8 @@ impl Visite {
     }
 
     /// Une image de plus, `dt` secondes après la précédente : `avance` et `cote` vont de -1 à 1,
-    /// `tourne` et `penche` sont en radians. Rend le tableau regardé, ou -1.
+    /// `tourne` et `penche` sont en radians. Rend l'œuvre regardée : le rang du tableau, le nombre de
+    /// tableaux plus le rang de la sculpture, ou -1.
     #[allow(clippy::too_many_arguments)]
     pub fn avancer(
         &mut self,
@@ -135,7 +147,8 @@ impl Visite {
         }
         match pose.focus {
             Some(Focus::Art(i)) => i as i32,
-            _ => -1,
+            Some(Focus::Sculpture(i)) => (self.scene.tableaux.len() + i) as i32,
+            None => -1,
         }
     }
 }

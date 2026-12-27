@@ -1,6 +1,7 @@
 //! Les sculptures : lire un modèle 3D (STL binaire ou texte, OBJ, glTF), le simplifier pour
 //! qu'il reste léger dans le navigateur, le poser debout sur l'origine à 1 m de haut, et
-//! l'écrire en binaire compact (positions sur 16 bits, normales sur 8 bits).
+//! l'écrire en binaire compact (positions sur 16 bits, normales sur 8 bits), que relit
+//! `arteon_scene::Shape::maillage`.
 
 // Les boucles sur les trois axes (x, y, z) sont plus lisibles avec un index.
 #![allow(clippy::needless_range_loop)]
@@ -13,7 +14,20 @@ pub struct Mesh {
     pub triangles: Vec<[u32; 3]>,
 }
 
-/// Lit un fichier `.stl` ou `.obj`.
+/// Le nombre de triangles d'une sculpture, au plus.
+const TRIANGLES: usize = 20_000;
+
+/// Le modèle d'une sculpture, prêt à servir : simplifié, debout, haut de 1 m, le milieu de sa base à
+/// l'origine. `haut` dit quel axe du fichier pointe vers le haut ("y", "z" ou "-z").
+pub fn modele(path: &std::path::Path, haut: &str) -> Result<Mesh, String> {
+    let mut mesh = read(path)?;
+    mesh.stand_up(haut);
+    mesh.normalize();
+    mesh.simplify(TRIANGLES);
+    Ok(mesh)
+}
+
+/// Lit un fichier `.stl`, `.obj` ou `.gltf`.
 pub fn read(path: &std::path::Path) -> Result<Mesh, String> {
     let bytes = std::fs::read(path).map_err(|e| format!("illisible ({e})"))?;
     let ext = path
@@ -329,6 +343,12 @@ impl Mesh {
         }
     }
 
+    /// Le plus grand côté de sa base.
+    pub fn emprise(&self) -> f32 {
+        let (lo, hi) = self.bounds();
+        (hi[0] - lo[0]).max(hi[2] - lo[2])
+    }
+
     fn bounds(&self) -> ([f32; 3], [f32; 3]) {
         let mut lo = [f32::MAX; 3];
         let mut hi = [f32::MIN; 3];
@@ -466,7 +486,6 @@ impl Mesh {
 
     /// Le maillage en STL binaire (pour pré-simplifier un gros scan avant de l'ajouter à
     /// `modeles/`).
-    #[allow(dead_code)]
     pub fn write_stl(&self) -> Vec<u8> {
         let mut out = vec![0u8; 80];
         out.extend_from_slice(&(self.triangles.len() as u32).to_le_bytes());
@@ -482,7 +501,6 @@ impl Mesh {
         out
     }
 
-    #[allow(dead_code)]
     pub fn triangle_count(&self) -> usize {
         self.triangles.len()
     }

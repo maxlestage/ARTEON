@@ -11,8 +11,6 @@
 //! Une erreur dans un fichier arrête la compilation avec un message qui dit quoi
 //! corriger : le site publié n'est jamais cassé.
 
-#[path = "build/mesh.rs"]
-mod mesh;
 #[path = "build/mosaic.rs"]
 mod mosaic;
 
@@ -23,9 +21,6 @@ use std::rc::Rc;
 
 use arteon_catalogue::{AJOUTEES, Accrochage, Crochet, File, LANGUES, Lue, Matiere, Pose, Traductions, couleur, work_slug};
 use arteon_scene::Frame;
-
-/// Le nombre de triangles d'une sculpture dans le navigateur, au plus.
-const SCULPTURE_TRIANGLES: usize = 20_000;
 
 /// Le cadre d'une œuvre, d'après son nom.
 fn cadre(file: &str, value: &str, who: &str) -> Frame {
@@ -85,7 +80,7 @@ fn cache_key(sources: &[PathBuf], slug: &str, file: &File) -> u64 {
     for code in [
         include_str!("build.rs"),
         include_str!("build/mosaic.rs"),
-        include_str!("build/mesh.rs"),
+        include_str!("crates/arteon-catalogue/src/modeles.rs"),
         include_str!("crates/arteon-catalogue/src/lib.rs"),
         include_str!("crates/arteon-catalogue/src/accrochage.rs"),
         include_str!("crates/arteon-catalogue/src/fichier.rs"),
@@ -330,7 +325,7 @@ struct Mosaique {
 
 /// Un modèle 3D mis debout et simplifié, et ce qu'en reçoit le navigateur.
 struct Modele {
-    maillage: mesh::Mesh,
+    maillage: arteon_catalogue::Mesh,
     octets: Vec<u8>,
     bornes: [f32; 6],
 }
@@ -354,10 +349,7 @@ impl Calculs {
         if let Some(m) = self.modeles.get(&cle) {
             return Ok(m.clone());
         }
-        let mut maillage = mesh::read(chemin)?;
-        maillage.stand_up(haut);
-        maillage.normalize();
-        maillage.simplify(SCULPTURE_TRIANGLES);
+        let maillage = arteon_catalogue::modele(chemin, haut)?;
         let (octets, bornes) = maillage.encode();
         let m = Rc::new(Modele { maillage, octets, bornes });
         self.modeles.insert(cle, m.clone());
