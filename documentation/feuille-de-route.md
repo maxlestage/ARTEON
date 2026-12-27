@@ -36,12 +36,10 @@ Règles, pour chaque tâche :
 - [ ] Musées de Paris : leur API demande une clé gratuite (vérifié le 27 décembre 2026) ; bloqué sans elle.
 - [x] Louvre : son site exclut les robots de ses images, donc rien n'y est récolté ; l'application garde
   les œuvres du Louvre venues de Wikimedia Commons (27 décembre 2026).
-- [ ] Trois musées du Smithsonian en données ouvertes CC0 (`outils/listes_ouvertes.py`) : art asiatique
-  (4 703 œuvres), art africain (111), Cooper Hewitt (19 827 choisies sur 52 209), lues par le code de
-  l'application en 5 s (27 décembre 2026). Reste à voir leurs listes publiées par GitHub.
-- [ ] Walters (Baltimore), catalogue CC0 en CSV (github.com/WaltersArtMuseum/api-thewalters-org) : 20 940
-  œuvres avec image, dont des manuscrits islamiques et éthiopiens. Les vignettes font 1 Ko, trop floues :
-  trouver une taille moyenne, et ajouter sans doubler les tableaux déjà venus de Wikidata.
+- [ ] Quatre collections en données ouvertes CC0 (`outils/listes_ouvertes.py`) : art asiatique (4 703 œuvres)
+  et art africain (111) du Smithsonian, Cooper Hewitt (environ 19 800 choisies sur 52 200), Walters
+  (19 271 manuscrits et objets, sans ses tableaux déjà venus de Wikidata). Lues par le code de
+  l'application (27 décembre 2026) ; reste à voir leurs listes publiées par GitHub, puis à cocher.
 - [x] 47 musées de plus par Wikidata (Munich, Tate, British Museum, Taipei, Tokyo, São Paulo,
   Wellington…) : 53 573 œuvres mesurées, 27 décembre 2026. En tout, environ 375 000 œuvres de 81
   musées, sans compter le SMK.
@@ -83,7 +81,8 @@ Règles, pour chaque tâche :
   27 décembre 2026) ; à revoir sur un iPad.
 - [x] La mémoire : 310 587 œuvres relues et indexées prennent 250 Mo au lieu de 355 (mesuré sous Linux,
   27 décembre 2026) : champs rares à part, adresses d'images abrégées, noms partagés, texte de recherche
-  bout à bout. Une recherche prend 16 à 34 ms, avec les mêmes résultats. À mesurer encore sur un vrai
+  bout à bout. Une recherche prend 16 à 34 ms, avec les mêmes résultats. Avec les listes du même jour :
+  419 109 œuvres, 337 Mo. À mesurer encore sur un vrai
   iPhone, puis à baisser avant de dépasser 400 000 œuvres.
 
 ## 3. ARTEON 2.0 (Rust, wgpu ; Web, iOS, VR)

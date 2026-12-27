@@ -8,16 +8,19 @@ Dans <dossier>/ouvertes : <musée>/<décalage>.json, que lit l'application, et e
 d'œuvres, empreinte). Une liste de moins de RECENTE jours n'est pas refaite, sauf si ce script a changé.
 
 Smithsonian Open Access (https://www.si.edu/openaccess, CC0) : 256 fichiers par musée, une fiche par
-ligne. Ne sont gardées que les œuvres dont l'image est CC0, d'avant 1931, dont tous les auteurs connus
+ligne. Walters Art Museum (https://github.com/WaltersArtMuseum/api-thewalters-org, CC0) : un tableau. Ne sont gardées que les œuvres dont l'image est libre, d'avant 1931, dont tous les auteurs connus
 sont morts en 1955 ou avant ; une œuvre anonyme sans date est écartée. Bibliothèque standard de
 Python seulement.
 """
 
+import csv
 import hashlib
+import io
 import json
 import re
 import sys
 import time
+import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -27,10 +30,16 @@ from listes_wikidata import AGENT, DERNIERE_ANNEE, DERNIERE_MORT, contenu, ecrir
 
 RECENTE = 5
 SMITHSONIAN = "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/metadata/edan/"
+WALTERS = "https://raw.githubusercontent.com/WaltersArtMuseum/api-thewalters-org/main/"
 # Le code du musée chez le Smithsonian, et le nombre d'œuvres au plus (la mémoire d'un téléphone).
-MUSEES = {"art-asiatique": ("fsg", 20_000), "art-africain": ("nmafa", 20_000), "cooper-hewitt": ("chndm", 20_000)}
+MUSEES = {"art-asiatique": ("fsg", 20_000), "art-africain": ("nmafa", 20_000), "cooper-hewitt": ("chndm", 20_000),
+          "walters-objets": (None, 20_000)}
 AUTEURS = re.compile(r"artist|author|calligrapher|designer|engraver|etcher|maker|painter|photographer|potter|sculptor", re.I)
 INCERTAIN = re.compile(r"attributed|after |possibly|probably|style of|school|workshop|follower|circle|manner|copy|unknown|unidentified|undetermined|anonymous|\bartists?\b|orthodox", re.I)
+
+ACTIVITE = re.compile(r"\bactive\b|\bact\.|\bfl\.|flourished|founded|established|century", re.I)
+ENTREPRISE = re.compile(r"&|\b(and|co|cie|company|inc|ltd|llc|corp|corporation|factory|manufactur\w+|manufacture|brothers|fr[èe]res|gebr\w*|"
+                        r"sons?|shops?|studios?|works|mills?|family|firm|press|guild|pottery)\b", re.I)
 
 
 def demander(adresse):
@@ -73,7 +82,13 @@ def personne(texte):
     # « Katsushika Hokusai 葛飾北斎 » : sans les caractères, pour retrouver le même artiste ailleurs.
     nom = re.sub(r"(?<=[A-Za-zÀ-ÿ.'])\s+[\u3000-\u9fff\uac00-\ud7af\uf900-\ufaff]+$", "", nom)
     ne = vie[1] if vie else (re.search(r"(?:born|b\.)\s*(\d{4})", texte) or ["", ""])[1]
-    return nom, ne, vie[2] if vie else ""
+    # « died 1019 AH/AD 1610 » : l'année de notre ère.
+    fin = re.search(r"\b(?:died|d\.)[^()]*?AD (\d{4})", texte) or re.search(r"\b(?:died|d\.)\D*(\d{4})", texte)
+    mort = vie[2] if vie else fin[1] if fin else ""
+    # Des dates d'activité, ou celles d'une entreprise, ne sont pas une naissance et une mort.
+    if ACTIVITE.search(texte) or ENTREPRISE.search(nom) or ne and mort and not 20 <= int(mort) - int(ne) <= 110:
+        ne = mort = ""
+    return nom, ne, mort
 
 
 def oeuvre(fiche):
@@ -106,7 +121,55 @@ def oeuvre(fiche):
             (dates or [""])[0][:60]]
 
 
-def liste(code, plafond):
+def walters(dossier, plafond):
+    """Le Walters Art Museum (Baltimore), dont tout le catalogue est un tableau CC0. Ses tableaux
+    déjà venus de Wikidata (<dossier>/walters) n'y sont pas une seconde fois : le nom de leur image
+    finit par leur numéro d'inventaire, sans le point (« … - Walters 371146.jpg »)."""
+    csv.field_size_limit(10_000_000)
+
+    def tableau(nom):
+        # Une ligne trop courte laisse ses dernières cases vides (`None`).
+        return ({k: v or "" for k, v in ligne.items() if k} for ligne in csv.DictReader(io.StringIO(demander(WALTERS + nom))))
+
+    connues = {m for f in (dossier / "walters").glob("*.json") for m in re.findall(r"Walters%20(\w+)", f.read_text(encoding="utf-8"))}
+    auteurs = {a["id"]: a for a in tableau("creators.csv")}
+    oeuvres = {}
+    for o in tableau("art.csv"):
+        numero, titre = o["AccessionNumber"], re.sub(r"<[^>]+>|\s+", " ", o["Title"]).replace('""', '"').strip()
+        # Ni radiographie, ni noir et blanc quand il y a mieux.
+        images = [i for i in o["Images"].split("|") if i and "_XR" not in i]
+        images.sort(key=lambda i: "_BW" in i)
+        if not images or not titre or not re.fullmatch(r"[\w.-]+", numero) or numero.replace(".", "") in connues:
+            continue
+        # Sans précision entre parenthèses, le « créateur » est souvent un peuple (« Dutch »).
+        gens = [personne(a["name"].replace(",", " ") + a["date"]) for i in o["Creators"].split("|")
+                if (a := auteurs.get(i)) and a["date"].strip() and not INCERTAIN.search(a["name"])]
+        if any(mort and int(mort) > DERNIERE_MORT or not mort and ne and int(ne) > DERNIERE_MORT - 90 for _, ne, mort in gens):
+            continue
+        artiste, ne, mort = gens[0] if gens else ("", "", "")
+        debut, fin = (int(o[c]) if re.fullmatch(r"-?\d+", o[c]) else 0 for c in ("DateBeginYear", "DateEndYear"))
+        date = debut or fin
+        if fin > DERNIERE_ANNEE or debut > DERNIERE_ANNEE or not date and not mort:
+            continue
+        # L'auteur du texte (Nizami, mort en 1209), et non le peintre de la page (1516).
+        if mort and date and debut > int(mort) + 40:
+            artiste = ne = mort = ""
+        oeuvres[numero] = [numero, titre[:200], artiste, ne, mort, str(debut) if date else "", str(fin) if date else "",
+                           ", ".join(t for t in (o["Classification"], o["ObjectName"].split(";")[0]) if t), o["Medium"][:120],
+                           urllib.parse.quote(images[0]), o["Culture"][:80], o["DateText"][:60]]
+    return reduire(oeuvres, plafond)
+
+
+def reduire(oeuvres, plafond):
+    lignes = [oeuvres[k] for k in sorted(oeuvres)]
+    if len(lignes) > plafond:
+        # `choisir` range par numéro : le rang sert de numéro.
+        rangs = {str(i): o for i, o in enumerate(lignes)}
+        lignes = [rangs[o[0]] for o in choisir([[k, *o[1:]] for k, o in rangs.items()], plafond)]
+    return lignes, len(oeuvres)
+
+
+def smithsonian(code, plafond):
     adresses = demander(f"{SMITHSONIAN}{code}/index.txt").split()
     oeuvres = {}
 
@@ -116,12 +179,7 @@ def liste(code, plafond):
     with ThreadPoolExecutor(8) as fils:
         for lignes in fils.map(lire, adresses):
             oeuvres.update((o[0], o) for o in lignes)
-    lignes = [oeuvres[k] for k in sorted(oeuvres)]
-    if len(lignes) > plafond:
-        # `choisir` range par numéro : le rang sert de numéro.
-        rangs = {str(i): o for i, o in enumerate(lignes)}
-        lignes = [rangs[o[0]] for o in choisir([[k, *o[1:]] for k, o in rangs.items()], plafond)]
-    return lignes, len(oeuvres)
+    return reduire(oeuvres, plafond)
 
 
 def main():
@@ -138,7 +196,8 @@ def main():
         if avant.get("script") == script and time.time() - avant.get("faite", 0) < RECENTE * 86400:
             continue
         try:
-            lignes, trouvees = liste(*MUSEES[cle])
+            code, plafond = MUSEES[cle]
+            lignes, trouvees = smithsonian(code, plafond) if code else walters(sortie.parent, plafond)
         except OSError as erreur:
             print(f"::warning::{cle} : {erreur}", flush=True)
             rate = 1
