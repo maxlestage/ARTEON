@@ -48,13 +48,29 @@ final class CatalogueStore {
         static let favorites = "favoris"
         static let history = "historique"
         static let quizBest = "meilleurScore"
+        static let collected = "oeuvresGardees"
+        static let arrivals = "dernieresArrivees"
+        static let day = "jourDesArrivees"
+        static let dayCount = "arriveesDuJour"
     }
 
-    init(defaults: UserDefaults = .standard) {
+    /// D'où viennent les œuvres : dans les tests, un dossier et des musées d'essai.
+    struct Source: Sendable {
+        var files = HarvestFiles.standard
+        /// `nil` : la description des musées de l'application, tenue à jour.
+        var plan: HarvestPlan?
+        var fetch: Harvester.Fetch = { try await Api.network($0, headers: $1, timeout: $2, background: true) }
+    }
+    private let source: Source
+
+    init(defaults: UserDefaults = .standard, source: Source = Source()) {
         self.defaults = defaults
+        self.source = source
         favorites = (defaults.stringArray(forKey: Keys.favorites) ?? []).compactMap(WorkKey.init)
         history = (defaults.stringArray(forKey: Keys.history) ?? []).compactMap(WorkKey.init)
         quizBest = defaults.integer(forKey: Keys.quizBest)
+        harvested = defaults.integer(forKey: Keys.collected)
+        (arrivalsDay, arrivedThatDay) = (defaults.integer(forKey: Keys.day), defaults.integer(forKey: Keys.dayCount))
     }
 
     var catalogue: Catalogue? {
@@ -89,6 +105,49 @@ final class CatalogueStore {
     private(set) var harvest = HarvestProgress()
     private var harvesting: Task<Void, Never>?
 
+    // MARK: En direct
+
+    /// Le temps entre deux visites aux musées, tant que l'application est ouverte. Une visite sans
+    /// nouveauté ne demande que deux petits fichiers (les empreintes des listes).
+    static let liveInterval: TimeInterval = 5 * 60
+    /// La dernière fois que les musées ont répondu, et s'ils n'ont pas répondu depuis.
+    private(set) var checkedAt: Date?
+    private(set) var offline = false
+    /// Les dernières œuvres arrivées, la plus récente d'abord.
+    private(set) var arrivals: [CollectionWork] = []
+    private var arrivalsDay = 0
+    private var arrivedThatDay = 0
+    /// Les serveurs qui ont demandé de ralentir, et jusqu'à quand les laisser tranquilles.
+    private var resting: [String: Date] = [:]
+
+    private static var today: Int { Calendar.current.ordinality(of: .day, in: .era, for: Date()) ?? 0 }
+    /// Les œuvres arrivées aujourd'hui.
+    var arrivedToday: Int { arrivalsDay == Self.today ? arrivedThatDay : 0 }
+
+    /// Suit les musées tant que l'application est ouverte.
+    func followLive() async {
+        while !Task.isCancelled {
+            if catalogue != nil { await loadCollections() }
+            try? await Task.sleep(for: .seconds(catalogue == nil ? 1 : Self.liveInterval))
+        }
+    }
+
+    private func arrived(_ progress: HarvestProgress, since before: HarvestProgress) {
+        let new = progress.received - before.received
+        guard new > 0 else { return }
+        if arrivalsDay != Self.today { (arrivalsDay, arrivedThatDay) = (Self.today, 0) }
+        arrivedThatDay += new
+        var seen = Set<String>()
+        arrivals = Array((progress.latest + arrivals).filter { seen.insert($0.id).inserted }.prefix(HarvestProgress.shown))
+    }
+
+    private func keepArrivals() {
+        defaults.set(harvested, forKey: Keys.collected)
+        defaults.set(arrivalsDay, forKey: Keys.day)
+        defaults.set(arrivedThatDay, forKey: Keys.dayCount)
+        if !arrivals.isEmpty { defaults.set(arrivals.map(\.id), forKey: Keys.arrivals) }
+    }
+
     /// Les collections gardées sur l'appareil tout de suite, puis la suite de la moisson chez
     /// les musées, en arrière-plan. Sans effet si elle est déjà en cours.
     func loadCollections() async {
@@ -109,20 +168,37 @@ final class CatalogueStore {
     }
 
     private func runHarvest() async {
-        guard let plan = await MuseumMemo.shared.plan() else { collectionsError = true; return }
-        var harvester = Harvester(plan: plan, files: .standard) { url, headers, timeout in
-            try await Api.network(url, headers: headers, timeout: timeout, background: true)
-        }
+        var known = source.plan
+        if known == nil { known = await MuseumMemo.shared.plan() }
+        guard let known else { collectionsError = true; return }
+        var harvester = Harvester(plan: known, files: source.files, fetch: source.fetch)
+        harvester.listAge = Self.liveInterval * 0.8
+        resting = resting.filter { $0.value > Date() }
+        harvester.resting = Set(resting.keys)
         loadingCollections = true
         collectionsError = false
         harvest = HarvestProgress()
         // D'abord ce qui est déjà sur l'appareil, sans attendre le réseau.
-        if collections == nil { await showCollections(harvester) }
-        if await Updates.run() {
-            await MuseumMemo.shared.refresh()
-            if let plan = await MuseumMemo.shared.plan() { harvester.plan = plan }
+        if collections == nil {
+            await showCollections(harvester)
+            harvested = collections?.count ?? 0
+            if arrivals.isEmpty, let index = collections {
+                arrivals = (defaults.stringArray(forKey: Keys.arrivals) ?? []).compactMap(index.work)
+            }
         }
-        if harvester.isNeeded() {
+        var outdated = false
+        if source.plan == nil, await Updates.run() {
+            await MuseumMemo.shared.refresh()
+            if let plan = await MuseumMemo.shared.plan() {
+                outdated = plan.museums.map { [$0.key, $0.name] } != harvester.plan.museums.map { [$0.key, $0.name] }
+                harvester.plan = plan
+            }
+            if !directory.isEmpty {
+                directory = [:]
+                await loadDirectory()
+            }
+        }
+        if await Task.detached(operation: { [harvester] in harvester.isNeeded() }).value {
             let start = harvested
             var shown = harvested
             var shownAt = Date()
@@ -133,6 +209,7 @@ final class CatalogueStore {
                 continuation.finish()
             }
             for await progress in states {
+                arrived(progress, since: harvest)
                 harvest = progress
                 harvested = start + progress.received
                 // L'index est refait quand la collection a grandi d'un tiers (souvent au début), puis
@@ -147,8 +224,19 @@ final class CatalogueStore {
             }
             if Task.isCancelled { work.cancel() }
             await work.value
-            if !Task.isCancelled { await showCollections(harvester) }
+            for host in harvest.busy { resting[host] = Date().addingTimeInterval(30 * 60) }
+            offline = !harvest.answered
+            if harvest.answered { checkedAt = Date() }
+            // Sans une page reçue, rien n'a changé : l'index (une seconde ou deux) reste bon.
+            if !Task.isCancelled, harvest.pages > 0 || outdated || collections == nil {
+                await showCollections(harvester)
+                if !Task.isCancelled { harvested = collections?.count ?? 0 }
+            }
+        } else {
+            if outdated { await showCollections(harvester) }
+            checkedAt = checkedAt ?? Date()
         }
+        keepArrivals()
         loadingCollections = false
         collectionsError = collections == nil
     }
@@ -170,9 +258,11 @@ final class CatalogueStore {
     /// Efface les œuvres gardées sur l'appareil et recommence la moisson.
     func restartCollections() async {
         await stopCollections()
-        await Task.detached { HarvestFiles.standard.erase() }.value
+        await Task.detached { [source] in source.files.erase() }.value
         collections = nil
         harvested = 0
+        arrivals = []
+        resting = [:]
         await loadCollections()
     }
 

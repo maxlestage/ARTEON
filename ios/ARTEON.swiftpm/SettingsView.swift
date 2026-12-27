@@ -58,11 +58,10 @@ struct SettingsView: View {
             }
 
             Section {
-                if store.loadingCollections {
-                    HarvestStatus()
-                } else {
-                    LabeledContent(L("Œuvres récupérées", "Works collected", "Obras recuperadas"), value: store.harvested.formatted())
-                }
+                LiveBar()
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                LabeledContent(L("Œuvres récupérées", "Works collected", "Obras recuperadas"), value: store.harvested.formatted())
                 if !store.harvest.stopped.isEmpty, !store.loadingCollections {
                     Text(L("Certains musées n'ont pas répondu : la suite reprendra au même endroit.",
                            "Some museums did not respond: the rest will resume from the same place.",
@@ -86,9 +85,9 @@ struct SettingsView: View {
             } header: {
                 Text(L("Les œuvres du monde", "The works of the world", "Las obras del mundo"))
             } footer: {
-                Text(L("ARTEON n'a besoin d'aucun serveur : l'application est le sien. Les expositions et leurs galeries 3D sont dans l'application ; les œuvres du monde et leurs images arrivent par Internet, directement des musées. Tout ce qui est reçu reste sur l'appareil et sert sans connexion ; seul ce qui a changé est redemandé. La récupération s'arrête en mode Données réduites.",
-                       "ARTEON needs no server: the app is its own. The exhibitions and their 3D galleries are in the app; the works of the world and their images arrive over the Internet, directly from the museums. Everything received stays on the device and works offline; only what has changed is requested again. Collecting pauses in Low Data Mode.",
-                       "ARTEON no necesita ningún servidor: la aplicación es el suyo. Las exposiciones y sus galerías 3D están en la aplicación; las obras del mundo y sus imágenes llegan por Internet, directamente de los museos. Todo lo recibido queda en el dispositivo y sirve sin conexión; solo se vuelve a pedir lo que ha cambiado. La recuperación se detiene en el modo de datos reducidos."))
+                Text(L("ARTEON n'a besoin d'aucun serveur : l'application est le sien. Les expositions et leurs galeries 3D sont dans l'application ; les œuvres du monde et leurs images arrivent par Internet, directement des musées. Tout ce qui est reçu reste sur l'appareil et sert sans connexion ; seul ce qui a changé est redemandé. Application ouverte, les musées sont revus toutes les cinq minutes. La récupération s'arrête en mode Données réduites.",
+                       "ARTEON needs no server: the app is its own. The exhibitions and their 3D galleries are in the app; the works of the world and their images arrive over the Internet, directly from the museums. Everything received stays on the device and works offline; only what has changed is requested again. While the app is open, the museums are checked every five minutes. Collecting pauses in Low Data Mode.",
+                       "ARTEON no necesita ningún servidor: la aplicación es el suyo. Las exposiciones y sus galerías 3D están en la aplicación; las obras del mundo y sus imágenes llegan por Internet, directamente de los museos. Todo lo recibido queda en el dispositivo y sirve sin conexión; solo se vuelve a pedir lo que ha cambiado. Con la aplicación abierta, los museos se comprueban cada cinco minutos. La recuperación se detiene en el modo de datos reducidos."))
             }
 
             Section {

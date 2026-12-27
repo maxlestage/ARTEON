@@ -432,10 +432,34 @@ struct HarvestFiles: Sendable {
 
 /// Où en est la moisson, pour l'affichage.
 struct HarvestProgress: Sendable, Equatable {
-    /// Les œuvres reçues à cette visite, et par quels musées elles sont finies ou arrêtées.
+    /// Les œuvres nouvelles reçues à cette visite (une liste refaite rend surtout des œuvres déjà
+    /// là : elles ne comptent pas), et par quels musées elles sont finies ou arrêtées.
     var received = 0
     var finished: Set<String> = []
     var stopped: Set<String> = []
+    /// Les pages lues : sans aucune, rien n'a changé et l'index reste bon.
+    var pages = 0
+    /// Un musée au moins a répondu : l'appareil est en ligne.
+    var answered = false
+    /// Le nom du dernier musée qui a envoyé des œuvres nouvelles, et les dernières arrivées.
+    var museum: String?
+    var latest: [CollectionWork] = []
+    /// Les serveurs qui demandent de ralentir.
+    var busy: Set<String> = []
+
+    static let shown = 12
+
+    mutating func add(_ new: [CollectionWork], from name: String) {
+        pages += 1
+        answered = true
+        guard !new.isEmpty else { return }
+        received += new.count
+        museum = name
+        // Trois œuvres de la page : au début, au milieu et à la fin.
+        let picks = [0, new.count / 2, new.count - 1].map { new[$0] }.filter { $0.thumbURL != nil }
+        var seen = Set<String>()
+        latest = Array((picks + latest).filter { seen.insert($0.id).inserted }.prefix(Self.shown))
+    }
 }
 
 /// Parcourt les musées. `run` rend la main quand tous sont finis, ou n'ont plus répondu.
@@ -448,6 +472,11 @@ struct Harvester: Sendable {
     /// L'âge auquel une moisson complète est refaite, sauf si le musée en demande un plus court
     /// (les listes de Wikidata changent chaque semaine : leur empreinte est vérifiée chaque jour).
     var lifetime: TimeInterval = 90 * 24 * 3600
+    /// L'âge auquel les empreintes des listes sont relues, quand l'application suit les musées en
+    /// direct ; sinon, celui que chaque liste demande.
+    var listAge: TimeInterval?
+    /// Les serveurs laissés tranquilles : ils ont demandé de ralentir il y a peu.
+    var resting: Set<String> = []
     /// Les attentes avant de redemander une page refusée, en secondes.
     var retries: [Double] = [3, 15, 40]
 
@@ -467,30 +496,37 @@ struct Harvester: Sendable {
 
     /// Reste-t-il quelque chose à demander aux musées ?
     func isNeeded(now: Date = Date()) -> Bool {
-        plan.museums.contains { !isFresh(files.state($0.key), $0, now) }
+        plan.museums.contains { !resting.contains($0.host) && !isFresh(files.state($0.key), $0, now, live: true) }
     }
 
-    private func isFresh(_ state: HarvestFiles.State?, _ museum: HarvestMuseum, _ now: Date) -> Bool {
+    /// `live` : à l'âge d'une liste suivie en direct (`listAge`).
+    private func isFresh(_ state: HarvestFiles.State?, _ museum: HarvestMuseum, _ now: Date, live: Bool) -> Bool {
         guard let state, state.version == museum.version, state.complete == state.pass, let finished = state.finished else { return false }
-        return now.timeIntervalSince(finished) < min(lifetime, (museum.days ?? .infinity) * 24 * 3600)
+        var age = min(lifetime, (museum.days ?? .infinity) * 24 * 3600)
+        if live, museum.summary != nil, let listAge { age = min(age, listAge) }
+        return now.timeIntervalSince(finished) < age
     }
 
     /// La moisson : chaque serveur à son rythme, tous en même temps.
     func run(_ report: @escaping @Sendable (HarvestProgress) async -> Void) async {
-        let hosts = Dictionary(grouping: plan.museums, by: \.host)
-        let (events, continuation) = AsyncStream.makeStream(of: (museum: String, received: Int, done: Bool?).self)
+        let hosts = Dictionary(grouping: plan.museums.filter { !resting.contains($0.host) }, by: \.host)
+        let (events, continuation) = AsyncStream.makeStream(of: Event.self)
         await withTaskGroup(of: Void.self) { group in
             group.addTask {
                 await withTaskGroup(of: Void.self) { workers in
                     for museums in hosts.values {
                         workers.addTask {
                             var summaries: [String: [String: String]] = [:]
+                            var unanswered: Set<String> = []
                             for museum in museums where !Task.isCancelled {
-                                if let address = museum.summary, summaries[address] == nil, !isFresh(files.state(museum.key), museum, Date()) {
+                                if let address = museum.summary, summaries[address] == nil, !unanswered.contains(address),
+                                   !isFresh(files.state(museum.key), museum, Date(), live: true) {
                                     summaries[address] = await summary(address)
+                                    if summaries[address] == nil { unanswered.insert(address) } else { continuation.yield(.answered) }
                                 }
-                                let end = await harvest(museum, museum.summary.flatMap { summaries[$0] }) { continuation.yield((museum.key, $0, nil)) }
-                                continuation.yield((museum.key, 0, end == .complete))
+                                let end = await harvest(museum, museum.summary.flatMap { summaries[$0] }) { continuation.yield(.page(museum.name, $0)) }
+                                continuation.yield(.end(museum.key, complete: end == .complete))
+                                if end == .slowDown { continuation.yield(.busy(museum.host)) }
                                 // Ce serveur demande de ralentir : ses autres musées attendront la
                                 // prochaine fois, plutôt que de le solliciter encore.
                                 if end == .slowDown { break }
@@ -502,12 +538,24 @@ struct Harvester: Sendable {
             }
             var progress = HarvestProgress()
             for await event in events {
-                progress.received += event.received
-                if event.done == true { progress.finished.insert(event.museum) }
-                if event.done == false { progress.stopped.insert(event.museum) }
+                switch event {
+                case .answered: progress.answered = true
+                case .page(let name, let new): progress.add(new, from: name)
+                case .end(let museum, complete: true): progress.finished.insert(museum)
+                case .end(let museum, complete: false): progress.stopped.insert(museum)
+                case .busy(let host): progress.busy.insert(host)
+                }
                 await report(progress)
             }
         }
+    }
+
+    /// Ce qui arrive pendant la moisson.
+    private enum Event: Sendable {
+        case answered
+        case page(String, [CollectionWork])
+        case end(String, complete: Bool)
+        case busy(String)
     }
 
     /// La fin d'une moisson : complète, arrêtée (la prochaine fois reprendra là), ou refusée par un
@@ -515,18 +563,24 @@ struct Harvester: Sendable {
     private enum End { case complete, stopped, slowDown }
 
     /// Moissonne un musée, depuis l'endroit atteint.
-    private func harvest(_ museum: HarvestMuseum, _ summary: [String: String]?, _ received: @Sendable (Int) -> Void) async -> End {
+    private func harvest(_ museum: HarvestMuseum, _ summary: [String: String]?, _ received: @Sendable ([CollectionWork]) -> Void) async -> End {
         let key = museum.key
         var state = files.state(key) ?? HarvestFiles.State(version: museum.version)
-        if isFresh(state, museum, Date()) { return .complete }
+        if isFresh(state, museum, Date(), live: true) { return .complete }
         if let summary {
             // Pas encore publiée : ce sera pour la prochaine fois.
             guard let content = summary[key] else { return .stopped }
             // La même qu'à la dernière visite : elle est déjà sur l'appareil.
             if state.complete == state.pass, state.version == museum.version, state.content == content {
+                // Suivie en direct, elle est vérifiée toutes les quelques minutes : la date n'est
+                // réécrite qu'une fois par heure.
+                if let listAge, let finished = state.finished, Date().timeIntervalSince(finished) < max(listAge, 3600) { return .complete }
                 state.finished = Date()
                 return (try? files.save(state, key)) == nil ? .stopped : .complete
             }
+        } else if museum.summary != nil, state.version == museum.version, state.complete == state.pass {
+            // Les empreintes n'ont pas répondu (hors connexion) : la liste gardée reste bonne.
+            return isFresh(state, museum, Date(), live: false) ? .complete : .stopped
         }
         if state.complete == state.pass || state.version != museum.version {
             // Une nouvelle moisson : la précédente reste affichée en attendant.
@@ -535,6 +589,8 @@ struct Harvester: Sendable {
         }
         if state.lot == 0, state.offset == 0 { state.content = summary?[key] }
         var known = Set(files.read(key, pass: state.pass).map(\.id))
+        // Les œuvres de la moisson précédente ne sont pas des nouveautés.
+        let before = state.complete.map { Set(files.read(key, pass: $0).map(\.id)) } ?? []
         do {
             while state.lot < museum.lots.count {
                 try Task.checkCancellation()
@@ -551,7 +607,7 @@ struct Harvester: Sendable {
                     (state.lot, state.offset, state.after) = (state.lot + 1, 0, "0")
                 }
                 try files.save(state, key)
-                received(new.count)
+                received(new.filter { !before.contains($0.id) })
                 if state.lot < museum.lots.count { try await Task.sleep(for: .seconds(museum.pause > 0 ? pause : 0)) }
             }
             // Pas une seule œuvre : ce n'était pas une vraie réponse. À refaire la prochaine fois.
@@ -586,11 +642,16 @@ struct Harvester: Sendable {
 
     /// La page où en est la moisson, redemandée si le musée la refuse.
     private func page(_ museum: HarvestMuseum, _ state: HarvestFiles.State) async throws -> HarvestMuseum.Page {
-        let address = museum.lots[state.lot]
+        var address = museum.lots[state.lot]
             .replacingOccurrences(of: "{n}", with: String(museum.perPage ?? 0))
             .replacingOccurrences(of: "{offset}", with: String(state.offset))
             .replacingOccurrences(of: "{page}", with: String(state.offset / max(museum.perPage ?? 1, 1) + 1))
             .replacingOccurrences(of: "{apres}", with: state.after)
+        // Une liste qui vient d'être refaite : son empreinte dans l'adresse évite de recevoir
+        // l'ancienne, que le réseau de GitHub garde quelques minutes.
+        if museum.summary != nil, let content = state.content {
+            address += (address.contains("?") ? "&" : "?") + "empreinte=" + LiveWorks.encode(content)
+        }
         guard let url = URL(string: address) else { throw URLError(.badURL) }
         var attempt = 0
         while true {

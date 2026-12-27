@@ -88,7 +88,7 @@ private func harvester(_ museum: FakeMuseum, _ folder: URL, version: Int = 1, li
         #expect(server.embedded.answer("a b.json")?.data == Data("ancien".utf8))
     }
 
-    @Test func updatesAreCheckedAndKeptForADay() async throws {
+    @Test func updatesAreCheckedAndKept() async throws {
         let target = try folder()
         defer { try? FileManager.default.removeItem(at: target) }
         let good = try Data(contentsOf: root.appendingPathComponent("outils/monde/moisson.json"))
@@ -284,6 +284,125 @@ private func harvester(_ museum: FakeMuseum, _ folder: URL, version: Int = 1, li
         await h.run { _ in }
         #expect(await lists.pages == 2)
         #expect(h.collected().works.map(\.title) == ["b"])
+    }
+
+    /// Application ouverte : les empreintes sont relues toutes les quelques minutes, une liste
+    /// refaite arrive aussitôt, et seules ses œuvres nouvelles sont annoncées.
+    @Test func aNewListArrivesLive() async throws {
+        actor Lists {
+            private(set) var pages: [String] = [], summaries = 0
+            var ids = ["1", "2"], online = true
+            func set(_ ids: [String]? = nil, online: Bool = true) { (self.ids, self.online) = (ids ?? self.ids, online) }
+            func answer(_ url: URL) throws -> Data {
+                guard online else { throw Refused() }
+                if url.lastPathComponent == "etat.json" {
+                    summaries += 1
+                    return Data(#"{"essai":{"oeuvres":\#(ids.count),"contenu":"v\#(ids.count)"}}"#.utf8)
+                }
+                pages.append(url.absoluteString)
+                let offset = Int(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "o" }?.value ?? "") ?? 0
+                let rows = ids.dropFirst(offset).prefix(2).map { #"{"id":"\#($0)","t":"T","a":"Monet","d":"1880","m":1926,"i":"i","k":"Painting"}"# }
+                return Data("[\(rows.joined(separator: ","))]".utf8)
+            }
+        }
+        actor Last {
+            var progress = HarvestProgress()
+            func set(_ p: HarvestProgress) { progress = p }
+        }
+        let target = try folder()
+        defer { try? FileManager.default.removeItem(at: target) }
+        var plan = try plan()
+        plan.museums[0].summary = "https://essai.org/etat.json"
+        plan.museums[0].days = 1
+        let lists = Lists()
+        var h = Harvester(plan: plan, files: HarvestFiles(folder: target), fetch: { url, _, _ in try await lists.answer(url) }, retries: [])
+        func visit() async -> HarvestProgress {
+            let last = Last()
+            await h.run { await last.set($0) }
+            return await last.progress
+        }
+        var p = await visit()
+        #expect(p.received == 2 && p.answered && p.museum == "Essai" && Set(p.latest.map(\.id)) == ["essai-1", "essai-2"])
+        #expect(!h.isNeeded())
+        // En direct : vérifiée de nouveau, sans rien redemander d'autre.
+        h.listAge = 0
+        let before = await lists.pages.count
+        #expect(h.isNeeded())
+        p = await visit()
+        #expect(p.pages == 0 && p.received == 0 && p.answered && p.stopped.isEmpty)
+        #expect(await lists.pages.count == before)
+        // Hors connexion : rien n'est perdu ni redemandé.
+        await lists.set(online: false)
+        p = await visit()
+        #expect(!p.answered && p.pages == 0 && h.collected().works.count == 2)
+        // La liste s'agrandit : une seule œuvre est nouvelle, et l'adresse porte l'empreinte.
+        await lists.set(["1", "2", "3"])
+        p = await visit()
+        #expect(p.received == 1 && p.pages == 2 && p.latest.map(\.id) == ["essai-3"])
+        #expect(await lists.pages.last?.hasSuffix("empreinte=v3-3") == true)
+        #expect(h.collected().works.count == 3)
+    }
+
+    /// Ce que l'écran montre en direct : le total, les dernières arrivées, celles du jour, l'heure
+    /// de la visite ; et l'index n'est refait que s'il y a du nouveau.
+    @MainActor @Test func theScreenFollowsTheMuseums() async throws {
+        let target = try folder()
+        defer { try? FileManager.default.removeItem(at: target) }
+        let suite = "arteon-essai-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        actor Lists {
+            var count = 3, online = true
+            func set(_ count: Int, online: Bool = true) { (self.count, self.online) = (count, online) }
+            func answer(_ url: URL) throws -> Data {
+                guard online else { throw Refused() }
+                if url.lastPathComponent == "etat.json" { return Data(#"{"essai":{"oeuvres":\#(count),"contenu":"v"}}"#.utf8) }
+                let offset = Int(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "o" }?.value ?? "") ?? 0
+                let rows = (offset..<max(offset, min(offset + 2, count))).map { #"{"id":"\#($0)","t":"T","a":"Monet","d":"1880","m":1926,"i":"i","k":"Painting"}"# }
+                return Data("[\(rows.joined(separator: ","))]".utf8)
+            }
+        }
+        var plan = try plan()
+        plan.museums[0].summary = "https://essai.org/etat.json"
+        plan.museums[0].days = 0
+        let lists = Lists()
+        let source = CatalogueStore.Source(files: HarvestFiles(folder: target), plan: plan, fetch: { url, _, _ in try await lists.answer(url) })
+        let store = CatalogueStore(defaults: defaults, source: source)
+        await store.loadCollections()
+        #expect(store.harvested == 3 && store.collections?.count == 3 && store.arrivedToday == 3 && store.arrivals.count == 3)
+        #expect(store.checkedAt != nil && !store.offline && !store.loadingCollections)
+        // Rien de neuf : le même index, une nouvelle heure.
+        func place() -> UnsafePointer<CollectionWork>? { store.collections?.collections.works.withUnsafeBufferPointer { $0.baseAddress } }
+        let (index, checked) = (place(), try #require(store.checkedAt))
+        await store.loadCollections()
+        #expect(place() == index)
+        #expect(try #require(store.checkedAt) > checked)
+        // Deux œuvres de plus.
+        await lists.set(5)
+        await store.loadCollections()
+        #expect(store.harvested == 5 && store.collections?.count == 5 && store.arrivedToday == 5 && place() != index)
+        #expect(store.arrivals.prefix(2).map(\.id).sorted() == ["essai-3", "essai-4"])
+        // Hors connexion.
+        await lists.set(5, online: false)
+        await store.loadCollections()
+        #expect(store.offline && store.harvested == 5 && store.collections?.count == 5)
+        // À la prochaine ouverture, le total et les dernières arrivées sont là tout de suite.
+        let next = CatalogueStore(defaults: defaults, source: source)
+        #expect(next.harvested == 5 && next.arrivedToday == 5)
+        await next.loadCollections()
+        #expect(next.arrivals.map(\.id) == store.arrivals.map(\.id))
+    }
+
+    /// Un serveur qui demande de ralentir est laissé tranquille.
+    @Test func aRestingServerIsNotAsked() async throws {
+        let target = try folder()
+        defer { try? FileManager.default.removeItem(at: target) }
+        let museum = FakeMuseum(count: 3)
+        var h = try harvester(museum, target)
+        h.resting = [h.plan.museums[0].host]
+        #expect(!h.isNeeded())
+        await h.run { _ in }
+        #expect(await museum.asked.isEmpty)
     }
 
     /// Les listes, refaites chaque semaine sur GitHub, sont vérifiées chaque jour ; pas les musées

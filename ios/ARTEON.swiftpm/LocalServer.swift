@@ -155,7 +155,7 @@ enum Updates {
         let target = folder.appendingPathComponent("monde", isDirectory: true)
         let stamp = folder.appendingPathComponent("date")
         if let last = try? FileManager.default.attributesOfItem(atPath: stamp.path)[.modificationDate] as? Date,
-           now.timeIntervalSince(last) < 24 * 3600 { return false }
+           now.timeIntervalSince(last) < 3 * 3600 { return false }
         try? FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
         let received = await withTaskGroup(of: Bool.self) { group in
             for name in files {

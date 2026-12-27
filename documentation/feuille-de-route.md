@@ -63,6 +63,10 @@ Règles, pour chaque tâche :
 
 ## 2. L'application
 
+- [ ] Le direct, visible : un bandeau sur Expositions, Musées, Explorer, Collections et Réglages (« En direct ·
+  +5 000 œuvres », puis l'heure de la dernière visite), les compteurs qui défilent, « Elles viennent
+  d'arriver ». Application ouverte, les empreintes des listes sont relues toutes les cinq minutes. Données
+  testées sous Linux (27 décembre 2026) ; l'affichage reste à compiler sur le Mac et à voir sur un iPhone.
 - [x] L'aile des œuvres liées dans la galerie 3D : l'application la compose avec les œuvres récoltées des
   artistes de l'exposition, et sert leurs vignettes ; « Sa page » ouvre la fiche dans l'application.
   Vérifié sous Linux avec les vraies œuvres (27 décembre 2026) ; à revoir sur un iPad.

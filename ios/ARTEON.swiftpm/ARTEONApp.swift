@@ -9,7 +9,6 @@ import SwiftUI
 struct ARTEONApp: App {
     @State private var store = CatalogueStore()
     @State private var narrator = Narrator()
-    @Environment(\.scenePhase) private var scenePhase
     /// L'apparence choisie dans les réglages : « auto » suit l'appareil, « light » et « dark »
     /// la forcent (comme le menu Apparence du site).
     @AppStorage("apparence") private var appearance = "auto"
@@ -44,18 +43,13 @@ struct ARTEONApp: App {
                 store = CatalogueStore()
             }
         }
-        .onChange(of: scenePhase) { _, phase in
-            // On y revient : la moisson interrompue par iOS reprend où elle en était.
-            if phase == .active, store.catalogue != nil {
-                Task { await store.loadCollections() }
-            }
-        }
     }
 }
 
 /// L'écran d'ouverture, puis le musée.
 struct RootView: View {
     @Environment(CatalogueStore.self) private var store
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         Group {
@@ -72,6 +66,11 @@ struct RootView: View {
             }
         }
         .task { await store.load() }
+        // Application ouverte : les musées sont suivis en direct. On y revient : la moisson
+        // interrompue par iOS reprend où elle en était.
+        .task(id: scenePhase) {
+            if scenePhase == .active { await store.followLive() }
+        }
     }
 }
 

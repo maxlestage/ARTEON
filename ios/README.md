@@ -20,7 +20,7 @@ propre serveur** : aucun service d'ARTEON n'est nécessaire.
 - **Un musée de plus = une entrée, sans code**, dans
   [`outils/monde/moisson.json`](../outils/monde/moisson.json) (les collections) ou
   [`sources.json`](../outils/monde/sources.json) (la recherche par artiste). L'application relit
-  ces listes une fois par jour dans le dépôt public (branche `master`) : l'ajout arrive sans la réinstaller.
+  ces listes toutes les trois heures dans le dépôt public (branche `master`) : l'ajout arrive sans la réinstaller.
 
 ## Ce qu'elle fait
 

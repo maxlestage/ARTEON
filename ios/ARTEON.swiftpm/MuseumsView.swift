@@ -31,13 +31,14 @@ struct MuseumsView: View {
                         .frame(maxWidth: 760, alignment: .leading)
 
                     GrandMuseumCard(catalogue: catalogue)
+                    LiveBar()
                     WorldCollectionsCard()
 
                     StatsPanel(items: [
                         (store.index?.buildings.count ?? 0, L("musées reproduits", "museums reproduced", "museos reproducidos"), Color.arteonBlue),
                         (store.index?.countries.count ?? 0, L("pays", "countries", "países"), Color.teal),
                         (1, L("musée original", "original museum", "museo original"), Color.arteonSun),
-                    ] + (store.collections.map { [($0.count, L("œuvres des collections", "works in the collections", "obras de las colecciones"), Color.orange)] } ?? []))
+                    ] + (store.collections.map { _ in [(store.harvested, L("œuvres des collections", "works in the collections", "obras de las colecciones"), Color.orange)] } ?? []))
                 }
 
                 ForEach(countries) { country in
@@ -441,10 +442,13 @@ struct WorldCollectionsCard: View {
                         Text(L("Les collections du monde", "The world collections", "Las colecciones del mundo"))
                             .font(.title2.bold())
                         Text(store.collections.map {
-                            L("\($0.count.formatted()) œuvres de \($0.collections.museums.count) grands musées.",
-                              "\($0.count.formatted()) works from \($0.collections.museums.count) major museums.",
-                              "\($0.count.formatted()) obras de \($0.collections.museums.count) grandes museos.")
+                            L("\(store.harvested.formatted()) œuvres de \($0.collections.museums.count) grands musées.",
+                              "\(store.harvested.formatted()) works from \($0.collections.museums.count) major museums.",
+                              "\(store.harvested.formatted()) obras de \($0.collections.museums.count) grandes museos.")
                         } ?? L("Des dizaines de milliers d'œuvres du domaine public.", "Tens of thousands of public-domain works.", "Decenas de miles de obras de dominio público."))
+                            .monospacedDigit()
+                            .contentTransition(.numericText(value: Double(store.harvested)))
+                            .animation(.snappy, value: store.harvested)
                             .font(.subheadline)
                             .opacity(0.85)
                     }

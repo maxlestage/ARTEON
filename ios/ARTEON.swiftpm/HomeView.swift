@@ -47,6 +47,9 @@ struct HomeView: View {
                 }
                 .padding(.horizontal)
 
+                LiveBar()
+                    .padding(.horizontal)
+
                 if let daily = catalogue.workOfTheDay() {
                     DailyWorkCard(exhibition: daily.0, work: daily.1)
                         .padding(.horizontal)
@@ -54,11 +57,13 @@ struct HomeView: View {
 
                 StatsPanel(items: [
                     (catalogue.exhibitions.count, L("expositions", "exhibitions", "exposiciones"), Color.arteonBlue),
-                    (catalogue.workCount + (store.collections?.count ?? 0), L("œuvres", "works", "obras"), Color.arteonSun),
+                    (catalogue.workCount + store.harvested, L("œuvres", "works", "obras"), Color.arteonSun),
                     (artistTotal, L("artistes", "artists", "artistas"), Color.purple),
                     (catalogue.roomCount, L("salles en 3D", "3D rooms", "salas en 3D"), Color.green),
                 ])
                 .padding(.horizontal)
+
+                ArrivalsRow()
 
                 if !store.weekly.isEmpty {
                     WeeklyShowsRow(shows: store.weekly, end: store.weekEnd)
@@ -145,7 +150,8 @@ struct StatsPanel: View {
                     Text(value, format: .number)
                         .font(.system(.title, design: .serif).weight(.semibold))
                         .monospacedDigit()
-                        .contentTransition(.numericText())
+                        .contentTransition(.numericText(value: Double(value)))
+                        .animation(.snappy, value: value)
                         .minimumScaleFactor(0.7)
                         .lineLimit(1)
                     // Un libellé long (« musées reproduits ») passe à la ligne au lieu de

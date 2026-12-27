@@ -50,7 +50,7 @@ struct CollectionsView: View {
                            "\(index.count.formatted()) obras de dominio público, llegadas directamente de las colecciones abiertas de \(index.collections.museums.count) grandes museos. La aplicación guarda su lista; las imágenes vienen del museo."))
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: 760, alignment: .leading)
-                    HarvestStatus()
+                    LiveBar()
 
                     section(L("Les musées", "The museums", "Los museos")) {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 260, maximum: 420), spacing: 14)], spacing: 14) {
@@ -114,25 +114,6 @@ struct CollectionsView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
         .background(Color.card, in: .capsule)
-    }
-}
-
-/// Où en est la récupération des œuvres chez les musées, pendant qu'elle dure.
-struct HarvestStatus: View {
-    @Environment(CatalogueStore.self) private var store
-
-    var body: some View {
-        if store.loadingCollections {
-            HStack(spacing: 10) {
-                ProgressView()
-                Text(L("De nouvelles œuvres arrivent des musées : \(store.harvested.formatted())",
-                       "New works are arriving from the museums: \(store.harvested.formatted())",
-                       "Llegan nuevas obras de los museos: \(store.harvested.formatted())"))
-                    .monospacedDigit()
-            }
-            .font(.callout)
-            .foregroundStyle(.secondary)
-        }
     }
 }
 
@@ -386,7 +367,8 @@ struct CollectionWorkView: View {
     @State private var detailed: CollectionWork?
 
     var body: some View {
-        if let index = store.collections, let listed = index.work(id) {
+        // Une œuvre qui vient d'arriver s'ouvre avant même d'être dans l'index.
+        if let index = store.collections, let listed = index.work(id) ?? store.arrivals.first(where: { $0.id == id }) {
             let work = detailed?.id == id ? detailed! : listed
             let museum = index.collections.museum(work.museum)
             GeometryReader { geo in
