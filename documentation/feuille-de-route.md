@@ -170,10 +170,12 @@ créé que lorsqu'il a un premier usage réel, dans cet ordre :
 - [x] `arteon-ios`, le pont (27 décembre 2026) : les fonctions C d'`include/arteon.h`, que Swift appellera ; la
   visite elle-même (`arteon_render::Visite`) est la même que dans le navigateur. Compilé pour iOS à chaque
   push ; pas encore essayé sur un iPhone.
-- [ ] L'écran SwiftUI du nouveau moteur (`EngineView.swift`) : écrit et compilé ; la bibliothèque est bâtie sous
-  Linux (`musee.yml`). Il fermait l'application sur le simulateur (défaut connu de `wgpu` 31.0.1, contourné dans
-  `outils/moteur_ios.sh`, à retirer avec la prochaine version). À revoir (« Captures iPhone », option
-  « moteur ») ; TestFlight est bâti sans lui d'ici là. Ensuite : le comparer à la galerie actuelle.
+- [x] L'écran SwiftUI du nouveau moteur (`EngineView.swift`, 27 décembre 2026) : visite guidée et libre, cartels,
+  fiche de l'œuvre ; vu sur l'iPhone simulé (Van Gogh, Smithsonian), derrière un bouton d'essai. La
+  bibliothèque est bâtie sous Linux (`outils/moteur_ios.sh`) ; celle du simulateur contourne un défaut de
+  `wgpu` 31.0.1, à retirer avec la prochaine version.
+- [ ] Le nouveau moteur sur un vrai iPhone : l'essayer, puis le comparer à la galerie actuelle. L'aile des
+  collections du monde (`Musee::agrandir`) n'y est pas encore.
 - [ ] Alpha : une exposition, trois plateformes, un seul moteur.
 - [ ] Flutter : relever ce qui n'existe que dans `flutter/`, le reprendre, puis retirer le dossier.
 
