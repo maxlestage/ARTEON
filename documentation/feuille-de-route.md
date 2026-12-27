@@ -46,6 +46,9 @@ Règles, pour chaque tâche :
   2026) ; à l'écran une fois la liste publiée et `moisson.json` sur `master`. Au passage, les dates de vie
   avec jour et mois (« 27 Mar 1879 - 25 Mar 1973 ») sont lues, et une personne dont la mort n'est pas
   connue n'est gardée que pour une œuvre d'avant 1876.
+- [ ] Galerie nationale de Finlande, par son catalogue ouvert CC0 : 11 552 dessins, estampes et peintures de
+  1 208 artistes (Edelfelt, Simberg, Gallen-Kallela…), sans les pages de carnets, les lettres ni ce qui venait
+  déjà de Wikidata. Mesuré avec le code de l'application (27 décembre 2026) ; reste à voir la liste publiée.
 - [x] 47 musées de plus par Wikidata (Munich, Tate, British Museum, Taipei, Tokyo, São Paulo,
   Wellington…) : 53 573 œuvres mesurées, 27 décembre 2026. En tout, environ 375 000 œuvres de 81
   musées, sans compter le SMK.
@@ -67,7 +70,9 @@ Règles, pour chaque tâche :
 - [x] Les cas laissés de côté, relus : réglés le 27 décembre 2026. 193 formes réunies (2 945
   œuvres : Claude Lorrain et Claude Gellée, Jan Gossaert et Jan Mabuse…) et 318 artistes ajoutés
   (1 478 œuvres : Olga Boznańska, Hiram Powers…) ; 33 085 artistes dans l'annuaire.
-- [ ] Repasser `outils/noms_artistes.py` quand le Rijksmuseum et les deux derniers musées sont là ; 512 cas
+- [x] Les artistes du Met, de Finlande et du Smithsonian (27 décembre 2026) : 288 formes réunies et 805 artistes
+  ajoutés (William Bache, Carle van Loo, Gustav Vigeland…) ; 33 890 artistes dans l'annuaire.
+- [ ] Repasser `outils/noms_artistes.py` quand le Rijksmuseum et les deux derniers musées sont là ; 673 cas
   incertains restent à relire (`--essai` les montre).
 
 ## 2. L'application

@@ -8,12 +8,14 @@ Dans <dossier>/ouvertes : <musée>/<décalage>.json, que lit l'application, et e
 d'œuvres, empreinte). Une liste de moins de RECENTE jours n'est pas refaite, sauf si ce script a changé.
 
 Smithsonian Open Access (https://www.si.edu/openaccess, CC0) : 256 fichiers par musée, une fiche par
-ligne. Walters Art Museum (https://github.com/WaltersArtMuseum/api-thewalters-org, CC0) : un tableau. Ne sont gardées que les œuvres dont l'image est libre, d'avant 1931, dont tous les auteurs connus
+ligne. Walters Art Museum (https://github.com/WaltersArtMuseum/api-thewalters-org, CC0) : un tableau.
+Galerie nationale de Finlande (https://kokoelma.kansallisgalleria.fi, CC0) : un fichier. Ne sont gardées que les œuvres dont l'image est libre, d'avant 1931, dont tous les auteurs connus
 sont morts en 1955 ou avant ; une œuvre anonyme sans date est écartée. Bibliothèque standard de
 Python seulement.
 """
 
 import csv
+import gzip
 import hashlib
 import io
 import json
@@ -31,10 +33,12 @@ from listes_wikidata import AGENT, DERNIERE_ANNEE, DERNIERE_MORT, contenu, ecrir
 RECENTE = 5
 SANS_MORT = 1875
 SMITHSONIAN = "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/metadata/edan/"
+FINLANDE = "https://kokoelma.kansallisgalleria.fi/api/v1/objects"
 WALTERS = "https://raw.githubusercontent.com/WaltersArtMuseum/api-thewalters-org/main/"
-# Le code du musée chez le Smithsonian, et le nombre d'œuvres au plus (la mémoire d'un téléphone).
+# Le code du musée chez le Smithsonian (ou sa fonction, plus bas), et le nombre d'œuvres au plus (la mémoire d'un téléphone).
 MUSEES = {"art-asiatique": ("fsg", 20_000), "art-africain": ("nmafa", 20_000), "cooper-hewitt": ("chndm", 20_000),
-          "portraits-smithsonian": ("npg", 20_000), "hirshhorn": ("hmsg", 20_000), "walters-objets": (None, 20_000)}
+          "portraits-smithsonian": ("npg", 20_000), "hirshhorn": ("hmsg", 20_000), "walters-objets": ("walters", 20_000),
+          "kansallisgalleria": ("finlande", 20_000)}
 AUTEURS = re.compile(r"artist|author|calligrapher|designer|engraver|etcher|maker|painter|photographer|potter|sculptor", re.I)
 INCERTAIN = re.compile(r"attributed|after |possibly|probably|style of|school|workshop|follower|circle|manner|copy|unknown|unidentified|undetermined|anonymous|\bartists?\b|orthodox", re.I)
 
@@ -43,11 +47,12 @@ ENTREPRISE = re.compile(r"&|\b(and|co|cie|company|inc|ltd|llc|corp|corporation|f
                         r"sons?|shops?|studios?|works|mills?|family|firm|press|guild|pottery)\b", re.I)
 
 
-def demander(adresse):
+def demander(adresse, delai=60):
     for attente in (5, 30, None):
         try:
-            with urllib.request.urlopen(urllib.request.Request(adresse, headers={"User-Agent": AGENT}), timeout=60) as r:
-                return r.read().decode("utf-8")
+            with urllib.request.urlopen(urllib.request.Request(adresse, headers={"User-Agent": AGENT}), timeout=delai) as r:
+                octets = r.read()
+                return (gzip.decompress(octets) if r.headers.get("Content-Encoding") == "gzip" else octets).decode("utf-8")
         except OSError:
             if attente is None:
                 raise
@@ -173,6 +178,47 @@ def walters(dossier, plafond):
     return reduire(oeuvres, plafond)
 
 
+def finlande(dossier, plafond):
+    """La Galerie nationale de Finlande (Ateneum, Kiasma, Sinebrychoff) : ses œuvres, sans les pages de
+    carnets ni les lettres, ni celles déjà venues de Wikidata (<dossier>/helsinki) : le nom de leur
+    image finit par leur numéro d'inventaire (« … - A II 1721-1 - Finnish National Gallery.jpg »)."""
+    def plat(texte):
+        return re.sub(r"[\W_]+", "", texte.lower())
+
+    def dire(valeur, *langues):
+        return next((t.strip() for l in langues if (t := (valeur or {}).get(l)) and t.strip()), "")
+
+    connues = {plat(urllib.parse.unquote(m)) for f in (dossier / "helsinki").glob("*.json")
+               for m in re.findall(r"%20-%20((?:(?!%20-%20)[^\"])+)%20-%20Finnish%20National", f.read_text(encoding="utf-8"))}
+    oeuvres = {}
+    for o in json.loads(demander(FINLANDE, 300)):
+        titre = re.sub(r"\s+", " ", dire(o.get("title"), "en", "fi", "sv"))
+        images = [m for m in o.get("multimedia") or [] if m.get("license") == "CC0" and (m.get("jpg") or {}).get("250") and m["jpg"].get("1000")]
+        numero = o.get("inventoryNumber") or ""
+        if dire(o.get("category"), "en") != "artwork" or not titre or not images or plat(numero) in connues:
+            continue
+        gens = [p for p in o.get("people") or [] if re.search(r"artist|photographer|engraver|etcher|sculptor", dire(p.get("role"), "en"), re.I)]
+        if any((p.get("deathYear") or 0) > DERNIERE_MORT or not p.get("deathYear") and (p.get("birthYear") or 0) > DERNIERE_MORT - 90 for p in gens):
+            continue
+        # « attributed to », « follower »… : l'œuvre reste, sans l'attribuer.
+        signe = [(nom, p.get("birthYear") or "", p.get("deathYear") or "") for p in gens if not p.get("attribution")
+                 and not re.search(r"tuntematon|unknown|okänd", nom := f"{p.get('firstName') or ''} {p.get('familyName') or ''}".strip(), re.I) and nom]
+        artiste, ne, mort = signe[0] if signe else ("", "", "")
+        debut, fin = o.get("yearFrom") or o.get("yearTo"), o.get("yearTo") or o.get("yearFrom")
+        if fin and max(debut, fin) > DERNIERE_ANNEE or not fin and not mort or fin and fin > SANS_MORT and signe and not mort:
+            continue
+        image = min(images, key=lambda m: (not m.get("isRiaDisplayImage"), m.get("ordinal") or 0))
+        chemin = re.fullmatch(r"/media-assets/(\d+)/jpg/250/([\w.-]+)", image["jpg"]["250"])
+        if not chemin:
+            continue
+        date = "" if not fin else str(fin) if debut == fin else f"{debut}–{fin}"
+        oeuvres[str(o["objectId"])] = [
+            str(o["objectId"]), titre[:200], artiste, str(ne), str(mort), str(debut or ""), str(fin or ""),
+            ", ".join(t for c in o.get("classifications") or [] if (t := dire(c, "en"))),
+            ", ".join(t for m in o.get("materials") or [] if (t := dire(m, "en")))[:120], f"{chemin[1]}/jpg/250/{chemin[2]}", "", date]
+    return reduire(oeuvres, plafond)
+
+
 def deja_la(oeuvres, dossier, cle):
     """Les portraits déjà venus de Wikidata (<dossier>/<cle>) : le même numéro d'inventaire dans le
     nom de leur image (« … - NPG.76.6 - … »), ou un tableau du même titre et du même artiste."""
@@ -225,7 +271,8 @@ def main():
             continue
         try:
             code, plafond = MUSEES[cle]
-            lignes, trouvees = smithsonian(code, plafond, sortie.parent) if code else walters(sortie.parent, plafond)
+            autres = {"walters": walters, "finlande": finlande}
+            lignes, trouvees = autres[code](sortie.parent, plafond) if code in autres else smithsonian(code, plafond, sortie.parent)
         except OSError as erreur:
             print(f"::warning::{cle} : {erreur}", flush=True)
             rate = 1

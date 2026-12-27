@@ -1187,6 +1187,52 @@
    "etat": "https://raw.githubusercontent.com/maxlestage/ARTEON/listes/etat.json"
   },
   {
+   "cle": "kansallisgalleria",
+   "nom": "Kansallisgalleria – dessins, estampes et peintures",
+   "ville": "Helsinki, Finlande",
+   "site": "https://www.kansallisgalleria.fi",
+   "couleur": "#2e6f8e",
+   "licence": "Images et données CC0 (Finnish National Gallery)",
+   "lots": [
+    "https://raw.githubusercontent.com/maxlestage/ARTEON/listes/ouvertes/kansallisgalleria/{offset}.json"
+   ],
+   "lien": "https://kokoelma.kansallisgalleria.fi/en/object/{id}",
+   "liste": "oeuvres",
+   "pause": 0,
+   "champs": {
+    "id": "0",
+    "titre": "1",
+    "artiste": "2",
+    "ne": "3",
+    "mort": "4",
+    "annee": "5",
+    "fin": "6",
+    "type": "7",
+    "technique": "8",
+    "image": "9",
+    "date": "11"
+   },
+   "vignette": "https://kokoelma.kansallisgalleria.fi/media-assets/{image}",
+   "grande": "https://kokoelma.kansallisgalleria.fi/media-assets/{image}",
+   "par_page": 5000,
+   "delai": 60,
+   "version": 1,
+   "exige": [
+    "id",
+    "image"
+   ],
+   "jours": 1,
+   "etat": "https://raw.githubusercontent.com/maxlestage/ARTEON/listes/ouvertes/etat.json",
+   "grande_remplace": [
+    "/jpg/250/",
+    "/jpg/1000/"
+   ],
+   "types": {
+    "graphic arts": "print",
+    "sketch book": "drawing"
+   }
+  },
+  {
    "cle": "varsovie",
    "nom": "Muzeum Narodowe w Warszawie",
    "ville": "Varsovie, Pologne",

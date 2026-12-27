@@ -26,7 +26,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from liste_rijksmuseum import choisir
-from listes_ouvertes import ENTREPRISE, SANS_MORT
+from listes_ouvertes import ACTIVITE, ENTREPRISE, SANS_MORT
 from listes_wikidata import AGENT, DERNIERE_ANNEE, DERNIERE_MORT, contenu, ecrire
 
 CATALOGUE = "https://media.githubusercontent.com/media/metmuseum/openaccess/master/MetObjects.csv"
@@ -64,10 +64,15 @@ def oeuvre(o):
     for i, nom in enumerate(noms):
         ne, mort = (colonne(c, i) for c in ("Artist Begin Date", "Artist End Date"))
         ne, mort = (m if re.fullmatch(r"\d{3,4}", m) and m != "9999" else "" for m in (ne, mort))
-        if ne and mort and not 20 <= int(mort) - int(ne) <= 110:
+        if ne and mort and not 20 <= int(mort) - int(ne) <= 110 or ACTIVITE.search(colonne("Artist Display Bio", i)):
             ne = mort = ""
-        if texte(nom):
-            gens.append((texte(nom), ne, mort, bool(colonne("Artist Prefix", i))))
+        # « Katsukawa Shunshō 勝川春章 » : sans les caractères, pour retrouver le même artiste ailleurs.
+        nom = texte(re.sub(r"(?<=[A-Za-zÀ-ſ.'])\s+[\u3000-\u9fff\uac00-\ud7af\uf900-\ufaff].*$", "", nom))
+        # L'auteur du texte (Firdausi) n'est pas le peintre de la page ; ni un artiste mort quarante
+        # ans avant l'œuvre.
+        autre = re.search(r"author|poet|patron|publisher|dealer|recipient|subject|sitter|written", colonne("Artist Role", i), re.I)
+        if nom and not autre and not (mort and debut > int(mort) + 40):
+            gens.append((nom, ne, mort, bool(colonne("Artist Prefix", i))))
     if any(mort and int(mort) > DERNIERE_MORT or not mort and ne and int(ne) > DERNIERE_MORT - 90 for _, ne, mort, _ in gens):
         return None
     # « Attributed to », « Style of »… : l'œuvre reste, sans l'attribuer. « Moche artist(s) » : un
