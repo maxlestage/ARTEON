@@ -366,26 +366,30 @@ struct HarvestFiles: Sendable {
         try handle.write(contentsOf: lines)
     }
 
-    /// Les œuvres d'une moisson. Une ligne illisible (une écriture coupée net) est sautée.
-    func read(_ museum: String, pass: Int) -> [CollectionWork] {
-        guard let data = try? Data(contentsOf: rows(museum, pass), options: .mappedIfSafe) else { return [] }
-        var works: [CollectionWork] = []
-        // Un artiste, une technique ou une date reviennent des milliers de fois : une seule copie.
-        var known = Set<String>()
-        func shared(_ text: String) -> String { known.insert(text).memberAfterInsert }
-        for line in data.split(separator: 0x0A) {
+    /// Les œuvres d'une moisson, l'une après l'autre. Une ligne illisible (une écriture coupée net) est
+    /// sautée.
+    func forEach(_ museum: String, pass: Int, _ body: (CollectionWork) -> Void) {
+        guard let data = try? Data(contentsOf: rows(museum, pass), options: .mappedIfSafe) else { return }
+        var rest = data[...]
+        while !rest.isEmpty {
+            let end = rest.firstIndex(of: 0x0A) ?? rest.endIndex
             // Des centaines de milliers de lignes : ce que chacune laisse est rendu aussitôt.
-            releasing {
-                guard var work = Self.work(line, museum) else { return }
-                work.artist = shared(work.artist)
-                work.medium = work.medium.map(shared)
-                work.date = work.date.map(shared)
-                work.origin = work.origin.map(shared)
-                work.category = work.category.map(shared)
-                works.append(work)
-            }
+            releasing { if end > rest.startIndex, let work = Self.work(rest[..<end], museum) { body(work) } }
+            rest = end < rest.endIndex ? rest[(end + 1)...] : rest[end...]
         }
+    }
+
+    func read(_ museum: String, pass: Int) -> [CollectionWork] {
+        var works: [CollectionWork] = []
+        forEach(museum, pass: pass) { works.append($0) }
         return works
+    }
+
+    /// Les identifiants d'une moisson.
+    func ids(_ museum: String, pass: Int) -> Set<String> {
+        var ids = Set<String>()
+        forEach(museum, pass: pass) { ids.insert($0.id) }
+        return ids
     }
 
     private static func work(_ line: Data, _ museum: String) -> CollectionWork? {
@@ -400,12 +404,12 @@ struct HarvestFiles: Sendable {
 
     /// Les œuvres à montrer pour un musée : la dernière moisson complète, et ce que celle en
     /// cours y ajoute.
-    func works(_ museum: String) -> [CollectionWork] {
-        guard let state = state(museum) else { return [] }
+    func works(_ museum: String, _ body: (CollectionWork) -> Void) {
+        guard let state = state(museum) else { return }
         var seen = Set<String>()
-        return Set([state.complete ?? state.pass, state.pass]).sorted()
-            .flatMap { read(museum, pass: $0) }
-            .filter { seen.insert($0.id).inserted }
+        for pass in Set([state.complete ?? state.pass, state.pass]).sorted() {
+            forEach(museum, pass: pass) { if seen.insert($0.id).inserted { body($0) } }
+        }
     }
 
     func remove(_ museum: String, pass: Int) {
@@ -483,15 +487,15 @@ struct Harvester: Sendable {
     /// Toutes les œuvres gardées sur l'appareil.
     func collected() -> WorldCollections {
         var museums: [CollectionMuseum] = []
-        var works: [CollectionWork] = []
+        var works = Packer()
         for m in plan.museums {
-            let found = files.works(m.key)
-            guard !found.isEmpty else { continue }
-            works += found
+            let before = works.count
+            files.works(m.key) { works.append($0) }
+            guard works.count > before else { continue }
             museums.append(CollectionMuseum(key: m.key, name: m.name, city: m.city, site: m.site, color: m.color,
-                                            licence: m.licence, count: found.count))
+                                            licence: m.licence, count: works.count - before))
         }
-        return WorldCollections(version: 1, date: "", museums: museums, works: works)
+        return WorldCollections(version: 1, date: "", museums: museums, works: works.finish())
     }
 
     /// Reste-t-il quelque chose à demander aux musées ?
@@ -588,9 +592,9 @@ struct Harvester: Sendable {
             state = HarvestFiles.State(version: museum.version, pass: state.pass + 1, complete: state.complete, finished: state.finished)
         }
         if state.lot == 0, state.offset == 0 { state.content = summary?[key] }
-        var known = Set(files.read(key, pass: state.pass).map(\.id))
+        var known = files.ids(key, pass: state.pass)
         // Les œuvres de la moisson précédente ne sont pas des nouveautés.
-        let before = state.complete.map { Set(files.read(key, pass: $0).map(\.id)) } ?? []
+        let before = state.complete.map { files.ids(key, pass: $0) } ?? []
         do {
             while state.lot < museum.lots.count {
                 try Task.checkCancellation()
@@ -616,7 +620,7 @@ struct Harvester: Sendable {
                 try files.save(state, key)
                 return .stopped
             }
-            if let old = state.complete, known.count * 2 < files.read(key, pass: old).count {
+            if let old = state.complete, known.count * 2 < files.ids(key, pass: old).count {
                 // Bien moins d'œuvres qu'avant : le musée a changé sa façon de répondre plutôt que
                 // sa collection. On garde l'ancienne moisson.
                 files.remove(key, pass: state.pass)

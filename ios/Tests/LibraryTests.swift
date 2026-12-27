@@ -296,6 +296,44 @@ private func worldFixture() throws -> WorldCollections {
     }
 }
 
+private extension WorldCollections {
+    init(version: Int, date: String, museums: [CollectionMuseum], works: [CollectionWork]) {
+        self.init(version: version, date: date, museums: museums, works: WorkList(works))
+    }
+}
+
+/// Des centaines de milliers d'œuvres sont rangées bout à bout : chacune se relit telle quelle, sur le
+/// disque comme en mémoire quand il manque.
+@Test func lesOeuvresRangeesSeRelisent() throws {
+    let long = String(repeating: "Très long titre, 長い題名 ", count: 20)
+    var works = Array(try worldFixture().works)
+    works += (0..<300).map { i in
+        CollectionWork(id: "n-\(i)", title: i % 3 == 0 ? long + "\(i)" : "", artist: i % 2 == 0 ? "Hokusai" : "", date: i % 5 == 0 ? nil : "vers \(i)",
+                       year: i % 7 == 0 ? nil : i * 10 - 100_000, medium: i % 4 == 0 ? "" : nil, category: i % 3 == 0 ? nil : i % 3 == 1 ? "Verre" : "Autres objets",
+                       origin: "Japon", imageURL: "https://exemple.org/\(i).jpg", museum: "m\(i % 2)", remoteID: i % 9 == 0 ? "r\(i)" : nil)
+    }
+    #expect(works[0].page != nil || works[0].life != nil || works[0].thumb != nil)
+    for folder in [FileManager.default.temporaryDirectory, URL(fileURLWithPath: "/dossier-absent")] {
+        var packer = Packer(folder: folder)
+        for work in works { packer.append(work) }
+        let list = packer.finish()
+        #expect(Array(list) == works)
+        #expect(list.packed.position("n-299") == works.count - 1 && list.packed.position("n-300") == nil && list.packed.position("") == nil)
+        #expect(Array(list.of(museum: "m1")) == works.filter { $0.museum == "m1" } && list.of(museum: "ailleurs").isEmpty)
+        #expect(Array(list.of(museum: "m1", limit: 3)) == Array(works.filter { $0.museum == "m1" }.prefix(3)))
+        #expect(Array(list.of(museum: "m1").of(categories: ["Autres objets"])) == works.filter { $0.museum == "m1" && ($0.category ?? "Autres objets") == "Autres objets" })
+        #expect(Array(list.of(year: { $0 == nil })) == works.filter { $0.year == nil })
+        #expect(Array(list.of(museum: "m1").at([2, 0])) == [2, 0].map { works.filter { $0.museum == "m1" }[$0] })
+        #expect(list.categories.first { $0.name == "Autres objets" }?.count == works.count { ($0.category ?? "Autres objets") == "Autres objets" })
+    }
+    // Un gros texte dépasse ce qui est écrit d'un coup.
+    var writer = ByteWriter()
+    for i in 0..<300_000 { writer.append("ligne \(i)\n".utf8) }
+    let bytes = writer.finish()
+    #expect(bytes.all.count == writer.count && bytes.all.elementsEqual((0..<300_000).lazy.flatMap { "ligne \($0)\n".utf8 }))
+    #expect(WorkList([]).isEmpty && WorkList.empty.packed.position("a") == nil)
+}
+
 /// Les pages que la galerie 3D demande au site : des écrans de l'application, ou l'aile qu'elle compose.
 @Test func lesPagesDeLaGalerieSontReconnues() throws {
     func page(_ text: String) -> GalleryPath? { URL(string: "arteon://musee\(text)").flatMap(GalleryPath.init) }

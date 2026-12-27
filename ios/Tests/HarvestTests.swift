@@ -372,7 +372,7 @@ private func harvester(_ museum: FakeMuseum, _ folder: URL, version: Int = 1, li
         #expect(store.harvested == 3 && store.collections?.count == 3 && store.arrivedToday == 3 && store.arrivals.count == 3)
         #expect(store.checkedAt != nil && !store.offline && !store.loadingCollections)
         // Rien de neuf : le même index, une nouvelle heure.
-        func place() -> UnsafePointer<CollectionWork>? { store.collections?.collections.works.withUnsafeBufferPointer { $0.baseAddress } }
+        func place() -> ObjectIdentifier? { store.collections.map { ObjectIdentifier($0.collections.works.packed) } }
         let (index, checked) = (place(), try #require(store.checkedAt))
         await store.loadCollections()
         #expect(place() == index)

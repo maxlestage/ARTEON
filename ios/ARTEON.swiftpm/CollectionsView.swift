@@ -40,7 +40,7 @@ struct CollectionsView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(found.count >= 600 ? L("Plus de 600 œuvres", "More than 600 works", "Más de 600 obras") : worksCount(found.count))
                         .foregroundStyle(.secondary)
-                    CollectionGrid(works: found)
+                    CollectionGrid(works: Array(found))
                 }
                 .padding()
             } else {
@@ -288,10 +288,8 @@ struct CollectionListView: View {
     var body: some View {
         if let index = store.collections {
             let all = index.works(filter)
-            let works = category.map { c in all.filter { ($0.category ?? "Autres objets") == c } } ?? all
-            let categories = Dictionary(grouping: all, by: { $0.category ?? "Autres objets" })
-                .map { ($0.key, $0.value.count) }
-                .sorted { $0.1 > $1.1 }
+            let works = category.map { all.of(categories: [$0]) } ?? all
+            let categories = all.categories
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     if case .museum(let key) = filter, let museum = index.collections.museum(key) {
@@ -308,7 +306,7 @@ struct CollectionListView: View {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 8) {
                                 categoryButton(L("Tout", "All", "Todo"), nil, all.count)
-                                ForEach(categories, id: \.0) { categoryButton(CollectionCategory.display($0.0), $0.0, $0.1) }
+                                ForEach(categories, id: \.name) { categoryButton(CollectionCategory.display($0.name), $0.name, $0.count) }
                             }
                         }
                         .scrollClipDisabled()

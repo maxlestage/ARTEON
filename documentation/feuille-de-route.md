@@ -110,8 +110,11 @@ Règles, pour chaque tâche :
   27 décembre 2026) : champs rares à part, adresses d'images abrégées, noms partagés, texte de recherche
   bout à bout. Une recherche prend 16 à 34 ms, avec les mêmes résultats. Avec les listes du même jour :
   419 109 œuvres, 337 Mo ; avec le Met, la Finlande et le Smithsonian : 482 640 œuvres, 373 Mo ; avec le
-  Rijksmuseum : 542 429 œuvres, 411 Mo. À mesurer encore sur un vrai
-  iPhone, puis à baisser avant d'en ajouter beaucoup plus.
+  Rijksmuseum : 542 429 œuvres, 411 Mo.
+- [x] Les œuvres rangées bout à bout dans un fichier que le système lit à la demande (`WorkList.swift`, 27 décembre
+  2026) : 542 429 œuvres prennent 55 Mo au lieu de 382, et 292 Mo au plus au lieu de 829 pendant que l'index
+  est refait (mesuré sous Linux, mêmes résultats). À voir encore sur un vrai iPhone ; le plafond du Rijksmuseum
+  peut alors monter.
 
 ## 3. ARTEON 2.0 (Rust, wgpu ; Web, iOS, VR)
 

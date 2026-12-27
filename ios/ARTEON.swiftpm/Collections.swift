@@ -27,8 +27,8 @@ struct CollectionMuseum: Decodable, Hashable, Sendable, Identifiable {
     }
 }
 
-/// Une œuvre des collections du monde. Il y en a des centaines de milliers en mémoire : les champs
-/// rares sont à part, et les adresses d'images sont abrégées.
+/// Une œuvre des collections du monde. L'application en a des centaines de milliers, rangées dans une
+/// `WorkList` : les champs rares sont à part, et les adresses d'images sont abrégées.
 struct CollectionWork: Decodable, Hashable, Sendable, Identifiable {
     var id: String
     var title: String
@@ -44,18 +44,18 @@ struct CollectionWork: Decodable, Hashable, Sendable, Identifiable {
     var remoteID: String?
 
     /// Ce que la plupart des œuvres n'ont pas : leur fiche, demandée au musée quand on l'ouvre.
-    private struct Extra: Hashable, Sendable {
+    fileprivate struct Extra: Hashable, Sendable {
         var life, dimensions, text, page, gallery: String?
         var ratio: Double?
         var thumb, large: [Int]?
     }
-    private final class Box: Hashable, Sendable {
-        let value: Extra
-        init(_ value: Extra) { self.value = value }
+    final class Box: Hashable, Sendable {
+        fileprivate let value: Extra
+        fileprivate init(_ value: Extra) { self.value = value }
         static func == (a: Box, b: Box) -> Bool { a.value == b.value }
         func hash(into hasher: inout Hasher) { hasher.combine(value) }
     }
-    private var box: Box?
+    private(set) var box: Box?
     private var extra: Extra {
         get { box?.value ?? Extra() }
         set { box = newValue == Extra() ? nil : Box(newValue) }
@@ -80,8 +80,8 @@ struct CollectionWork: Decodable, Hashable, Sendable, Identifiable {
     private static let small = "?width=250", big = "?width=1280"
     /// Les adresses des images : « * » y tient lieu du début de celles de Wikimedia Commons, et
     /// « = » seul dit « la même que la vignette, en 1280 pixels ».
-    private var shortThumb: String?
-    private var shortImage: String?
+    private(set) var shortThumb: String?
+    private(set) var shortImage: String?
 
     private static func short(_ address: String?) -> String? {
         guard let address, address.hasPrefix(commons) else { return address }
@@ -126,6 +126,14 @@ struct CollectionWork: Decodable, Hashable, Sendable, Identifiable {
         self.imageURL = imageURL
     }
 
+    /// Telle qu'elle était rangée.
+    init(id: String, title: String, artist: String, date: String?, year: Int?, medium: String?, category: String?, origin: String?,
+         museum: String, remoteID: String?, shortThumb: String?, shortImage: String?, box: Box?) {
+        (self.id, self.title, self.artist, self.date, self.year) = (id, title, artist, date, year)
+        (self.medium, self.category, self.origin, self.museum, self.remoteID) = (medium, category, origin, museum, remoteID)
+        (self.shortThumb, self.shortImage, self.box) = (shortThumb, shortImage, box)
+    }
+
     enum CodingKeys: String, CodingKey {
         case id = "i", title = "t", artist = "a", life = "v", date = "d", year = "y", medium = "m"
         case dimensions = "s", category = "c", origin = "o", text = "x", imageURL = "u", page = "w"
@@ -144,6 +152,9 @@ struct CollectionWork: Decodable, Hashable, Sendable, Identifiable {
                       thumb: try c.decodeIfPresent([Int].self, forKey: .thumb), large: try c.decodeIfPresent([Int].self, forKey: .large))
     }
 
+    /// La catégorie des œuvres qui n'en ont pas.
+    static let otherCategory = "Autres objets"
+
     /// « Vincent van Gogh · 1889 ».
     var byline: String { [displayArtist(artist), date ?? ""].filter { !$0.isEmpty }.joined(separator: " · ") }
 
@@ -158,7 +169,7 @@ struct WorldCollections: Decodable, Sendable {
     var version: Int
     var date: String
     var museums: [CollectionMuseum]
-    var works: [CollectionWork]
+    var works: WorkList
 
     /// Les favoris des collections : `monde/<identifiant>`.
     static let favoritePrefix = "monde"
@@ -239,6 +250,12 @@ struct WingRule: @unchecked Sendable {
         return year >= from ?? .min && year <= to ?? .max
     }
 
+    /// Celles de la période et des catégories demandées, triées sans composer les autres.
+    func near(_ works: WorkList) -> WorkList {
+        let works = works.of(year: dates)
+        return categories.isEmpty ? works : works.of(categories: categories)
+    }
+
     func matches(_ w: CollectionWork) -> Bool {
         func found(_ pattern: NSRegularExpression, _ text: String) -> Bool {
             pattern.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
@@ -275,28 +292,28 @@ struct WeeklyShow: Hashable, Sendable, Identifiable {
 /// Le texte de recherche de toutes les œuvres, bout à bout : une chaîne par œuvre prendrait trois
 /// fois plus de place, et se chercherait moins vite.
 struct SearchText: Sendable {
-    private var bytes: [UInt8] = []
-    private var ends: [Int] = []
+    private var writer = ByteWriter()
+    private var bytes: FrozenBytes?
+    private var ends: [UInt32] = []
 
     mutating func append(_ text: String) {
-        bytes.append(contentsOf: text.utf8)
-        ends.append(bytes.count)
+        writer.append(text.utf8)
+        ends.append(UInt32(writer.count))
     }
 
-    /// Rend la place réservée en trop : une vraie copie, à la bonne taille.
-    mutating func finish() { bytes = bytes.withUnsafeBufferPointer { Array($0) } }
+    /// Le texte est complet : la recherche peut commencer.
+    mutating func finish() { bytes = writer.finish() }
 
     /// Le rang de chaque œuvre qui contient tous les mots, tant que `body` rend `true`.
     func forEach(containing words: [String], _ body: (Int) -> Bool) {
         let words = words.map { Array($0.utf8) }
-        bytes.withUnsafeBytes { all in
-            guard let base = all.baseAddress else { return }
-            var start = 0
-            for (i, end) in ends.enumerated() {
-                let found = words.allSatisfy { memmem(base + start, end - start, $0, $0.count) != nil }
-                start = end
-                if found, !body(i) { return }
-            }
+        guard let bytes, let base = bytes.all.baseAddress else { return }
+        var start = 0
+        for (i, end) in ends.enumerated() {
+            let end = Int(end)
+            let found = words.allSatisfy { memmem(base + start, end - start, $0, $0.count) != nil }
+            start = end
+            if found, !body(i) { return }
         }
     }
 }
@@ -305,9 +322,8 @@ struct SearchText: Sendable {
 /// catégorie, par siècle, par artiste, et le texte de recherche de chaque œuvre.
 struct CollectionIndex: Sendable {
     let collections: WorldCollections
-    private let positions: [String: Int]
     private let searchText: SearchText
-    private let byArtist: [String: [Int]]
+    private let byArtist: [String: [UInt32]]
     let categories: [(name: String, count: Int)]
     /// Les siècles (rang de `centuryRank`) et leur nombre d'œuvres, du plus ancien.
     let centuries: [(rank: Int, title: String, count: Int)]
@@ -318,17 +334,14 @@ struct CollectionIndex: Sendable {
 
     init(_ collections: WorldCollections) {
         self.collections = collections
-        var positions: [String: Int] = [:]
         var searchText = SearchText()
-        var byArtist: [String: [Int]] = [:]
-        var categories: [String: Int] = [:]
+        var byArtist: [String: [UInt32]] = [:]
         var centuries: [Int: (title: String, count: Int)] = [:]
         let translated = AppLanguage.current != .fr
         // La clé de chaque nom d'artiste, calculée une fois par nom (des dizaines de milliers de
         // noms pour plus de cent mille œuvres).
         var keyOfName: [String: String] = [:]
         for (i, w) in collections.works.enumerated() {
-            positions[w.id] = i
             let artist: String
             if let known = keyOfName[w.artist] {
                 artist = known
@@ -341,18 +354,16 @@ struct CollectionIndex: Sendable {
             searchText.append(folded(
                 "\(w.title) \(w.artist) \(w.date ?? "") \(w.medium ?? "") \(category) \(w.origin ?? "") \(w.museum)"
             ))
-            byArtist[artist, default: []].append(i)
-            categories[w.category ?? "Autres objets", default: 0] += 1
+            byArtist[artist, default: []].append(UInt32(i))
             if let y = w.year {
                 let rank = centuryRank(y)
                 centuries[rank, default: (centuryLabel(y), 0)].count += 1
             }
         }
-        self.positions = positions
         searchText.finish()
         self.searchText = searchText
         self.byArtist = byArtist
-        self.categories = categories.map { ($0.key, $0.value) }.sorted { $0.count > $1.count }
+        self.categories = collections.works.categories
         self.centuries = centuries.map { ($0.key, $0.value.title, $0.value.count) }.sorted { $0.rank < $1.rank }
         self.artistKeys = Set(byArtist.keys).subtracting(["", ArtistKey.of("Artiste inconnu")])
     }
@@ -365,7 +376,7 @@ struct CollectionIndex: Sendable {
         return byArtist.compactMap { key, indices in
             guard !key.isEmpty, key != unknown else { return nil }
             var names: [String: Int] = [:]
-            for i in indices { names[collections.works[i].artist, default: 0] += 1 }
+            for w in collections.works.at(indices) { names[w.artist, default: 0] += 1 }
             let name = names.max { $0.value < $1.value || ($0.value == $1.value && $0.key > $1.key) }?.key ?? key
             return (key, name, indices.count)
         }
@@ -393,7 +404,7 @@ struct CollectionIndex: Sendable {
             let keys = Set(names.map(ArtistKey.of)).intersection(artistKeys)
             let room = rule?.hasConditions == true ? limit / 2 : limit
             for key in keys.sorted() {
-                let works = (byArtist[key] ?? []).map { collections.works[$0] }
+                let works = collections.works.at(byArtist[key] ?? [])
                     .filter { flat.contains($0.category ?? "") && rule?.dates($0.year) != false && hangs($0) }
                 result += spread(byDate(works), max(4, room / keys.count))
             }
@@ -401,7 +412,7 @@ struct CollectionIndex: Sendable {
         }
         if let rule, rule.hasConditions {
             let taken = Set(result.map(\.id))
-            result += spread(byDate(collections.works.filter { rule.matches($0) && !taken.contains($0.id) && hangs($0) }), limit - result.count)
+            result += spread(byDate(rule.near(collections.works).filter { rule.matches($0) && !taken.contains($0.id) && hangs($0) }), limit - result.count)
         }
         return byDate(result)
     }
@@ -415,38 +426,35 @@ struct CollectionIndex: Sendable {
 
     /// La première œuvre d'un artiste (pour sa vignette).
     func firstWork(ofArtist key: String) -> CollectionWork? {
-        byArtist[key]?.first.map { collections.works[$0] }
+        byArtist[key]?.first.map { collections.works[Int($0)] }
     }
 
     func work(_ id: String) -> CollectionWork? {
-        positions[id].map { collections.works[$0] }
+        collections.works.packed.position(id).map { collections.works[$0] }
     }
 
     /// Les œuvres d'un filtre (au plus `limit`).
-    func works(_ filter: CollectionFilter, limit: Int = .max) -> [CollectionWork] {
+    func works(_ filter: CollectionFilter, limit: Int = .max) -> WorkList {
         let all = collections.works
-        var result: [CollectionWork] = []
-        func add(_ w: CollectionWork) -> Bool {
-            result.append(w)
-            return result.count < limit
-        }
         switch filter {
         case .all:
-            return Array(all.prefix(limit))
+            return limit < all.count ? all.at(0..<UInt32(limit)) : all
         case .museum(let key):
-            for w in all where w.museum == key { if !add(w) { break } }
+            return all.of(museum: key, limit: limit)
         case .category(let name):
-            for w in all where (w.category ?? "Autres objets") == name { if !add(w) { break } }
+            return all.of(categories: [name], limit: limit)
         case .century(let rank):
-            for w in all where w.year.map(centuryRank) == rank { if !add(w) { break } }
+            return all.of(year: { $0.map(centuryRank) == rank }, limit: limit)
         case .artist(let name):
-            return (byArtist[ArtistKey.of(name)] ?? []).prefix(limit).map { all[$0] }
+            return all.at((byArtist[ArtistKey.of(name)] ?? []).prefix(limit))
         case .search(let query):
             let words = Self.searchWords(query)
-            guard !words.isEmpty else { return [] }
-            searchText.forEach(containing: words) { add(all[$0]) }
+            var found: [UInt32] = []
+            if !words.isEmpty, limit > 0 {
+                searchText.forEach(containing: words) { found.append(UInt32($0)); return found.count < limit }
+            }
+            return all.at(found)
         }
-        return result
     }
 
     /// Les mots d'une recherche, sans accents ni majuscules.
@@ -496,7 +504,7 @@ struct CollectionIndex: Sendable {
         }
         let unknown = ArtistKey.of("Artiste inconnu")
         /// Douze œuvres avec image et titre, deux au plus d'un même artiste s'il y en a plusieurs.
-        func hang(_ works: [CollectionWork], perArtist: Int) -> [CollectionWork] {
+        func hang(_ works: WorkList, perArtist: Int) -> [CollectionWork] {
             let ranked = works.filter { $0.thumbURL != nil && $0.title != "Sans titre" }
                 .map { (rank: rank($0.id), work: $0) }.sorted { ($0.rank, $0.work.id) < ($1.rank, $1.work.id) }
             var (hung, artists, titles): ([CollectionWork], [String: Int], Set<String>) = ([], [:], [])
@@ -518,7 +526,7 @@ struct CollectionIndex: Sendable {
         }
         let museums = collections.museums.filter { $0.count >= 40 }.map { (name: $0.key, filter: CollectionFilter.museum($0.key)) }
         let artists = byArtist.filter { $0.value.count >= 20 && artistKeys.contains($0.key) }
-            .map { (name: $0.key, filter: CollectionFilter.artist(collections.works[$0.value[0]].artist)) }
+            .map { (name: $0.key, filter: CollectionFilter.artist(collections.works[Int($0.value[0])].artist)) }
         let genres = categories.filter { $0.count >= 100 && $0.name != "Autres objets" }.map { (name: $0.name, filter: CollectionFilter.category($0.name)) }
         return draw(.museum, museums, 2) + draw(.artist, artists, 1) + draw(.category, genres, 1)
     }
