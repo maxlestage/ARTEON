@@ -5,6 +5,8 @@ include:
 settings:
   base:
     SWIFT_INCLUDE_PATHS: $(SRCROOT)/../crates/arteon-ios/include
+    # La bibliothèque du simulateur est celle des Mac Apple Silicon.
+    EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64
 targets:
   ARTEON:
     settings:
