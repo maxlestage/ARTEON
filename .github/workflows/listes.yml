@@ -17,6 +17,7 @@ on:
   push:
     paths:
       - "outils/listes_wikidata.py"
+      - "outils/publier_listes.sh"
       - "outils/monde/wikidata.json"
       - ".github/workflows/listes.yml"
 
@@ -49,22 +50,11 @@ jobs:
           MUSEES: ${{ inputs.musees }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          publier() (
-            cd "$RUNNER_TEMP/listes"
-            rm -rf ./*.neuf .git
-            test -f etat.json || return 0
-            git init -q -b listes
-            git add -A
-            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-              commit -qm "Les listes du $(date +%F)"
-            git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" \
-              push -q --force "https://github.com/$GITHUB_REPOSITORY.git" listes
-          )
           fin=$((SECONDS + 300 * 60))
           while :; do
             code=0
             python3 outils/listes_wikidata.py "$RUNNER_TEMP/listes" --minutes 20 $MUSEES || code=$?
-            publier
+            outils/publier_listes.sh "$RUNNER_TEMP/listes" wikidata
             [ "$code" = 3 ] || break
             [ -z "$MUSEES" ] && [ "$SECONDS" -lt "$fin" ] || break
           done

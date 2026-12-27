@@ -1,0 +1,58 @@
+# Les œuvres libres du Rijksmuseum, d'après ses données ouvertes (outils/liste_rijksmuseum.py),
+# rangées dans la branche « listes », dossiers rijks/ (ce que lit l'application) et _rijks/ (tout).
+#
+# La première récolte (850 000 fiches, 50 par page) dure une dizaine d'heures : trois passages à la
+# suite, chacun reprenant où l'autre s'est arrêté. Ensuite, ce qui a changé, une fois par semaine ;
+# les autres jours, le passage s'arrête aussitôt.
+name: Liste du Rijksmuseum
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+  push:
+    paths:
+      - "outils/liste_rijksmuseum.py"
+      - ".github/workflows/rijksmuseum.yml"
+
+concurrency:
+  group: rijksmuseum
+
+permissions:
+  contents: write
+
+jobs:
+  recolte:
+    name: Passage ${{ matrix.passage }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    strategy:
+      max-parallel: 1
+      matrix:
+        passage: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: La récolte d'avant
+        run: |
+          mkdir -p "$RUNNER_TEMP/listes"
+          if git fetch --depth 1 origin listes; then
+            git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/listes"
+          fi
+
+      # Publiée toutes les quarante minutes : ce qui est fait n'est pas perdu.
+      - name: Demander au Rijksmuseum, et publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          fin=$((SECONDS + 280 * 60))
+          while :; do
+            code=0
+            avant=$(cat "$RUNNER_TEMP/listes/_rijks/etat.json" 2>/dev/null || true)
+            python3 outils/liste_rijksmuseum.py "$RUNNER_TEMP/listes" --minutes 40 || code=$?
+            [ "$code" = 0 ] || [ "$code" = 3 ] || [ "$code" = 4 ] || exit "$code"
+            if [ "$avant" != "$(cat "$RUNNER_TEMP/listes/_rijks/etat.json" 2>/dev/null)" ]; then
+              outils/publier_listes.sh "$RUNNER_TEMP/listes" rijks
+            fi
+            [ "$code" = 3 ] && [ "$SECONDS" -lt "$fin" ] || break
+          done

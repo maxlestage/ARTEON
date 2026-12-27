@@ -28,9 +28,11 @@ Règles, pour chaque tâche :
   Gallery (Londres), Offices, Ermitage, Vienne, Yale… : environ 112 000 œuvres (27 décembre 2026).
 - [x] Wellcome Collection (Londres), par son API ouverte : 21 730 peintures, dessins et estampes d'avant
   1931, moisson complète mesurée (27 décembre 2026).
-- [ ] Rijksmuseum : son API ouverte compte 391 867 estampes, 49 155 dessins et 122 702 photographies avec
-  image, mais la recherche ne donne que des identifiants et la moisson (OAI-PMH) répond en XML, par
-  petites pages. Trop pour un téléphone : trouver un choix raisonnable, et lire le XML.
+- [ ] Rijksmuseum : ses 850 431 fiches ouvertes sont récoltées par GitHub (`.github/workflows/rijksmuseum.yml`,
+  `outils/liste_rijksmuseum.py`), une dizaine d'heures la première fois ; 88 % de l'échantillon est libre, avec
+  image. L'application en lira 60 000, chaque artiste compris. Reste, une fois la liste publiée : remplacer le
+  `rijksmuseum` de Wikidata par `rijks` dans `moisson.json`, traduire les types néerlandais, mesurer ; puis
+  relever le plafond quand la mémoire de l'application aura baissé.
 - [ ] Musées de Paris (Petit Palais, Carnavalet…) et Louvre : même recherche dans leurs données ouvertes.
 - [x] 47 musées de plus par Wikidata (Munich, Tate, British Museum, Taipei, Tokyo, São Paulo,
   Wellington…) : 53 573 œuvres mesurées, 27 décembre 2026. En tout, environ 375 000 œuvres de 81
