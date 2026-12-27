@@ -52,9 +52,9 @@ Règles, pour chaque tâche :
 - [x] 47 musées de plus par Wikidata (Munich, Tate, British Museum, Taipei, Tokyo, São Paulo,
   Wellington…) : 53 573 œuvres mesurées, 27 décembre 2026. En tout, environ 375 000 œuvres de 81
   musées, sans compter le SMK.
-- [ ] 55 musées de plus par Wikidata (23 reçus : 32 526 œuvres lues par l'application, 32 en attente) : Pékin, Shanghai, Buenos Aires, São Paulo, Rio, La Havane, Erevan,
-  puis Écosse, pays de Galles, Gand, Dresde, Versailles, Petit Palais, Bratislava… Listes demandées à
-  GitHub ; reste à mesurer les œuvres reçues, puis à cocher.
+- [x] 55 musées de plus par Wikidata (Pékin, Shanghai, Buenos Aires, São Paulo, Rio, La Havane, Erevan,
+  Écosse, pays de Galles, Gand, Dresde, Versailles, Petit Palais, Bratislava…) : 54 listes publiées,
+  82 286 œuvres (27 décembre 2026) ; le Museu Paulista est redemandé chaque semaine.
 - [ ] Afrique, Inde, Corée, Iran, Turquie, Amérique ancienne : trois listes du Met par ses données ouvertes CC0
   (`outils/liste_met.py`, `.github/workflows/met.yml`) : islam 12 371 œuvres, Asie 19 996 (choisies sur
   25 887, le Japon et la Chine en dernier), Afrique, Océanie et Amériques 6 039 ; 1 022 artistes. Iran 5 347,
@@ -102,7 +102,7 @@ Règles, pour chaque tâche :
 - [x] La mémoire : 310 587 œuvres relues et indexées prennent 250 Mo au lieu de 355 (mesuré sous Linux,
   27 décembre 2026) : champs rares à part, adresses d'images abrégées, noms partagés, texte de recherche
   bout à bout. Une recherche prend 16 à 34 ms, avec les mêmes résultats. Avec les listes du même jour :
-  419 109 œuvres, 337 Mo. À mesurer encore sur un vrai
+  419 109 œuvres, 337 Mo ; avec le Met, la Finlande et le Smithsonian : 482 640 œuvres, 373 Mo. À mesurer encore sur un vrai
   iPhone, puis à baisser avant d'en ajouter beaucoup plus.
 
 ## 3. ARTEON 2.0 (Rust, wgpu ; Web, iOS, VR)
