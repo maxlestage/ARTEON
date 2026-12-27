@@ -40,8 +40,9 @@ Règles, pour chaque tâche :
   GitHub ; reste à mesurer les œuvres reçues, puis à cocher.
 - [ ] Afrique, Inde, Corée, Iran, Turquie : presque rien dans Wikidata (moins de 100 œuvres libres par
   musée) ; chercher les fonds ouverts des musées eux-mêmes.
-- [x] Les titres manquants des listes Wikidata, repris du nom de la photo sur Commons
-  (`titre_du_fichier`) : 1 268 des 1 440 œuvres sans titre, surtout à Shanghai, Gand et Buenos Aires.
+- [x] Les titres absents en anglais (1 658 des 1 877 œuvres du Petit Palais, 1 448 à Tallinn, 1 007 à
+  Bratislava…) : ceux de Wikidata dans une autre langue, le français d'abord, sinon le nom de la photo sur
+  Commons (`nommer`, `outils/listes_wikidata.py`). Essayé sur 500 œuvres : toutes ont un titre.
 - [x] Annuaire et noms des artistes (`outils/noms_artistes.py`, d'après les listes Wikidata) : 2 166 formes
   d'un nom réunies avec l'artiste de l'annuaire (« J. M. W. Turner » et William Turner, « Ilya Repin » et
   Ilia Répine), soit 23 818 œuvres mieux rangées, et 938 artistes nouveaux (27 décembre 2026).

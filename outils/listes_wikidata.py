@@ -9,8 +9,8 @@ coup : des centaines d'appareils n'ont plus à refaire les mêmes requêtes, lou
 
   {"oeuvres": [[id, titre, artiste, naissance, mort, année, fin, type, technique, image], …]}
 
-« image » est le nom du fichier de Wikimedia Commons, déjà encodé ; il donne le titre quand
-Wikidata n'en a pas en anglais. Le dossier garde la liste
+« image » est le nom du fichier de Wikimedia Commons, déjà encodé. Sans titre
+en anglais, celui d'une autre langue sert (LANGUES), puis le nom de ce fichier. Le dossier garde la liste
 d'avant d'un musée si Wikidata ne répond pas, ou s'il donne bien moins d'œuvres qu'alors ; un
 résumé est écrit dans <dossier>/etat.json. Une liste de moins de RECENTE jours n'est pas refaite (sauf
 si sa requête a changé, ou si le musée est nommé) : une moisson arrêtée reprend où elle en était. Fini
@@ -39,6 +39,8 @@ PAR_PAGE = 5000
 RECENTE = 5
 CHAMPS = ("id", "titre", "nom", "ne", "mort", "annee", "fin", "type", "technique", "image")
 DERNIERE_ANNEE, DERNIERE_MORT = 1930, 1955
+# Les langues d'un titre qui manque en anglais, dans l'ordre ; ensuite n'importe laquelle.
+LANGUES = ("fr", "es", "it", "de", "pt", "nl")
 
 
 # Le temps entre deux requêtes ; une fois que Wikidata a refusé, une par minute (sa limite en panne).
@@ -84,6 +86,29 @@ def libre(o):
     annees = [nombre(o[c]) for c in ("annee", "fin")]
     mort = nombre(o["mort"])
     return not any(a is not None and a > DERNIERE_ANNEE for a in annees) and (mort is None or mort <= DERNIERE_MORT)
+
+
+def titres(ids):
+    """Les titres d'œuvres qui n'en ont pas en anglais, dans la première des LANGUES qui en a un."""
+    trouves = {}
+    for debut in range(0, len(ids), 250):
+        valeurs = " ".join("wd:" + i for i in ids[debut:debut + 250])
+        for ligne in demander("PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> "
+                              f"SELECT ?o ?t WHERE {{ VALUES ?o {{ {valeurs} }} ?o rdfs:label ?t }}"):
+            langue = ligne["t"].get("xml:lang", "")
+            rang_langue = LANGUES.index(langue) if langue in LANGUES else len(LANGUES)
+            candidat = (rang_langue, langue, ligne["t"]["value"].strip())
+            cle = ligne["o"]["value"].rsplit("/", 1)[1]
+            if candidat[2] and (cle not in trouves or candidat < trouves[cle]):
+                trouves[cle] = candidat
+    return {cle: t for cle, (_, _, t) in trouves.items()}
+
+
+def nommer(lignes):
+    """Donne un titre aux œuvres qui n'en ont pas."""
+    sans = [o[0] for o in lignes if not o[1] and re.fullmatch(r"Q\d+", o[0])]
+    autres = titres(sans) if sans else {}
+    return [o if o[1] else [o[0], autres.get(o[0]) or titre_du_fichier(o[9], o[2]), *o[2:]] for o in lignes]
 
 
 # Ce qui, dans le nom d'une photo, n'est pas le titre de l'œuvre.
@@ -133,7 +158,6 @@ def oeuvres(musee):
             o = {c: ligne.get(c, {}).get("value", "").strip() for c in CHAMPS}
             if o["id"] and "Special:FilePath/" in o["image"] and libre(o):
                 o["image"] = o["image"].split("Special:FilePath/")[1]
-                o["titre"] = o["titre"] or titre_du_fichier(o["image"], o["nom"])
                 trouvees.setdefault(o["id"], [o[c] for c in CHAMPS])
     # Toujours dans le même ordre : une liste qui n'a pas changé garde son empreinte.
     return sorted(trouvees.values(), key=rang)
@@ -157,10 +181,10 @@ def lire(dossier):
 
 
 def completer(dossier):
-    """Donne leur titre aux œuvres d'une liste faite avant que `titre_du_fichier` existe."""
+    """Donne leur titre aux œuvres d'une liste faite avant que `nommer` existe."""
     for fichier in dossier.glob("*.json"):
         lignes = json.loads(fichier.read_text(encoding="utf-8"))["oeuvres"]
-        neuves = [o if o[1] else [o[0], titre_du_fichier(o[9], o[2]), *o[2:]] for o in lignes]
+        neuves = nommer(lignes)
         if neuves != lignes:
             fichier.write_text(page(neuves), encoding="utf-8")
 
@@ -200,7 +224,14 @@ def main():
     fichier = sortie / "etat.json"
     etat = json.loads(fichier.read_text(encoding="utf-8")) if fichier.exists() else {}
     for cle in etat:
-        completer(sortie / cle)
+        if not etat[cle].get("titres"):
+            try:
+                completer(sortie / cle)
+                etat[cle]["titres"] = True
+            except Occupe as erreur:
+                print(f"{cle} : {erreur} ; ses titres seront pour la prochaine fois", flush=True)
+                break
+    for cle in etat:
         etat[cle]["contenu"] = contenu(sortie / cle)
     if etat:
         fichier.write_text(json.dumps(etat, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
@@ -222,7 +253,12 @@ def main():
         cle, avant = musee["cle"], lire(sortie / musee["cle"])
         try:
             lignes = oeuvres(musee)
-            refus = 0
+            refus, titrees = 0, True
+            try:
+                lignes = nommer(lignes)
+            except Occupe:
+                # La liste sert déjà ; `completer` lui donnera ses titres au prochain passage.
+                titrees = False
         except Occupe as erreur:
             print(f"{cle} : {erreur} ; la liste d'avant ({avant} œuvres) reste", flush=True)
             refus += 1
@@ -231,7 +267,7 @@ def main():
                 break
             continue
         reste -= 1
-        e = {"date": time.strftime("%Y-%m-%d", time.gmtime()), "oeuvres": len(lignes), "requete": empreinte(musee)}
+        e = {"date": time.strftime("%Y-%m-%d", time.gmtime()), "oeuvres": len(lignes), "requete": empreinte(musee), "titres": titrees}
         if not lignes or len(lignes) * 2 < avant:
             print(f"::warning::{cle} : {len(lignes)} œuvres contre {avant} avant ; la liste d'avant reste", flush=True)
             e["oeuvres"] = avant
