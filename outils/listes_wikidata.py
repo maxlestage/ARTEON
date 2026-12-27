@@ -135,7 +135,20 @@ def oeuvres(musee):
                 o["image"] = o["image"].split("Special:FilePath/")[1]
                 o["titre"] = o["titre"] or titre_du_fichier(o["image"], o["nom"])
                 trouvees.setdefault(o["id"], [o[c] for c in CHAMPS])
-    return list(trouvees.values())
+    # Toujours dans le même ordre : une liste qui n'a pas changé garde son empreinte.
+    return sorted(trouvees.values(), key=rang)
+
+
+def rang(o):
+    return int(o[0][1:]) if o[0][1:].isdigit() else 0, o[0]
+
+
+def contenu(dossier):
+    """L'empreinte d'une liste : l'application ne retélécharge que celles où elle a changé."""
+    somme = hashlib.sha256()
+    for fichier in sorted(dossier.glob("*.json"), key=lambda f: int(f.stem)):
+        somme.update(fichier.read_bytes())
+    return somme.hexdigest()[:16]
 
 
 def lire(dossier):
@@ -188,6 +201,9 @@ def main():
     etat = json.loads(fichier.read_text(encoding="utf-8")) if fichier.exists() else {}
     for cle in etat:
         completer(sortie / cle)
+        etat[cle]["contenu"] = contenu(sortie / cle)
+    if etat:
+        fichier.write_text(json.dumps(etat, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     limite = time.strftime("%Y-%m-%d", time.gmtime(debut - RECENTE * 86400))
 
     def a_jour(musee):
@@ -222,7 +238,7 @@ def main():
         else:
             ecrire(sortie / cle, lignes)
             print(f"{cle} : {len(lignes)} œuvres (avant : {avant})", flush=True)
-        etat[cle] = e
+        etat[cle] = {**e, "contenu": contenu(sortie / cle)}
         fichier.write_text(json.dumps(etat, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     print(f"{sum(e['oeuvres'] for e in etat.values())} œuvres de {len(etat)} musées ; {reste} listes à refaire", flush=True)
     sys.exit(3 if reste else 0)

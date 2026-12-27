@@ -45,8 +45,11 @@ struct HarvestMuseum: Sendable {
     var pause: Double
     var timeout: Double
     var version: Int
-    /// Le nombre de jours après lequel ses œuvres sont relues (30 sans précision).
+    /// Le nombre de jours après lequel ses œuvres sont relues (90 sans précision).
     var days: Double?
+    /// L'adresse où est écrite l'empreinte de chaque liste : une liste qui n'a pas changé n'est
+    /// pas retéléchargée.
+    var summary: String?
     var record: Record?
 
     /// Le détail d'une œuvre, demandé au musée quand on l'ouvre.
@@ -96,6 +99,7 @@ struct HarvestMuseum: Sendable {
         timeout = number("delai") ?? 30
         version = json["version"] as? Int ?? 1
         days = number("jours")
+        summary = json["etat"] as? String
         if let r = json["fiche"] as? [String: Any], let address = r["adresse"] as? String {
             record = Record(address: address, root: r["racine"] as? String,
                             fields: r["champs"] as? [String: String] ?? [:], large: r["grande"] as? String ?? "")
@@ -309,6 +313,8 @@ struct HarvestFiles: Sendable {
         var lot = 0
         var offset = 0
         var after = "0"
+        /// L'empreinte de la liste reçue, quand le musée en publie une (`HarvestMuseum.summary`).
+        var content: String?
     }
 
     init(folder: URL) {
@@ -429,8 +435,8 @@ struct Harvester: Sendable {
     var files: HarvestFiles
     var fetch: Fetch
     /// L'âge auquel une moisson complète est refaite, sauf si le musée en demande un plus court
-    /// (les listes de Wikidata changent chaque semaine).
-    var lifetime: TimeInterval = 30 * 24 * 3600
+    /// (les listes de Wikidata changent chaque semaine : leur empreinte est vérifiée chaque jour).
+    var lifetime: TimeInterval = 90 * 24 * 3600
     /// Les attentes avant de redemander une page refusée, en secondes.
     var retries: [Double] = [3, 15, 40]
 
@@ -467,8 +473,12 @@ struct Harvester: Sendable {
                 await withTaskGroup(of: Void.self) { workers in
                     for museums in hosts.values {
                         workers.addTask {
+                            var summaries: [String: [String: String]] = [:]
                             for museum in museums where !Task.isCancelled {
-                                let end = await harvest(museum) { continuation.yield((museum.key, $0, nil)) }
+                                if let address = museum.summary, summaries[address] == nil, !isFresh(files.state(museum.key), museum, Date()) {
+                                    summaries[address] = await summary(address)
+                                }
+                                let end = await harvest(museum, museum.summary.flatMap { summaries[$0] }) { continuation.yield((museum.key, $0, nil)) }
                                 continuation.yield((museum.key, 0, end == .complete))
                                 // Ce serveur demande de ralentir : ses autres musées attendront la
                                 // prochaine fois, plutôt que de le solliciter encore.
@@ -494,15 +504,25 @@ struct Harvester: Sendable {
     private enum End { case complete, stopped, slowDown }
 
     /// Moissonne un musée, depuis l'endroit atteint.
-    private func harvest(_ museum: HarvestMuseum, _ received: @Sendable (Int) -> Void) async -> End {
+    private func harvest(_ museum: HarvestMuseum, _ summary: [String: String]?, _ received: @Sendable (Int) -> Void) async -> End {
         let key = museum.key
         var state = files.state(key) ?? HarvestFiles.State(version: museum.version)
         if isFresh(state, museum, Date()) { return .complete }
+        if let summary {
+            // Pas encore publiée : ce sera pour la prochaine fois.
+            guard let content = summary[key] else { return .stopped }
+            // La même qu'à la dernière visite : elle est déjà sur l'appareil.
+            if state.complete == state.pass, state.version == museum.version, state.content == content {
+                state.finished = Date()
+                return (try? files.save(state, key)) == nil ? .stopped : .complete
+            }
+        }
         if state.complete == state.pass || state.version != museum.version {
             // Une nouvelle moisson : la précédente reste affichée en attendant.
             if state.complete != state.pass { files.remove(key, pass: state.pass) }
             state = HarvestFiles.State(version: museum.version, pass: state.pass + 1, complete: state.complete, finished: state.finished)
         }
+        if state.lot == 0, state.offset == 0 { state.content = summary?[key] }
         var known = Set(files.read(key, pass: state.pass).map(\.id))
         do {
             while state.lot < museum.lots.count {
@@ -544,6 +564,13 @@ struct Harvester: Sendable {
         } catch {
             return (error as? HTTPFailure)?.status == 429 ? .slowDown : .stopped
         }
+    }
+
+    /// Les empreintes des listes (`etat.json`, outils/listes_wikidata.py), ou `nil` sans réponse.
+    private func summary(_ address: String) async -> [String: String]? {
+        guard let url = URL(string: address), let data = try? await fetch(url, [:], 30),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: [String: Any]] else { return nil }
+        return json.mapValues { "\($0["contenu"] as? String ?? $0["date"] as? String ?? "")-\($0["oeuvres"] as? Int ?? 0)" }
     }
 
     /// La page où en est la moisson, redemandée si le musée la refuse.

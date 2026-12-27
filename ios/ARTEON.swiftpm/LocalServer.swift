@@ -147,13 +147,15 @@ enum Updates {
             .appendingPathComponent("mises-a-jour-\(build)", isDirectory: true)
     }()
 
+    /// `true` si les listes viennent d'être relues.
+    @discardableResult
     static func run(to folder: URL? = folder, embedded: LocalServer = .shared.embedded, now: Date = Date(),
-                    fetch: @escaping Harvester.Fetch = { try await Api.network($0, headers: $1, timeout: $2) }) async {
-        guard let folder else { return }
+                    fetch: @escaping Harvester.Fetch = { try await Api.network($0, headers: $1, timeout: $2) }) async -> Bool {
+        guard let folder else { return false }
         let target = folder.appendingPathComponent("monde", isDirectory: true)
         let stamp = folder.appendingPathComponent("date")
         if let last = try? FileManager.default.attributesOfItem(atPath: stamp.path)[.modificationDate] as? Date,
-           now.timeIntervalSince(last) < 24 * 3600 { return }
+           now.timeIntervalSince(last) < 24 * 3600 { return false }
         try? FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
         let received = await withTaskGroup(of: Bool.self) { group in
             for name in files {
@@ -166,6 +168,7 @@ enum Updates {
             return await group.reduce(true) { $0 && $1 }
         }
         if received { try? Data().write(to: stamp) }
+        return received
     }
 
     /// Du JSON entier, lisible par cette version, et pas nettement plus court que la liste embarquée.

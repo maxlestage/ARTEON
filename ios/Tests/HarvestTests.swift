@@ -108,6 +108,68 @@ private func harvester(_ museum: FakeMuseum, _ folder: URL, version: Int = 1, li
     }
 }
 
+/// Ce qui a été reçu une fois reste sur l'appareil d'une visite à l'autre.
+@Suite struct WorkCacheTests {
+    private let image = Data([0xFF, 0xD8, 0xFF, 0xE0] + [UInt8](repeating: 7, count: 996))
+
+    @Test func whatWasReceivedIsKept() throws {
+        let target = try folder()
+        defer { try? FileManager.default.removeItem(at: target) }
+        let record = Data("[\(String(repeating: "1,", count: 900))1]".utf8), empty = Data("[]".utf8), now = Date()
+        let cache = WorkCache(folder: target)
+        cache.put("https://a/1.jpg", image, now: now)
+        cache.put("https://a/fiche", record, now: now)
+        cache.put("https://a/vide", empty, now: now)
+        cache.put("https://a/erreur", Data("<html>".utf8), now: now)
+        cache.put("https://a/coupe", Data("[1, 2".utf8), now: now)
+        // Une autre visite, plus tard.
+        let again = WorkCache(folder: target)
+        #expect(again.get("https://a/1.jpg", now: now)?.data == image && again.get("https://a/fiche", now: now)?.data == record)
+        #expect(again.get("https://a/erreur") == nil && again.get("https://a/coupe") == nil && again.get("https://a/2.jpg") == nil)
+        let day = 24.0 * 3600
+        #expect(again.get("https://a/vide", now: now + 2 * day)?.fresh == false && again.get("https://a/fiche", now: now + 2 * day)?.fresh == true)
+        #expect(again.get("https://a/fiche", now: now + 31 * day)?.fresh == false && again.get("https://a/1.jpg", now: now + 900 * day)?.fresh == true)
+        #expect(again.size() > 2000)
+        again.erase()
+        #expect(again.size() == 0 && again.get("https://a/1.jpg") == nil)
+    }
+
+    @Test func theOldestLeavesFirst() throws {
+        let target = try folder()
+        defer { try? FileManager.default.removeItem(at: target) }
+        let cache = WorkCache(folder: target, limit: 5000), start = Date(timeIntervalSince1970: 1_700_000_000)
+        for i in 0..<8 { cache.put("\(i)", image, now: start + Double(i)) }
+        // La première vient de resservir.
+        _ = cache.get("0", now: start + 2 * 24 * 3600)
+        cache.trim()
+        #expect(cache.size() <= 5000)
+        #expect((0..<8).filter { cache.get("\($0)") != nil } == [0, 5, 6, 7])
+    }
+
+    @Test func aKeptAnswerIsNotAskedAgainAndServesOffline() async throws {
+        actor Museum {
+            private(set) var asked = 0
+            func answer(_ data: Data?) throws -> Data {
+                asked += 1
+                guard let data else { throw URLError(.notConnectedToInternet) }
+                return data
+            }
+        }
+        let target = try folder()
+        defer { try? FileManager.default.removeItem(at: target) }
+        let cache = WorkCache(folder: target), museum = Museum(), url = try #require(URL(string: "https://a/1.jpg"))
+        cache.put(url.absoluteString, image)
+        #expect(try await Api.data(url, cache: cache) { try await museum.answer(nil) } == image)
+        #expect(await museum.asked == 0)
+        // Une fiche trop ancienne : redemandée, mais elle sert encore si le musée ne répond pas.
+        let old = try #require(URL(string: "https://a/fiche")), record = Data("[1]".utf8)
+        cache.put(old.absoluteString, record, now: Date() - 90 * 24 * 3600)
+        #expect(try await Api.data(old, cache: cache) { try await museum.answer(nil) } == record)
+        #expect(try await Api.data(old, cache: cache) { try await museum.answer(Data("[2]".utf8)) } == Data("[2]".utf8))
+        #expect(await museum.asked == 2)
+    }
+}
+
 @Suite struct HarvestTests {
     @Test func everyWorkOfAMuseumIsCollectedAndKept() async throws {
         let target = try folder()
@@ -121,7 +183,7 @@ private func harvester(_ museum: FakeMuseum, _ folder: URL, version: Int = 1, li
         #expect(works[1].id == "essai-n-1" && works[1].remoteID == "n 1")
         #expect(works[1].year == 1880 && works[1].category == "Peinture" && works[1].thumbURL == "https://essai.org/img1.jpg")
         #expect(h.collected().museums.map(\.count) == [5])
-        // Finie : rien n'est redemandé avant un mois.
+        // Finie : rien n'est redemandé avant longtemps.
         #expect(!h.isNeeded())
         await h.run { _ in }
         #expect(await museum.asked == [0, 2, 4])
@@ -188,10 +250,49 @@ private func harvester(_ museum: FakeMuseum, _ folder: URL, version: Int = 1, li
         #expect(h.collected().museums.count == 2 && !h.isNeeded())
     }
 
-    /// Les listes, refaites chaque semaine sur GitHub, sont relues aussi souvent ; pas les musées
+    /// Une liste gardée n'est retéléchargée que si son empreinte a changé.
+    @Test func anUnchangedListIsNotDownloadedAgain() async throws {
+        actor Lists {
+            private(set) var pages = 0, summaries = 0
+            var content: String? = "a"
+            func set(_ content: String?) { self.content = content }
+            func answer(_ url: URL) throws -> Data {
+                if url.lastPathComponent == "etat.json" {
+                    summaries += 1
+                    return Data((content.map { #"{"essai":{"date":"2026-12-27","oeuvres":1,"contenu":"\#($0)"}}"# } ?? "{}").utf8)
+                }
+                pages += 1
+                return Data(#"[{"id":"1","t":"\#(content ?? "")","a":"Monet","d":"1880","m":1926,"i":"i","k":"Painting"}]"#.utf8)
+            }
+        }
+        let target = try folder()
+        defer { try? FileManager.default.removeItem(at: target) }
+        var plan = try plan()
+        plan.museums[0].summary = "https://essai.org/etat.json"
+        let lists = Lists()
+        // `lifetime: 0` : à vérifier à chaque ouverture.
+        let h = Harvester(plan: plan, files: HarvestFiles(folder: target), fetch: { url, _, _ in try await lists.answer(url) }, lifetime: 0, retries: [])
+        await lists.set(nil)
+        await h.run { _ in }
+        #expect(await lists.pages == 0)
+        await lists.set("a")
+        for _ in 0..<3 { await h.run { _ in } }
+        #expect(await lists.pages == 1)
+        #expect(await lists.summaries == 4)
+        #expect(h.collected().works.map(\.title) == ["a"])
+        await lists.set("b")
+        await h.run { _ in }
+        #expect(await lists.pages == 2)
+        #expect(h.collected().works.map(\.title) == ["b"])
+    }
+
+    /// Les listes, refaites chaque semaine sur GitHub, sont vérifiées chaque jour ; pas les musées
     /// interrogés directement.
-    @Test func weeklyListsAreReadEveryWeek() async throws {
-        for m in try realPlan().museums { #expect((m.days == 7) == m.lots[0].contains("/listes/"), "\(m.key)") }
+    @Test func listsAreCheckedEveryDay() async throws {
+        for m in try realPlan().museums {
+            let list = m.lots[0].contains("/listes/")
+            #expect((m.days == 1) == list && (m.summary != nil) == list, "\(m.key)")
+        }
         let target = try folder()
         defer { try? FileManager.default.removeItem(at: target) }
         var h = try harvester(FakeMuseum(count: 3), target, lifetime: 30 * 24 * 3600)

@@ -10,7 +10,7 @@ struct SettingsView: View {
     @State private var confirmFavorites = false
     @AppStorage("apparence") private var appearance = "auto"
     @AppStorage(AppLanguage.preferenceKey) private var language = "auto"
-    @State private var visitSize: Int64 = 0
+    @State private var cacheSize: Int64 = 0
     @State private var collectionsSize: Int64 = 0
 
     var body: some View {
@@ -77,19 +77,18 @@ struct SettingsView: View {
                 Button(L("Tout récupérer de nouveau", "Collect everything again", "Recuperar todo de nuevo"), role: .destructive) {
                     Task { await store.restartCollections() }
                 }
-                LabeledContent(L("Mémoire de la visite", "Visit memory", "Memoria de la visita"), value: visitSize.formatted(.byteCount(style: .file)))
-                Button(L("Effacer la mémoire de la visite", "Clear the visit memory", "Borrar la memoria de la visita"), role: .destructive) {
+                LabeledContent(L("Images et fiches gardées", "Saved images and details", "Imágenes y fichas guardadas"), value: cacheSize.formatted(.byteCount(style: .file)))
+                Button(L("Effacer les images et les fiches", "Clear images and details", "Borrar las imágenes y las fichas"), role: .destructive) {
                     Task {
-                        await SessionStore.shared.purge()
-                        visitSize = await SessionStore.shared.size()
+                        cacheSize = await Task.detached { WorkCache.shared.erase(); return WorkCache.shared.size() }.value
                     }
                 }
             } header: {
                 Text(L("Les œuvres du monde", "The works of the world", "Las obras del mundo"))
             } footer: {
-                Text(L("ARTEON n'a besoin d'aucun serveur : l'application est le sien. Les expositions et leurs galeries 3D sont dans l'application ; les œuvres du monde et leurs images arrivent par Internet, directement des musées. Leur liste reste sur l'appareil et se met à jour chaque mois ; la récupération s'arrête en mode Données réduites.",
-                       "ARTEON needs no server: the app is its own. The exhibitions and their 3D galleries are in the app; the works of the world and their images arrive over the Internet, directly from the museums. Their list stays on the device and is updated every month; collecting pauses in Low Data Mode.",
-                       "ARTEON no necesita ningún servidor: la aplicación es el suyo. Las exposiciones y sus galerías 3D están en la aplicación; las obras del mundo y sus imágenes llegan por Internet, directamente de los museos. Su lista queda en el dispositivo y se actualiza cada mes; la recuperación se detiene en el modo de datos reducidos."))
+                Text(L("ARTEON n'a besoin d'aucun serveur : l'application est le sien. Les expositions et leurs galeries 3D sont dans l'application ; les œuvres du monde et leurs images arrivent par Internet, directement des musées. Tout ce qui est reçu reste sur l'appareil et sert sans connexion ; seul ce qui a changé est redemandé. La récupération s'arrête en mode Données réduites.",
+                       "ARTEON needs no server: the app is its own. The exhibitions and their 3D galleries are in the app; the works of the world and their images arrive over the Internet, directly from the museums. Everything received stays on the device and works offline; only what has changed is requested again. Collecting pauses in Low Data Mode.",
+                       "ARTEON no necesita ningún servidor: la aplicación es el suyo. Las exposiciones y sus galerías 3D están en la aplicación; las obras del mundo y sus imágenes llegan por Internet, directamente de los museos. Todo lo recibido queda en el dispositivo y sirve sin conexión; solo se vuelve a pedir lo que ha cambiado. La recuperación se detiene en el modo de datos reducidos."))
             }
 
             Section {
@@ -154,7 +153,7 @@ struct SettingsView: View {
         }
         .navigationTitle(L("Réglages", "Settings", "Ajustes"))
         .task(id: store.loadingCollections) {
-            visitSize = await SessionStore.shared.size()
+            cacheSize = await Task.detached { WorkCache.shared.size() }.value
             collectionsSize = await Task.detached { HarvestFiles.standard.size() }.value
         }
         .confirmationDialog(L("Effacer tous les favoris ?", "Clear all favourites?", "¿Borrar todos los favoritos?"), isPresented: $confirmFavorites, titleVisibility: .visible) {

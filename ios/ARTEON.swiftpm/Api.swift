@@ -6,7 +6,8 @@
 //   directement aux musées et à Wikidata. Les musées sont décrits dans
 //   outils/monde/sources.json, embarqué avec le musée.
 //
-// Une seule session réseau, éphémère : ni cache sur le disque, ni cookies gardés. Rien que
+// Une seule session réseau, éphémère : ni cookies ni traces. Ce que les musées envoient est
+// gardé par l'application elle-même, pour ne pas le retélécharger : WorkCache.swift. Rien que
 // Foundation : ce fichier se teste aussi sous Linux.
 
 import Foundation
@@ -30,8 +31,7 @@ enum Api {
     /// La session de toute l'application : en mémoire seulement.
     static let session: URLSession = {
         let configuration = URLSessionConfiguration.ephemeral
-        // Pas de cache d'URLSession : la mémoire de la visite (SessionStore) garde déjà chaque
-        // réponse, et 64 Mo de mémoire vive faisaient double emploi.
+        // Pas de cache d'URLSession : WorkCache garde déjà chaque réponse sur l'appareil.
         configuration.urlCache = nil
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
         configuration.timeoutIntervalForRequest = 120
@@ -39,25 +39,28 @@ enum Api {
         return URLSession(configuration: configuration)
     }()
 
-    /// Les octets d'une adresse (une erreur si le musée ne répond pas 200) : de la mémoire
-    /// de la visite (SQLite, effacée en quittant) si l'adresse a déjà été demandée.
+    /// Les octets d'une adresse : ceux gardés sur l'appareil si elle a déjà été demandée, à cette
+    /// visite ou à une autre ; sinon ceux du musée (une erreur s'il ne répond pas 200).
     static func data(_ url: URL, headers: [String: String] = [:], timeout: TimeInterval = 20) async throws -> Data {
         // Le musée embarqué : le serveur de l'application.
         if url.scheme == LocalServer.scheme { return try await museum(url.path) }
-        #if canImport(SQLite3)
-        if let kept = await SessionStore.shared.get(url.absoluteString) { return kept }
-        #endif
-        let data = try await network(url, headers: headers, timeout: timeout)
-        #if canImport(SQLite3)
-        // Gardée pour la suite de la visite, sans faire attendre celui qui la demande (la
-        // compression d'un gros fichier prend du temps).
+        return try await data(url, cache: .shared) { try await network(url, headers: headers, timeout: timeout) }
+    }
+
+    static func data(_ url: URL, cache: WorkCache, ask: () async throws -> Data) async throws -> Data {
         let key = url.absoluteString
-        Task.detached(priority: .utility) {
-            let (stored, packed) = SessionStore.pack(data)
-            await SessionStore.shared.put(key, stored: stored, packed: packed)
+        let kept = cache.get(key)
+        if let kept, kept.fresh { return kept.data }
+        do {
+            let data = try await ask()
+            // Sans faire attendre celui qui la demande (la compression d'un gros fichier prend du temps).
+            Task.detached(priority: .utility) { cache.put(key, data) }
+            return data
+        } catch {
+            // Hors connexion, ou un musée en panne : ce qu'on avait, même un peu ancien.
+            guard let kept, !Task.isCancelled else { throw error }
+            return kept.data
         }
-        #endif
-        return data
     }
 
     /// Une demande au réseau, sans rien garder. `background` : un travail de fond, que le mode
@@ -140,6 +143,9 @@ actor MuseumMemo {
         sourcesTask = task
         return await task.value
     }
+
+    /// Les descriptions viennent d'être mises à jour : elles sont relues à la prochaine demande.
+    func refresh() { (sourcesTask, planTask) = (nil, nil) }
 
     func plan() async -> HarvestPlan? {
         let task = planTask ?? Task {

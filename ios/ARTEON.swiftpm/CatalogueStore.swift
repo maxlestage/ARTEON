@@ -109,22 +109,26 @@ final class CatalogueStore {
     }
 
     private func runHarvest() async {
-        await Updates.run()
         guard let plan = await MuseumMemo.shared.plan() else { collectionsError = true; return }
-        let harvester = Harvester(plan: plan, files: .standard) { url, headers, timeout in
+        var harvester = Harvester(plan: plan, files: .standard) { url, headers, timeout in
             try await Api.network(url, headers: headers, timeout: timeout, background: true)
         }
         loadingCollections = true
         collectionsError = false
         harvest = HarvestProgress()
+        // D'abord ce qui est déjà sur l'appareil, sans attendre le réseau.
         if collections == nil { await showCollections(harvester) }
+        if await Updates.run() {
+            await MuseumMemo.shared.refresh()
+            if let plan = await MuseumMemo.shared.plan() { harvester.plan = plan }
+        }
         if harvester.isNeeded() {
             let start = harvested
             var shown = harvested
             var shownAt = Date()
             // Seul le dernier état compte : ceux arrivés pendant qu'un index se fait sont sautés.
             let (states, continuation) = AsyncStream.makeStream(of: HarvestProgress.self, bufferingPolicy: .bufferingNewest(1))
-            let work = Task.detached(priority: .utility) {
+            let work = Task.detached(priority: .utility) { [harvester] in
                 await harvester.run { continuation.yield($0) }
                 continuation.finish()
             }
@@ -233,13 +237,13 @@ final class CatalogueStore {
 }
 
 /// Les octets des images : lus dans le musée embarqué, ou demandés au musée qui conserve
-/// l'œuvre et gardés le temps de la visite.
+/// l'œuvre et gardés sur l'appareil (WorkCache).
 actor ImageStore {
     static let shared = ImageStore()
 
     private var running: [URL: Task<Data?, Never>] = [:]
     /// Les octets reçus, peu de temps (l'image décodée est gardée par ImagePipeline, et les
-    /// octets par la mémoire de la visite) : de quoi redécoder à une autre taille.
+    /// octets par WorkCache) : de quoi redécoder à une autre taille.
     private let memory: NSCache<NSURL, NSData> = {
         let cache = NSCache<NSURL, NSData>()
         cache.totalCostLimit = 32 * 1024 * 1024

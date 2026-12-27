@@ -62,6 +62,10 @@ Règles, pour chaque tâche :
 - [x] Les œuvres paraissent au fil de leur arrivée : l'écran suit toutes les trente secondes, une liste pas
   encore publiée est redemandée à l'ouverture suivante sans retenir les autres musées, et les listes de
   Wikidata sont relues chaque semaine (27 décembre 2026).
+- [x] Rien n'est retéléchargé sans raison (`WorkCache.swift`) : images, fiches et catalogues d'artistes restent
+  sur l'appareil d'une visite à l'autre (1 Go au plus) et servent hors connexion ; une liste n'est
+  redemandée que si son empreinte a changé (`etat.json`). Mesuré avec 210 322 œuvres : 8 Ko à l'ouverture
+  au lieu de 48 Mo (27 décembre 2026).
 - [x] Les expositions éphémères de la semaine, composées dans l'application, sans réseau : deux musées, un
   artiste et un genre, douze œuvres chacun, du lundi au dimanche (0,09 s de calcul sur 310 587 œuvres,
   27 décembre 2026) ; à revoir sur un iPad.

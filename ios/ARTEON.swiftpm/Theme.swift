@@ -46,7 +46,8 @@ enum Route: Hashable {
 
 /// Les images, demandées au site (ou au musée) et décodées à la taille où elles
 /// s'affichent : les vignettes restent légères, l'image en grand garde tous ses pixels.
-/// Gardées en mémoire le temps de la visite, jamais sur l'appareil.
+/// Décodées, elles restent en mémoire le temps de la visite ; leurs fichiers restent sur
+/// l'appareil d'une visite à l'autre (WorkCache).
 ///
 /// Ce n'est plus un acteur : un acteur décodait les images une par une, et dans une galerie
 /// de centaines de vignettes chacune attendait toutes les précédentes. Les décodages se font

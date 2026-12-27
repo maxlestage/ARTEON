@@ -17,8 +17,8 @@ struct ARTEONApp: App {
     @AppStorage(AppLanguage.preferenceKey) private var language = "auto"
 
     init() {
-        // Rien d'une visite précédente : la mémoire de la visite repart de zéro.
-        SessionStore.purgeNow()
+        // Le cache des œuvres revient sous sa limite, sans retarder l'ouverture.
+        Task.detached(priority: .background) { WorkCache.shared.trim() }
     }
 
     var body: some Scene {
@@ -31,9 +31,6 @@ struct ARTEONApp: App {
                 .environment(narrator)
                 .tint(.arteonBlue)
                 .preferredColorScheme(appearance == "light" ? .light : appearance == "dark" ? .dark : nil)
-                .onReceive(NotificationCenter.default.publisher(for: UIApplication.willTerminateNotification)) { _ in
-                    SessionStore.purgeNow()
-                }
         }
         .onChange(of: language) { _, choice in
             // Le catalogue, ses index et les collections se rechargent dans la nouvelle langue ;
@@ -48,10 +45,6 @@ struct ARTEONApp: App {
             }
         }
         .onChange(of: scenePhase) { _, phase in
-            // On quitte ARTEON : la mémoire de la visite (SQLite) est effacée.
-            if phase == .background {
-                Task { await SessionStore.shared.purge() }
-            }
             // On y revient : la moisson interrompue par iOS reprend où elle en était.
             if phase == .active, store.catalogue != nil {
                 Task { await store.loadCollections() }
