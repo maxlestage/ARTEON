@@ -1,11 +1,12 @@
 # L'application iOS en Swift (ios/). Elle est son propre serveur : le musée (catalogues, images,
 # galeries 3D) est embarqué, et les œuvres du monde viennent directement des musées.
 #   1. job « musee » (Linux) : compile et exporte le musée embarqué (ios/preparer-musee.sh) ;
-#   2. job « modele » (Linux) : tests du modèle, du serveur local et de la moisson en Swift ;
-#   3. job « ios » (Mac) : compilée et testée avec Xcode 27.2 (SDK iOS 27.2, Swift 6.4),
-#      captures d'écran sur le simulateur iPad, l'App Playground à télécharger (artefact,
-#      et release « ipad » sur la branche par défaut), et envoi sur TestFlight quand les
-#      clés d'Apple sont là. Tout se règle et se lance depuis un téléphone.
+#   2. job « modele » (Linux) : tests du modèle, du serveur local et de la moisson en Swift.
+#      Sur une branche, la vérification s'arrête là, sans attendre de Mac ;
+#   3. job « ios » (Mac), sur la branche par défaut ou lancé à la main : compilée avec Xcode
+#      27.2 (SDK iOS 27.2, Swift 6.4), signée et envoyée sur TestFlight, puis l'App Playground
+#      (release « ipad »). Les tests et les captures sur le simulateur ne se font qu'à la
+#      demande (« simulateur »). Tout se règle et se lance depuis un téléphone.
 #
 # Pour l'installer sur l'iPad par TestFlight (compte Apple Developer, 99 € par an) :
 #   1. App Store Connect → Apps → « + » → Nouvelle app : iOS, nom ARTEON, identifiant de
@@ -45,10 +46,15 @@ on:
         description: "Envoyer sur TestFlight (si les clés d'Apple sont réglées)"
         type: boolean
         default: true
+      simulateur:
+        description: "Aussi les tests et les captures d'écran sur le simulateur (30 à 45 minutes de Mac)"
+        type: boolean
+        default: false
 
 concurrency:
-  group: ios-${{ github.ref }}
-  cancel-in-progress: true
+  # Un push n'arrête ni un envoi lancé à la main, ni l'envoi en cours de la branche par défaut.
+  group: ios-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' && github.ref_name != github.event.repository.default_branch }}
 
 permissions:
   contents: read
@@ -84,7 +90,8 @@ jobs:
             swift --version
             swift test
           else
-            echo "::notice::Swift n'est pas installé sur cette image : les tests tournent sur le Mac."
+            echo "::error::Swift n'est pas installé sur cette image : rien n'a été vérifié."
+            exit 1
           fi
 
   # App Store Connect préparé tout de suite (une minute, sur Linux), sans attendre les
@@ -110,8 +117,9 @@ jobs:
         run: python3 outils/app_store_connect.py
 
   ios:
-    name: Compiler, tester, capturer
+    name: Compiler, signer, envoyer
     needs: modele
+    if: github.event_name == 'workflow_dispatch' || github.ref_name == github.event.repository.default_branch
     # Un simulateur qui gèle la machine n'immobilise pas le run pendant des heures.
     timeout-minutes: 75
     permissions:
@@ -150,18 +158,9 @@ jobs:
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
           "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate --spec project.yml
 
-      # Sur une branche, on compile seulement (les tests du modèle tournent déjà sous Linux,
-      # dans le job « musee ») ; sur la branche par défaut, tous les tests sur le simulateur.
-      - name: Compiler pour le simulateur
-        if: ${{ !(github.ref_name == github.event.repository.default_branch || github.event_name == 'workflow_dispatch') }}
-        run: |
-          set -o pipefail
-          xcodebuild build -project ARTEON.xcodeproj -scheme ARTEON \
-            -destination "platform=iOS Simulator,name=$IPAD,OS=$IOS" \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
-
+      # Les mêmes tests ont déjà tourné sous Linux (job « modele »).
       - name: Tests sur le simulateur iPad
-        if: github.ref_name == github.event.repository.default_branch || github.event_name == 'workflow_dispatch'
+        if: inputs.simulateur
         run: |
           set -o pipefail
           # Le simulateur démarré d'avance : l'application (avec son musée de 200 Mo) s'y
@@ -188,6 +187,7 @@ jobs:
           fi
 
       - name: Captures d'écran (iPad et iPhone)
+        if: inputs.simulateur
         # Les captures ne bloquent jamais la suite (compilation, App Playground, TestFlight).
         continue-on-error: true
         timeout-minutes: 40
@@ -270,62 +270,12 @@ jobs:
         # Le quota d'artefacts d'un dépôt privé est vite plein : un envoi refusé
         # ne bloque jamais la suite (signature, TestFlight).
         continue-on-error: true
-        if: always()
+        if: always() && inputs.simulateur
         with:
           retention-days: 3
           name: captures
           path: ios/captures
           if-no-files-found: ignore
-
-      # Le dossier ARTEON.swiftpm seul, à télécharger sur l'iPad et à ouvrir dans Swift
-      # Playgrounds (Actions → ce run → Artifacts → ARTEON-swift-playgrounds).
-      - uses: actions/upload-artifact@v7
-        # Le quota d'artefacts d'un dépôt privé est vite plein : un envoi refusé
-        # ne bloque jamais la suite (signature, TestFlight).
-        continue-on-error: true
-        with:
-          retention-days: 3
-          name: ARTEON-swift-playgrounds
-          path: |
-            ios/ARTEON.swiftpm
-            !ios/ARTEON.swiftpm/.swiftpm
-          include-hidden-files: false
-
-      # Sur la branche par défaut : l'App Playground, musée compris, dans la
-      # release « ipad », à une adresse fixe, à ouvrir sur l'iPad avec Swift Playgrounds.
-      - name: Publier l'App Playground (release « ipad »)
-        if: github.ref_name == github.event.repository.default_branch
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          zip -qry "$RUNNER_TEMP/ARTEON.swiftpm.zip" ARTEON.swiftpm -x 'ARTEON.swiftpm/.swiftpm/*'
-          ls -la "$RUNNER_TEMP/ARTEON.swiftpm.zip"
-          notes="Toucher ARTEON.swiftpm.zip sur l'iPad, l'ouvrir dans Fichiers, puis toucher ARTEON.swiftpm : Swift Playgrounds l'ouvre. ▶ lance le musée. Le musée est dans l'application ; les œuvres du monde arrivent par Internet, directement des musées. Refait à chaque push sur la branche par défaut."
-          gh release view ipad >/dev/null 2>&1 || gh release create ipad --latest=false \
-            --title "ARTEON pour iPad (Swift Playgrounds)" --notes "$notes"
-          gh release edit ipad --notes "$notes" || true
-          gh release upload ipad "$RUNNER_TEMP/ARTEON.swiftpm.zip" --clobber
-
-      - name: Compiler pour l'appareil (sans signature)
-        if: github.ref_name == github.event.repository.default_branch || github.event_name == 'workflow_dispatch'
-        run: |
-          set -o pipefail
-          xcodebuild build -project ARTEON.xcodeproj -scheme ARTEON -configuration Release \
-            -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO
-          du -sh build/Build/Products/Release-iphoneos/ARTEON.app
-
-      - name: L'App Playground (Swift Playgrounds)
-        # Le même code, ouvert comme dans Swift Playgrounds : vérifie Package.swift.
-        if: github.ref_name == github.event.repository.default_branch || github.event_name == 'workflow_dispatch'
-        continue-on-error: true
-        working-directory: ios/ARTEON.swiftpm
-        run: |
-          set -o pipefail
-          xcodebuild -list
-          xcodebuild build -scheme ARTEON -destination "generic/platform=iOS Simulator" \
-            -derivedDataPath "$RUNNER_TEMP/playground" CODE_SIGNING_ALLOWED=NO
 
       # La clé d'API vérifiée, l'identifiant de bundle créé s'il manque, l'équipe trouvée,
       # la fiche de l'application cherchée (outils/app_store_connect.py) : EQUIPE et
@@ -371,3 +321,53 @@ jobs:
             -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" "${auth[@]}"
           rm -f "$key"
           echo "### 📲 ARTEON (Swift) ${{ github.run_number }} envoyée sur TestFlight" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Compiler pour l'appareil (sans signature)
+        # Sans envoi sur TestFlight, la compilation pour l'appareil est quand même vérifiée.
+        if: env.APP_PRETE != '1'
+        run: |
+          set -o pipefail
+          xcodebuild build -project ARTEON.xcodeproj -scheme ARTEON -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+          du -sh build/Build/Products/Release-iphoneos/ARTEON.app
+
+      # Le dossier ARTEON.swiftpm seul, à télécharger sur l'iPad et à ouvrir dans Swift
+      # Playgrounds (Actions → ce run → Artifacts → ARTEON-swift-playgrounds).
+      - uses: actions/upload-artifact@v7
+        # Le quota d'artefacts d'un dépôt privé est vite plein : un envoi refusé
+        # ne bloque jamais la suite (signature, TestFlight).
+        continue-on-error: true
+        with:
+          retention-days: 3
+          name: ARTEON-swift-playgrounds
+          path: |
+            ios/ARTEON.swiftpm
+            !ios/ARTEON.swiftpm/.swiftpm
+          include-hidden-files: false
+
+      # Sur la branche par défaut : l'App Playground, musée compris, dans la
+      # release « ipad », à une adresse fixe, à ouvrir sur l'iPad avec Swift Playgrounds.
+      - name: Publier l'App Playground (release « ipad »)
+        if: github.ref_name == github.event.repository.default_branch
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          zip -qry "$RUNNER_TEMP/ARTEON.swiftpm.zip" ARTEON.swiftpm -x 'ARTEON.swiftpm/.swiftpm/*'
+          ls -la "$RUNNER_TEMP/ARTEON.swiftpm.zip"
+          notes="Toucher ARTEON.swiftpm.zip sur l'iPad, l'ouvrir dans Fichiers, puis toucher ARTEON.swiftpm : Swift Playgrounds l'ouvre. ▶ lance le musée. Le musée est dans l'application ; les œuvres du monde arrivent par Internet, directement des musées. Refait à chaque push sur la branche par défaut."
+          gh release view ipad >/dev/null 2>&1 || gh release create ipad --latest=false \
+            --title "ARTEON pour iPad (Swift Playgrounds)" --notes "$notes"
+          gh release edit ipad --notes "$notes" || true
+          gh release upload ipad "$RUNNER_TEMP/ARTEON.swiftpm.zip" --clobber
+
+      - name: L'App Playground (Swift Playgrounds)
+        # Le même code, ouvert comme dans Swift Playgrounds : vérifie Package.swift.
+        continue-on-error: true
+        working-directory: ios/ARTEON.swiftpm
+        run: |
+          set -o pipefail
+          xcodebuild -list
+          xcodebuild build -scheme ARTEON -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath "$RUNNER_TEMP/playground" CODE_SIGNING_ALLOWED=NO

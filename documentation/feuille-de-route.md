@@ -16,10 +16,10 @@ Règles, pour chaque tâche :
 
 ## 1. Plus d'œuvres et d'artistes
 
-- [ ] Moins dépendre de Wikidata : 78 musées passent par son service de requêtes, en panne et limité à une
-  requête par minute le 27 décembre 2026. Préparer ces listes une fois par semaine dans GitHub Actions et
-  les publier en fichiers statiques (ou les embarquer) : l'application les lirait d'un coup, et les
-  musées resteraient la source des images.
+- [x] Les listes des 78 musées connus par Wikidata, préparées chaque semaine par GitHub
+  (`.github/workflows/listes.yml`, `outils/listes_wikidata.py`, branche `listes`) : l'application les lit
+  d'un coup. Un musée de plus par Wikidata : sa requête dans `outils/monde/wikidata.json`, le reste dans
+  `outils/monde/moisson.json`.
 - [ ] Images des sujets : `python3 outils/sujets_wikidata.py --images` (à relancer quand Wikidata va mieux).
 - [x] SMK (Copenhague) : la moisson marche dans l'application, sur le simulateur de la CI : déjà 18 208
   œuvres quand la capture a été prise (27 décembre 2026).

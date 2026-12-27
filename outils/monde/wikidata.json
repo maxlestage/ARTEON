@@ -1,0 +1,589 @@
+{
+ "_": "Les musées dont les œuvres viennent de Wikidata : les requêtes faites chaque semaine par outils/listes_wikidata.py (.github/workflows/listes.yml). valeurs : un lot par valeur de {v}, pour les grandes collections. Leur nom, leur ville et leur licence sont dans moisson.json.",
+ "musees": [
+  {
+   "cle": "met",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P3634 ?id . FILTER(STRENDS(?id, \"{v}\")) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } } GROUP BY ?id",
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  {
+   "cle": "washington",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P4683 ?id . FILTER(STRENDS(?id, \"{v}\")) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } } GROUP BY ?id",
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  {
+   "cle": "smithsonian",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q1192305 . FILTER(STRENDS(STR(?o), \"{v}\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } } GROUP BY ?id",
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  {
+   "cle": "louvre",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { VALUES ?c { wd:Q19675 wd:Q3044768 wd:Q3044753 } ?o wdt:P195 ?c . FILTER(STRENDS(STR(?o), \"{v}\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"fr\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id",
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  {
+   "cle": "orsay",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q23402 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"fr\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "rijksmuseum",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q190804 . FILTER(STRENDS(STR(?o), \"{v}\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"nl\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id",
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  {
+   "cle": "prado",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q160112 . FILTER(STRENDS(STR(?o), \"{v}\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"es\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id",
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  {
+   "cle": "londres",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q180788 . FILTER(STRENDS(STR(?o), \"{v}\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id",
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  {
+   "cle": "offices",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q51252 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"it\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "ermitage",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q132783 . FILTER(STRENDS(STR(?o), \"{v}\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"ru\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id",
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  {
+   "cle": "vienne",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q95569 . FILTER(STRENDS(STR(?o), \"{v}\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"de\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id",
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  {
+   "cle": "mauritshuis",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q221092 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"nl\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "berlin",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q165631 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"de\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "belvedere",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q303139 . FILTER(STRENDS(STR(?o), \"{v}\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"de\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id",
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  {
+   "cle": "anvers",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q1471477 . FILTER(STRENDS(STR(?o), \"{v}\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"nl\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id",
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  {
+   "cle": "stockholm",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q842858 . FILTER(STRENDS(STR(?o), \"{v}\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"sv\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id",
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  {
+   "cle": "oslo",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q1132918 . FILTER(STRENDS(STR(?o), \"{v}\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"nb\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id",
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  {
+   "cle": "helsinki",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q2983474 . FILTER(STRENDS(STR(?o), \"{v}\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"fi\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id",
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  {
+   "cle": "varsovie",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q153306 . FILTER(STRENDS(STR(?o), \"{v}\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"pl\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id",
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  {
+   "cle": "francfort",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q163804 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"de\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "thyssen",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q176251 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"es\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "carnavalet",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q640447 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"fr\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "boston",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q49133 . FILTER(STRENDS(STR(?o), \"{v}\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id",
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  {
+   "cle": "philadelphie",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q510324 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "brooklyn",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q632682 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "harvard",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q3783572 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "getty",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q731126 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "los-angeles",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q1641836 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "walters",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q210081 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "munich",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q812285 . FILTER(STRENDS(STR(?o), \"{v}\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"de\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id",
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  {
+   "cle": "royale",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q1459037 . FILTER(STRENDS(STR(?o), \"{v}\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id",
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  {
+   "cle": "cracovie",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q195311 . FILTER(STRENDS(STR(?o), \"{v}\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"pl\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id",
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  {
+   "cle": "portraits-londres",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q238587 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "victoria-albert",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q213322 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "amsterdam",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q1820897 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"nl\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "tate",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q430682 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "utrecht",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q260913 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"nl\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "dublin",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q2018379 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "rotterdam",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q679527 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"nl\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "prague",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q1419555 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"cs\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "bruges",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q1948674 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"nl\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "munch",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q844926 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"nb\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "taipei",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q540668 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"zh\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "tretiakov",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q183334 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"ru\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "zurich",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q685038 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"de\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "bruxelles",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q377500 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"fr\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "barcelone",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q861252 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"ca\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "indianapolis",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q1117704 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "musee-russe",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q211043 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"ru\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "cologne",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q700959 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"de\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "british-museum",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q6373 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "berlin-xixe",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q162111 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"de\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "houston",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q1565911 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "dulwich",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q1241163 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "lille",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q2628596 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"fr\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "budapest",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q252071 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"hu\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "montpellier",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q1519002 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"fr\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "portraits-washington",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q1967614 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "barnes",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q808462 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "hambourg",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q169542 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"de\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "auckland",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q4819492 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "bale",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q194626 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"de\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "goteborg",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q1992004 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"sv\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "van-gogh",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q224124 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"nl\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "lyon",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q511 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"fr\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "otterlo",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q1051928 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"nl\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "ottawa",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q1068063 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "haarlem",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q574961 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"nl\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "melbourne",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q1464509 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "sydney",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q705551 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "tokyo",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q653433 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"ja\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "sao-paulo",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q82941 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"pt\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "adelaide",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q705557 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "tokyo-occident",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q1362629 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"ja\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "mexico",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q2097646 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t1 FILTER(LANG(?t1) IN (\"en\", \"mul\")) } OPTIONAL { ?o rdfs:label ?t2 FILTER(LANG(?t2) = \"es\") } BIND(COALESCE(?t1, ?t2) AS ?t) OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "wellington",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q915603 . BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id"
+  },
+  {
+   "cle": "yale",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q1568434 . FILTER(REGEX(STR(?o), \"{v}$\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id",
+   "valeurs": [
+    "[0-4]0",
+    "[5-9]0",
+    "[0-4]1",
+    "[5-9]1",
+    "[0-4]2",
+    "[5-9]2",
+    "[0-4]3",
+    "[5-9]3",
+    "[0-4]4",
+    "[5-9]4",
+    "[0-4]5",
+    "[5-9]5",
+    "[0-4]6",
+    "[5-9]6",
+    "[0-4]7",
+    "[5-9]7",
+    "[0-4]8",
+    "[5-9]8",
+    "[0-4]9",
+    "[5-9]9"
+   ]
+  },
+  {
+   "cle": "yale-britannique",
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q6352575 . FILTER(REGEX(STR(?o), \"{v}$\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } FILTER(COALESCE(YEAR(?m), YEAR(?d), 0) != 0) } GROUP BY ?id",
+   "valeurs": [
+    "[0-4]0",
+    "[5-9]0",
+    "[0-4]1",
+    "[5-9]1",
+    "[0-4]2",
+    "[5-9]2",
+    "[0-4]3",
+    "[5-9]3",
+    "[0-4]4",
+    "[5-9]4",
+    "[0-4]5",
+    "[5-9]5",
+    "[0-4]6",
+    "[5-9]6",
+    "[0-4]7",
+    "[5-9]7",
+    "[0-4]8",
+    "[5-9]8",
+    "[0-4]9",
+    "[5-9]9"
+   ]
+  }
+ ]
+}

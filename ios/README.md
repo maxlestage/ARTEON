@@ -10,7 +10,8 @@ propre serveur** : aucun service d'ARTEON n'est nécessaire.
 - **Les œuvres du monde arrivent par Internet, directement des musées**
   ([`Harvest.swift`](ARTEON.swiftpm/Harvest.swift)) : 83 musées
   dont le Louvre, Orsay, le Rijksmuseum, le Prado, la National Gallery de Londres, l'Ermitage, le
-  Met, Chicago, Cleveland et Yale (par leur API ouverte, ou par Wikidata et Wikimedia Commons).
+  Met, Chicago, Cleveland et Yale (par leur API ouverte, ou par les listes que GitHub tire de
+  Wikidata chaque semaine, branche `listes` ; les images viennent alors de Wikimedia Commons).
   Leur liste est gardée sur l'appareil, reprend où
   elle en était après une interruption et se refait chaque mois ; les images et les fiches
   viennent du musée quand on les regarde.
@@ -164,4 +165,6 @@ Le modèle (`Models.swift`, `Library.swift`, `LocalServer.swift`, `Harvest.swift
 Foundation : `swift test` dans `ios/` le teste sous Linux comme sur un Mac
 ([`Package.swift`](Package.swift)), et vérifie le vrai musée embarqué quand il a été
 préparé (chaque œuvre a son image, chaque exposition sa galerie, les dates se lisent, le
-jeu tire de bonnes questions). Xcode lance les mêmes tests sur le simulateur iPad.
+jeu tire de bonnes questions). Sur GitHub, un push sur une branche ne lance que ces tests, sous
+Linux ; le Mac compile et envoie sur TestFlight depuis la branche par défaut. Les mêmes tests et les
+captures d'écran sur le simulateur : Actions → Application iOS (Swift) → Run workflow → « simulateur ».

@@ -1,0 +1,74 @@
+# Les listes des musées connus par Wikidata, refaites chaque semaine sous Linux et rangées dans
+# la branche « listes » (un seul commit, remplacé à chaque fois) : l'application les lit à
+# https://raw.githubusercontent.com/maxlestage/ARTEON/listes/<musée>/0.json.
+#
+# Actions → Listes Wikidata → Run workflow pour les refaire tout de suite (« musees » : quelques
+# musées seulement, par exemple « louvre orsay »).
+name: Listes Wikidata
+
+on:
+  schedule:
+    - cron: "43 2 * * 0"
+  workflow_dispatch:
+    inputs:
+      musees:
+        description: "Les musées à refaire (vide : tous)"
+        default: ""
+  push:
+    paths:
+      - "outils/listes_wikidata.py"
+      - "outils/monde/wikidata.json"
+      - ".github/workflows/listes.yml"
+
+# Une seule à la fois, toutes branches confondues : Wikidata limite le rythme.
+concurrency:
+  group: listes
+
+permissions:
+  contents: write
+
+jobs:
+  listes:
+    name: Les listes de la semaine
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Les listes d'avant
+        run: |
+          mkdir -p "$RUNNER_TEMP/listes"
+          if git fetch --depth 1 origin listes; then
+            git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/listes"
+          fi
+
+      # Publiées toutes les vingt minutes : ce qui est fait sert tout de suite, et n'est pas perdu
+      # si le temps manque pour la suite.
+      - name: Demander à Wikidata, et publier
+        env:
+          MUSEES: ${{ inputs.musees }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          publier() (
+            cd "$RUNNER_TEMP/listes"
+            rm -rf ./*.neuf .git
+            test -f etat.json || return 0
+            git init -q -b listes
+            git add -A
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -qm "Les listes du $(date +%F)"
+            git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" \
+              push -q --force "https://github.com/$GITHUB_REPOSITORY.git" listes
+          )
+          fin=$((SECONDS + 300 * 60))
+          while :; do
+            code=0
+            python3 outils/listes_wikidata.py "$RUNNER_TEMP/listes" --minutes 20 $MUSEES || code=$?
+            publier
+            [ "$code" = 3 ] || break
+            [ -z "$MUSEES" ] && [ "$SECONDS" -lt "$fin" ] || break
+          done
+          test -f "$RUNNER_TEMP/listes/etat.json" || { echo "::error::Aucune liste"; exit 1; }
+          python3 -c "import json,sys;e=json.load(open(sys.argv[1]));print('###',sum(m['oeuvres'] for m in e.values()),'œuvres de',len(e),'musées')" \
+            "$RUNNER_TEMP/listes/etat.json" >> "$GITHUB_STEP_SUMMARY"
+          exit $((code == 3 ? 0 : code))

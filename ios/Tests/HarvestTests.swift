@@ -257,8 +257,29 @@ private func harvester(_ museum: FakeMuseum, _ folder: URL, version: Int = 1, li
             // L'image en grand vient de la fiche, ou de la moisson.
             #expect(m.record != nil || m.large != nil, "\(m.key)")
         }
-        // Un lot par chiffre : 45 000 œuvres du Met en dix demandes.
-        #expect(plan.museum("met")?.lots.count == 10)
+        // Aucun appareil ne fait les longues requêtes de Wikidata : GitHub les prépare.
+        #expect(!plan.museums.contains { $0.lots.contains { $0.contains("wikidata.org") } })
+        #expect(plan.museum("met")?.lots == ["https://raw.githubusercontent.com/maxlestage/ARTEON/listes/met/{offset}.json"])
+    }
+
+    /// Une liste préparée par outils/listes_wikidata.py : des lignes sans noms de champs.
+    @Test func aWeeklyListIsRead() throws {
+        let louvre = try #require(try realPlan().museum("louvre"))
+        let data = Data("""
+        {"oeuvres":[
+        ["Q12418","Mona Lisa","Leonardo da Vinci","1452","1519","1503","1516","painting","oil paint","Mona%20Lisa.jpg"],
+        ["Q2","Trop récente","X","1900","1980","1925","1925","painting","","b.jpg"],
+        ["Q3","Sans image","Y","","","1700","1700","painting","",""],
+        ["Q4","Buste","","","","","","sculpture","marble","c.jpg"]
+        ]}
+        """.utf8)
+        let page = try #require(louvre.page(data, try plan().categories))
+        #expect(page.received == 4 && page.works.map(\.id) == ["louvre-Q12418", "louvre-Q4"])
+        let work = page.works[0]
+        #expect(work.artist == "Leonardo da Vinci" && work.year == 1503 && work.category == "Peinture")
+        #expect(work.thumbURL == "https://commons.wikimedia.org/wiki/Special:FilePath/Mona%20Lisa.jpg?width=250")
+        #expect(work.imageURL == "https://commons.wikimedia.org/wiki/Special:FilePath/Mona%20Lisa.jpg?width=1280")
+        #expect(louvre.page(Data(#"{"oeuvres":[]}"#.utf8), try plan().categories)?.received == 0)
     }
 
     @Test func aRealAnswerIsReadAndFiltered() throws {
