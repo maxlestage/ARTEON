@@ -55,9 +55,11 @@ Règles, pour chaque tâche :
   d'un nom réunies avec l'artiste de l'annuaire (« J. M. W. Turner » et William Turner, « Ilya Repin » et
   Ilia Répine), soit 23 818 œuvres mieux rangées, et 938 artistes nouveaux (27 décembre 2026).
   Repassé sur 101 musées : 349 formes et 152 artistes de plus, 31 909 artistes dans l'annuaire.
-- [ ] Relancer `outils/noms_artistes.py` quand les 32 dernières listes sont là ; relire les 695 cas laissés
-  de côté (Claude Lorrain, Olga Boznańska…). Plus sûr encore : demander le nom français à Wikidata dans
-  `outils/listes_wikidata.py`.
+- [x] Les cas laissés de côté, relus : réglés le 27 décembre 2026. 193 formes réunies (2 945
+  œuvres : Claude Lorrain et Claude Gellée, Jan Gossaert et Jan Mabuse…) et 318 artistes ajoutés
+  (1 478 œuvres : Olga Boznańska, Hiram Powers…) ; 33 085 artistes dans l'annuaire.
+- [ ] Repasser `outils/noms_artistes.py` quand le Rijksmuseum et les deux derniers musées sont là ; 512 cas
+  incertains restent à relire (`--essai` les montre).
 
 ## 2. L'application
 

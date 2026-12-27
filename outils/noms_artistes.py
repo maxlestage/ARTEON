@@ -7,8 +7,9 @@ l'annuaire, dont les noms sont en français :
   - un artiste que l'annuaire n'a pas du tout y entre (outils/monde/annuaire.json).
 
 Deux noms ne sont réunis que si les années de naissance ET de mort sont les mêmes, et si le nom de
-famille l'est aussi (un mot rare en commun, ou sa transcription : « Shishkin », « Chichkine »). Un
-rapprochement incertain n'est ni réuni ni ajouté.
+famille l'est aussi (un mot rare en commun, ou sa transcription : « Shishkin », « Chichkine ») ; ou si
+le nom entier est le même, avec une date identique et l'autre à dix ans près. Un rapprochement incertain
+n'est ni réuni ni ajouté : il attend d'être relu, et sa réponse va dans alias.json.
 
   git fetch origin listes && git archive FETCH_HEAD | tar -x -C <dossier>
   python3 outils/noms_artistes.py <dossier> [--essai]
@@ -47,6 +48,26 @@ def proche(a, b):
 
 def mots(cle):
     return [m for m in cle.split() if m not in PETITS and len(m) > 2]
+
+
+def seuls(a, b):
+    """Les mots de `a` sans équivalent dans `b` : Jean-Michel et Jean-Étienne Liotard sont deux frères."""
+    return [x for x in a if all(proche(x, y) < 0.7 for y in b)]
+
+
+def meme_personne(cle, autre, vie, sa_vie):
+    """1 : la même, 0 : une autre, None : à relire. Ses dates ne sont pas tout à fait les mêmes."""
+    a, b = mots(cle), mots(autre)
+    ecarts = sorted(abs(x - y) if x and y else 99 for x, y in zip(vie, sa_vie))
+    ages = [bool(re.search(r"\b(elder|ancien|aine|vieux|senior|oudere)\b", c)) - bool(re.search(r"\b(younger|jeune|junior|ii)\b", c))
+            for c in (cle, autre)]
+    famille, prenom = proche(a[-1], b[-1]), proche(a[0], b[0])
+    if ages[0] * ages[1] >= 0 and ecarts[0] == 0 and ecarts[1] <= 10 and len(a) > 1 and len(b) > 1 and (
+            famille >= 0.85 and prenom >= 0.75 and not (seuls(a, b) and seuls(b, a)) or sorted(map(son, a)) == sorted(map(son, b))):
+        return 1
+    if famille >= 0.7 or prenom >= 0.8 and ecarts[1] <= 3 or set(map(son, a)) <= set(map(son, b)):
+        return None
+    return 0
 
 
 def siecle(ne, mort):
@@ -96,19 +117,22 @@ def main():
             famille, prenom = proche(siens[-1], autres[-1]), proche(siens[0], autres[0])
             if famille >= 0.8 and prenom >= 0.6:
                 meme_son.append(autre)
-            elif famille >= 0.6 or prenom >= 0.8:
+            elif famille >= 0.8 or prenom >= 0.8 or famille >= 0.6 and prenom >= 0.5:
                 douteux = True
         choix = meme_nom or meme_son
         if cle in SURS and SURS[cle] in connus:
             choix = [SURS[cle]]
+        if not choix:
+            # Le même nom de famille, mais pas les mêmes dates.
+            voisins = {k for m in siens if prenoms[m] < 12 for k in par_mot[m] if mots(k)}
+            avis = {k: meme_personne(cle, k, (ne, mort), connus[k][1:3]) for k in voisins
+                    if abs((connus[k][1] or 9999) - ne) <= 5 or abs((connus[k][2] or 9999) - mort) <= 5}
+            choix = [k for k, v in avis.items() if v]
+            douteux |= not choix and None in avis.values()
         if len(choix) == 1:
             reunis[cle] = choix[0]
             oeuvres += n
             continue
-        # Le même nom de famille et presque les mêmes dates : sans doute la même personne, mais pas sûr.
-        for m in siens:
-            if prenoms[m] < 12:
-                douteux |= any(abs((connus[k][1] or 9999) - ne) <= 5 or abs((connus[k][2] or 9999) - mort) <= 5 for k in par_mot[m])
         nom = noms.most_common(1)[0][0]
         if choix or douteux:
             doutes.append((n, nom, ne, mort))
@@ -126,6 +150,7 @@ def main():
         print("réunis :", [(k, v) for k, v in reunis.items() if k not in alias or alias[k] != v][:20])
         print("nouveaux :", sorted(nouveaux, key=lambda a: -a[3])[:60])
         print("doutes :", sorted(doutes, reverse=True)[:60])
+        print("rapprochés :", [f"{k} = {v}" for k, v in reunis.items() if connus[v][1:3] != [*map(int, vus[k][1].most_common(1)[0][0])]])
         return
     (MONDE / "alias.json").write_text(json.dumps(dict(sorted(alias.items())), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     annuaire = sorted(annuaire + nouveaux, key=lambda a: a[0].casefold())
