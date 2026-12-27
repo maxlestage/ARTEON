@@ -22,7 +22,7 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 
-use arteon_scene::{BODY, CANVAS_Z, Shape, frame_shapes, frame_width};
+use arteon_scene::{CANVAS_Z, Moves, Shape, frame_shapes, frame_width};
 use paquets::ecs::prelude::*;
 use paquets::scene::BufferGeometry;
 
@@ -30,7 +30,7 @@ use crate::artworks::{Artwork, Exhibition, Frame, Mosaic};
 use crate::data::ExhibitionData;
 use crate::editor::{self, Edits};
 use crate::museum::{self, Block};
-use crate::tour::{self, EYE, Focus, Pose};
+use crate::tour::{self, Focus, Pose};
 
 // ─── Ressources et composants ─────────────────────────────────────────────────
 
@@ -38,15 +38,7 @@ use crate::tour::{self, EYE, Focus, Pose};
 struct Current(&'static Exhibition, Rc<ExhibitionData>);
 paquets::active::resource!(Current);
 
-/// Comment le visiteur se déplace.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Mode {
-    /// La caméra fait la visite toute seule.
-    #[default]
-    Guided,
-    /// Le visiteur marche où il veut (clavier, souris, joysticks tactiles).
-    Free,
-}
+pub use arteon_scene::Mode;
 
 /// Les commandes de la visite, partagées entre la scène et la page (interface egui,
 /// boutons, clavier, écran tactile). La page écrit les demandes ; la scène écrit où en
@@ -91,16 +83,8 @@ pub type SharedControl = Rc<RefCell<TourControl>>;
 struct Control(SharedControl);
 paquets::active::resource!(Control);
 
-/// La caméra du visiteur : `t` est le temps de la visite guidée ; en visite libre, sa
-/// position, son cap et son inclinaison.
-struct Visitor {
-    t: f32,
-    x: f32,
-    z: f32,
-    yaw: f32,
-    pitch: f32,
-    mode: Mode,
-}
+/// La caméra du visiteur.
+struct Visitor(arteon_scene::Visitor);
 paquets::active::component!(Visitor);
 
 /// Une lampe de plafond (seules les 8 plus proches du visiteur restent allumées).
@@ -583,19 +567,11 @@ fn setup_tour(
         &Edits::default(),
     );
     let Pose { eye, look, .. } = tour::tour_pose(ex, 0.0, 16.0 / 9.0);
-    let (yaw, pitch) = tour::heading(eye, look);
     commands.spawn((
         Camera3d::default(),
         Transform::from_xyz(eye[0], eye[1], eye[2])
             .looking_at(Vec3::new(look[0], look[1], look[2]), Vec3::Y),
-        Visitor {
-            t: 0.0,
-            x: eye[0],
-            z: eye[2],
-            yaw,
-            pitch,
-            mode: Mode::Guided,
-        },
+        Visitor(arteon_scene::Visitor::new(museum::scene(ex))),
     ));
 }
 
@@ -740,66 +716,20 @@ fn walk(
         tour::set_insets(now.0, now.1);
     }
     for (mut transform, mut v) in &mut visitors {
-        // Passer d'un mode à l'autre : la visite libre part de là où était la caméra ; la
-        // visite guidée reprend à l'œuvre suivante.
-        if asked.mode != v.mode {
-            if asked.mode == Mode::Guided {
-                v.t = tour::jump_time(ex, v.t, 1);
-            }
-            v.mode = asked.mode;
-        }
-        if let Some(focus) = asked.go_to {
-            if let Some(t) = tour::time_of(ex, focus) {
-                v.t = t;
-            }
-            if v.mode == Mode::Free {
-                let pose = tour::tour_pose(ex, v.t, aspect);
-                (v.x, v.z) = (pose.eye[0], pose.eye[2]);
-                (v.yaw, v.pitch) = tour::heading(pose.eye, pose.look);
-            }
-        }
-        if let Some((x, z)) = asked.teleport
-            && v.mode == Mode::Free
-        {
-            (v.x, v.z) = museum::push_out(&museum::scene(ex).walls, x, z, BODY);
-        }
-        let pose = match v.mode {
-            Mode::Guided => {
-                if asked.jump != 0 {
-                    v.t = tour::jump_time(ex, v.t, asked.jump);
-                } else if !asked.paused {
-                    v.t += dt;
-                }
-                let pose = tour::tour_pose(ex, v.t, aspect);
-                (v.x, v.z) = (pose.eye[0], pose.eye[2]);
-                (v.yaw, v.pitch) = tour::heading(pose.eye, pose.look);
-                pose
-            }
-            Mode::Free => {
-                v.yaw -= asked.turn;
-                v.pitch = (v.pitch - asked.tilt).clamp(-0.6, 0.6);
-                let speed = if asked.run { 3.2 } else { 1.6 };
-                let (fx, fz) = (v.yaw.sin(), v.yaw.cos());
-                let (rx, rz) = (-fz, fx);
-                let step = (
-                    asked.forward * fx + asked.strafe * rx,
-                    asked.forward * fz + asked.strafe * rz,
-                );
-                let to = (v.x + step.0 * speed * dt, v.z + step.1 * speed * dt);
-                (v.x, v.z) = museum::scene(ex).step((v.x, v.z), to);
-                let eye = [v.x, EYE, v.z];
-                let look = [
-                    v.x + fx * v.pitch.cos(),
-                    EYE + v.pitch.sin(),
-                    v.z + fz * v.pitch.cos(),
-                ];
-                Pose {
-                    eye,
-                    look,
-                    focus: museum::scene(ex).focus_in_view(eye, v.yaw),
-                }
-            }
+        let v = &mut v.0;
+        let moves = Moves {
+            mode: asked.mode,
+            paused: asked.paused,
+            jump: asked.jump,
+            go_to: asked.go_to,
+            teleport: asked.teleport,
+            forward: asked.forward,
+            strafe: asked.strafe,
+            run: asked.run,
+            turn: asked.turn,
+            tilt: asked.tilt,
         };
+        let pose = v.advance(museum::scene(ex), moves, dt, tour::screen(aspect));
         *transform = Transform::from_xyz(pose.eye[0], pose.eye[1], pose.eye[2])
             .looking_at(Vec3::new(pose.look[0], pose.look[1], pose.look[2]), Vec3::Y);
         if let Some(control) = control.as_ref() {

@@ -78,10 +78,10 @@ pub struct Modele {
 struct Place([f32; 3], f32);
 
 impl Modele {
-    pub fn new<T, D: Deref<Target = [Door]>>(scene: &Scene<T, D>, decor: &Decor) -> Modele {
+    pub fn new<T: Clone, D: Clone + Deref<Target = [Door]>>(scene: &Scene<T, D>, decor: &Decor) -> Modele {
         let mut m = Modele::default();
         for (i, room) in scene.rooms.iter().enumerate() {
-            m.salle(room, &bench(scene.rooms, &scene.statues, i).unwrap_or_default());
+            m.salle(room, &bench(&scene.rooms, &scene.statues, i).unwrap_or_default());
         }
         for (i, t) in scene.tableaux.iter().enumerate() {
             let cadre = decor.cadres.get(i).copied().unwrap_or(Frame::Bare);

@@ -2,6 +2,7 @@
 
 /// Le cadre d'un tableau.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Frame {
     /// Doré, à moulures classiques.
     Gilded,

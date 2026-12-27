@@ -6,8 +6,13 @@ publish = false
 description = "La géométrie des musées d'ARTEON : murs, lampes, obstacles, passages, chemins."
 license-file = "../../LICENSE"
 
+[features]
+# Lire et écrire un musée (`Musee`) ; le site n'en a pas besoin.
+serde = ["dep:serde", "arteon-core/serde"]
+
 [dependencies]
 arteon-core = { path = "../arteon-core" }
+serde = { version = "1", features = ["derive"], optional = true }
 
 [dev-dependencies]
 arteon-catalogue = { path = "../arteon-catalogue" }

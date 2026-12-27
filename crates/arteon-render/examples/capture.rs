@@ -17,12 +17,11 @@ fn main() {
     };
     let nombre = |i: usize, sinon: u32| reste.get(i).and_then(|v| v.parse().ok()).unwrap_or(sinon);
     let (w, h) = (nombre(0, 1280), nombre(1, 720));
-    let lue = commun::exposition(slug);
-    let accroche = commun::accrocher(&lue);
+    let musee = commun::musee(&commun::exposition(slug));
     let carte = commun::carte().expect("une carte graphique (ou un Vulkan simulé)");
-    let (scene, mut rendu) = commun::preparer(&carte, &accroche);
-    for i in 0..lue.file.oeuvres.len() {
-        let image = image::open(commun::image(&lue, i)).expect("une image").thumbnail(1024, 1024).to_rgba8();
+    let (scene, mut rendu) = commun::preparer(&carte, &musee);
+    for (i, oeuvre) in musee.oeuvres.iter().enumerate() {
+        let image = image::open(commun::racine().join("public").join(&oeuvre.image)).expect("une image").thumbnail(1024, 1024).to_rgba8();
         rendu.image(&carte.0, &carte.1, i, image.width(), image.height(), &image);
     }
     let screen = Screen { aspect: w as f32 / h as f32, ..Screen::PLAN };

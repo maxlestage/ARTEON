@@ -7,6 +7,7 @@
 mod accrochage;
 mod catalogue;
 mod fichier;
+mod musee;
 mod plan;
 mod traductions;
 
@@ -16,6 +17,7 @@ use std::path::Path;
 pub use accrochage::{Accrochage, Crochet, Matiere, Pose, matiere, verifier, vitrine};
 pub use catalogue::{Interface, Mesures, VERSION, catalogue, differences};
 pub use fichier::*;
+pub use musee::musee;
 pub use plan::{couleur, plan};
 pub use traductions::{AJOUTEES, LANGUES, Traductions};
 

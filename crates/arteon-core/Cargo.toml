@@ -5,3 +5,10 @@ edition = "2024"
 publish = false
 description = "Ce que tout ARTEON partage : langues, années, domaine public."
 license-file = "../../LICENSE"
+
+[features]
+# Lire et écrire les plans (les fichiers des musées) ; le site n'en a pas besoin.
+serde = ["dep:serde"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"], optional = true }

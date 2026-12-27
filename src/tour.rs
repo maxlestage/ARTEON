@@ -33,8 +33,13 @@ pub fn tour_duration(ex: &Exhibition) -> f32 {
 /// Ce que voit le visiteur au temps `t` de la visite (en boucle), sur un écran de
 /// proportions `aspect` (largeur / hauteur).
 pub fn tour_pose(ex: &Exhibition, t: f32, aspect: f32) -> Pose {
+    scene(ex).tour_pose(t, screen(aspect))
+}
+
+/// L'écran de proportions `aspect`, avec ce que l'interface en couvre.
+pub fn screen(aspect: f32) -> Screen {
     let (top, bottom) = INSETS.with(std::cell::Cell::get);
-    scene(ex).tour_pose(t, Screen { aspect, top, bottom })
+    Screen { aspect, top, bottom }
 }
 
 /// Le moment où l'on arrive devant l'œuvre suivante (`step` > 0) ou précédente

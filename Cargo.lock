@@ -190,6 +190,9 @@ dependencies = [
 [[package]]
 name = "arteon-core"
 version = "0.1.0"
+dependencies = [
+ "serde",
+]
 
 [[package]]
 name = "arteon-render"
@@ -210,6 +213,7 @@ version = "0.1.0"
 dependencies = [
  "arteon-catalogue",
  "arteon-core",
+ "serde",
 ]
 
 [[package]]

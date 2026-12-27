@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use arteon_catalogue::{Accrochage, File, LANGUES, Lue, Traductions, lire, matiere, plan, verifier, vitrine, work_slug};
+use arteon_catalogue::{Accrochage, File, LANGUES, Lue, Mesures, Traductions, lire, matiere, musee, plan, verifier, vitrine, work_slug};
 use arteon_core::plan::Side;
 
 fn vraies() -> (PathBuf, Vec<Lue>) {
@@ -228,4 +228,20 @@ fn les_credits_les_pages_et_les_artistes_sont_verifies() {
     assert!(refus("deux-blocs", &format!("{MONET}{deux}")).contains("deux blocs"));
     let montre = MONET.replace("introduction", "vitrine = \"autre.jpg\"\nintroduction");
     assert!(vitrine(&seule("vitrine", &montre)).unwrap_err().contains("autre.jpg"));
+}
+
+/// Chaque exposition devient un musée qui s'écrit et se relit sans rien perdre.
+#[test]
+fn chaque_exposition_devient_un_musee() {
+    let (_, lues) = vraies();
+    let mesures = Mesures { hauteur: &|_, o| Ok((o.largeur * 0.8).min(3.0)), emprise: &|_, _| Ok(0.4) };
+    for l in &lues {
+        let m = musee(l, &mesures).unwrap_or_else(|e| panic!("{} : {e}", l.slug));
+        assert_eq!((m.oeuvres.len(), m.statues.len()), (l.file.oeuvres.len(), l.file.sculptures.len()), "{}", l.slug);
+        assert!(m.oeuvres.iter().all(|o| !o.artiste.is_empty() && o.image.starts_with("tableaux/")));
+        let json = serde_json::to_string(&m).unwrap();
+        let relu: arteon_scene::Musee = serde_json::from_str(&json).unwrap();
+        assert_eq!(serde_json::to_string(&relu).unwrap(), json, "{}", l.slug);
+        assert_eq!(relu.scene().duration(), m.scene().duration(), "{}", l.slug);
+    }
 }

@@ -3,7 +3,7 @@
 mod commun;
 
 use arteon_render::{Modele, Regard};
-use arteon_scene::{Focus, Scene, Screen};
+use arteon_scene::{Focus, Screen};
 
 /// Quelques musées très différents : un peintre, des estampes, des sculptures, un grand bâtiment.
 const MUSEES: [&str; 4] = ["van-gogh", "estampes-japonaises", "sculpture", "geants-xxe"];
@@ -11,12 +11,11 @@ const MUSEES: [&str; 4] = ["van-gogh", "estampes-japonaises", "sculpture", "gean
 #[test]
 fn a_museum_becomes_sound_triangles() {
     for slug in MUSEES {
-        let lue = commun::exposition(slug);
-        let (rooms, tableaux, statues, decor) = commun::accrocher(&lue);
-        let scene = Scene::new(&rooms, tableaux, statues);
-        let m = Modele::new(&scene, &decor);
+        let musee = commun::musee(&commun::exposition(slug));
+        let scene = musee.scene();
+        let m = Modele::new(&scene, &commun::decor(&musee));
         assert_eq!(m.toiles.len(), scene.tableaux.len(), "{slug}");
-        assert!(m.lampes.len() >= rooms.len(), "{slug} : une salle sans lampe");
+        assert!(m.lampes.len() >= musee.salles.len(), "{slug} : une salle sans lampe");
         assert!(m.indices.iter().all(|&i| (i as usize) < m.sommets.len()), "{slug}");
         for t in m.indices.chunks_exact(3) {
             let [a, b, c] = [t[0], t[1], t[2]].map(|i| m.sommets[i as usize]);
@@ -37,9 +36,8 @@ fn every_painting_shows_its_colours() {
         eprintln!("aucune carte graphique : rien n'est dessiné");
         return;
     };
-    let lue = commun::exposition("van-gogh");
-    let accroche = commun::accrocher(&lue);
-    let (scene, mut rendu) = commun::preparer(&carte, &accroche);
+    let musee = commun::musee(&commun::exposition("van-gogh"));
+    let (scene, mut rendu) = commun::preparer(&carte, &musee);
     let (w, h) = (192, 108);
     let au_milieu = |rgba: &[u8]| -> [u8; 3] {
         let i = ((h / 2 * w + w / 2) * 4) as usize;

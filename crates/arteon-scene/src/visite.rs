@@ -3,6 +3,7 @@
 //! passe par les portes, et la visite revient à l'entrée. Une fonction pure du temps, comme la marche
 //! libre d'un pas à l'autre : tout se teste sans navigateur.
 
+use std::borrow::Cow;
 use std::ops::Deref;
 
 use arteon_core::plan::{Door, Room, Side, WALL};
@@ -12,6 +13,7 @@ use crate::{Passage, Rect, Statue, bench, entrance, obstacles, on_wall, push_out
 /// Un tableau accroché : sa salle, son mur, sa place sur le mur (en mètres depuis le milieu), la
 /// hauteur de son centre et sa taille.
 #[derive(Clone, Copy, Debug)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Tableau {
     pub room: usize,
     pub side: Side,
@@ -86,8 +88,8 @@ pub const BODY: f32 = 0.3;
 /// Une exposition mise en place : ses salles, ses tableaux et ses sculptures, avec tout ce qui s'en
 /// calcule une fois (les obstacles, le parcours et sa durée). Les tableaux et les sculptures gardent
 /// l'ordre du fichier : `Focus` est leur rang.
-pub struct Scene<'a, T, D> {
-    pub rooms: &'a [Room<T, D>],
+pub struct Scene<'a, T: Clone, D: Clone> {
+    pub rooms: Cow<'a, [Room<T, D>]>,
     pub tableaux: Vec<Tableau>,
     pub statues: Vec<Statue>,
     /// Les obstacles du visiteur, vus de dessus : murs, bancs, socles.
@@ -102,9 +104,10 @@ pub struct Scene<'a, T, D> {
     duration: f32,
 }
 
-impl<'a, T, D: Deref<Target = [Door]>> Scene<'a, T, D> {
-    pub fn new(rooms: &'a [Room<T, D>], tableaux: Vec<Tableau>, statues: Vec<Statue>) -> Self {
-        let walls = obstacles(rooms, &statues);
+impl<'a, T: Clone, D: Clone + Deref<Target = [Door]>> Scene<'a, T, D> {
+    pub fn new(rooms: impl Into<Cow<'a, [Room<T, D>]>>, tableaux: Vec<Tableau>, statues: Vec<Statue>) -> Self {
+        let rooms = rooms.into();
+        let walls = obstacles(&rooms, &statues);
         let mut scene = Scene {
             rooms,
             tableaux,
@@ -116,7 +119,7 @@ impl<'a, T, D: Deref<Target = [Door]>> Scene<'a, T, D> {
             arrivals: vec![],
             duration: 0.0,
         };
-        scene.round = (0..rooms.len())
+        scene.round = (0..scene.rooms.len())
             .flat_map(|r| scene.round_obstacles(r))
             .collect();
         scene.stops = scene.plan();
@@ -242,7 +245,7 @@ impl<'a, T, D: Deref<Target = [Door]>> Scene<'a, T, D> {
         // L'entrée du musée (la porte extérieure ; au sud de la première salle par défaut).
         let room = &self.rooms[first];
         let (hall, ex_x, ex_z, ex_side) =
-            entrance(self.rooms).unwrap_or((first, room.x, room.z + room.depth / 2.0, Side::South));
+            entrance(&self.rooms).unwrap_or((first, room.x, room.z + room.depth / 2.0, Side::South));
         let (ix, iz) = ex_side.inward();
         let start_eye = [ex_x + ix * 0.8, EYE, ex_z + iz * 0.8];
         let target = &self.rooms[hall];
@@ -271,7 +274,7 @@ impl<'a, T, D: Deref<Target = [Door]>> Scene<'a, T, D> {
 
     /// Ajoute le chemin de la salle `a` à la salle `b`, porte après porte.
     fn walk_to(&self, list: &mut Vec<Stop>, a: usize, b: usize) {
-        for p in route(self.rooms, a, b).unwrap_or_default() {
+        for p in route(&self.rooms, a, b).unwrap_or_default() {
             let [before, middle, after] = self.through(&p);
             // Jusqu'à la porte, en contournant le banc et les sculptures de la salle.
             if let Some(last) = list.last().map(|s| s.eye) {
@@ -345,7 +348,7 @@ impl<'a, T, D: Deref<Target = [Door]>> Scene<'a, T, D> {
             .filter(|s| s.room == room)
             .map(|s| (s.x, s.z, s.radius))
             .collect();
-        if bench(self.rooms, &self.statues, room).is_some() {
+        if bench(&self.rooms, &self.statues, room).is_some() {
             let r = &self.rooms[room];
             out.push((r.x, r.z, 1.25));
         }
@@ -494,7 +497,7 @@ impl<'a, T, D: Deref<Target = [Door]>> Scene<'a, T, D> {
     /// du musée par une porte extérieure.
     pub fn step(&self, from: (f32, f32), to: (f32, f32)) -> (f32, f32) {
         let (x, z) = push_out(&self.walls, to.0, to.1, BODY);
-        if room_at(self.rooms, x, z).is_some() {
+        if room_at(&self.rooms, x, z).is_some() {
             (x, z)
         } else {
             from

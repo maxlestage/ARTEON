@@ -9,10 +9,14 @@ use std::ops::Deref;
 use arteon_core::plan::{Door, Room, Side, WALL};
 
 mod cadres;
+mod musee;
 mod visite;
+mod visiteur;
 
 pub use cadres::{CANVAS_Z, Frame, Shape, frame_shapes, frame_width};
+pub use musee::{Accrochee, Musee, VERSION_MUSEE};
 pub use visite::{BODY, EYE, Focus, HALF_FOV_TAN, Pose, Scene, Screen, Stop, Tableau, distance_for, heading};
+pub use visiteur::{Mode, Moves, Visitor};
 
 /// Un pavé de la scène : sa taille, son centre, sa couleur ; `solid` s'il arrête le visiteur.
 #[derive(Clone, Copy, Debug)]
@@ -201,6 +205,7 @@ pub fn lamp_intensity<T, D: Deref<Target = [Door]>>(room: &Room<T, D>) -> f32 {
 /// Une sculpture posée : sa salle, son milieu, le rayon qu'elle occupe au sol (socle compris), sa
 /// hauteur sans le socle, celle du socle, et l'angle dont elle est tournée (0 : elle regarde le sud).
 #[derive(Clone, Copy, Debug)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Statue {
     pub room: usize,
     pub x: f32,

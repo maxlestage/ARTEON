@@ -2,10 +2,10 @@
 
 use std::path::{Path, PathBuf};
 
-use arteon_catalogue::{Accrochage, Lue, lire};
-use arteon_core::plan::{Door, Room};
+use arteon_catalogue::{Lue, Mesures, Oeuvre, lire};
+use arteon_core::plan::Door;
 use arteon_render::{Decor, Modele, Regard, Rendu, limites};
-use arteon_scene::{Frame, Scene, Statue, Tableau};
+use arteon_scene::{Musee, Scene};
 
 pub fn racine() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -17,29 +17,18 @@ pub fn exposition(slug: &str) -> Lue {
     lues.into_iter().find(|l| l.slug == slug).unwrap_or_else(|| panic!("{slug} : exposition inconnue"))
 }
 
-/// Le chemin de l'image d'un tableau.
-pub fn image(lue: &Lue, i: usize) -> PathBuf {
-    racine().join("public/tableaux").join(&lue.slug).join(&lue.file.oeuvres[i].image)
+/// Le musée d'une exposition. Les sculptures n'ont encore que leur socle.
+pub fn musee(lue: &Lue) -> Musee {
+    let hauteur = |slug: &str, o: &Oeuvre| {
+        let (w, h) = image::image_dimensions(racine().join("public/tableaux").join(slug).join(&o.image)).map_err(|e| e.to_string())?;
+        Ok(o.largeur * h as f32 / w as f32)
+    };
+    arteon_catalogue::musee(lue, &Mesures { hauteur: &hauteur, emprise: &|_, _| Ok(0.5) }).unwrap()
 }
 
-/// Les salles d'une exposition, et ce qui y est accroché. Les sculptures n'ont encore que leur socle.
-pub fn accrocher(lue: &Lue) -> (Vec<Room>, Vec<Tableau>, Vec<Statue>, Decor) {
-    let mut accrochage = Accrochage::new(&lue.file).unwrap();
-    let mut decor = Decor::default();
-    let mut tableaux = Vec::new();
-    for (i, o) in lue.file.oeuvres.iter().enumerate() {
-        let (w, h) = image::image_dimensions(image(lue, i)).unwrap();
-        let height = o.largeur * h as f32 / w as f32;
-        let c = accrochage.tableau(o, height).unwrap();
-        tableaux.push(Tableau { room: c.room, side: c.side, position: c.position, center: c.center, width: o.largeur, height });
-        decor.cadres.push(Frame::parse(o.cadre.as_deref().unwrap_or(&lue.file.exposition.cadre)).unwrap());
-    }
-    let statues = lue.file.sculptures.iter().map(|s| {
-        let p = accrochage.sculpture(s, 0.5).unwrap();
-        Statue { room: p.room, x: p.x, z: p.z, radius: p.radius, height: s.hauteur, plinth: p.plinth, rotation: s.rotation.to_radians() }
-    });
-    let statues = statues.collect();
-    (accrochage.rooms().to_vec(), tableaux, statues, decor)
+/// Les cadres du musée.
+pub fn decor(musee: &Musee) -> Decor {
+    Decor { cadres: musee.oeuvres.iter().map(|o| o.cadre).collect(), ..Default::default() }
 }
 
 /// Une carte graphique, même simulée ; `None` s'il n'y en a aucune (`ARTEON_CARTE=obligatoire` en fait
@@ -96,12 +85,9 @@ pub fn dessiner((device, queue): &(wgpu::Device, wgpu::Queue), rendu: &mut Rendu
 
 pub const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8UnormSrgb;
 
-/// La scène d'une exposition et son rendu, sans les images des tableaux.
-pub fn preparer<'a>(
-    (device, queue): &(wgpu::Device, wgpu::Queue),
-    (rooms, tableaux, statues, decor): &'a (Vec<Room>, Vec<Tableau>, Vec<Statue>, Decor),
-) -> (Scene<'a, String, Vec<Door>>, Rendu) {
-    let scene = Scene::new(rooms, tableaux.clone(), statues.clone());
-    let rendu = Rendu::new(device, queue, FORMAT, Modele::new(&scene, decor));
+/// La scène d'un musée et son rendu, sans les images des tableaux.
+pub fn preparer<'a>((device, queue): &(wgpu::Device, wgpu::Queue), musee: &'a Musee) -> (Scene<'a, String, Vec<Door>>, Rendu) {
+    let scene = musee.scene();
+    let rendu = Rendu::new(device, queue, FORMAT, Modele::new(&scene, &decor(musee)));
     (scene, rendu)
 }

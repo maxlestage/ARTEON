@@ -6,6 +6,7 @@ use std::ops::Deref;
 
 /// Un mur d'une salle.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Side {
     North,
     South,
@@ -92,6 +93,7 @@ impl Side {
 /// Une porte, sur un mur, à `position` mètres du milieu du mur (vers la droite de qui
 /// le regarde depuis la salle).
 #[derive(Clone, Copy, Debug)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Door {
     pub side: Side,
     pub position: f32,
@@ -103,6 +105,7 @@ pub struct Door {
 /// Les textes et la liste des portes sont possédés quand le plan vient d'être lu, et des
 /// références `'static` dans le site, dont les expositions sont compilées.
 #[derive(Clone, Copy, Debug)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Room<T = String, D = Vec<Door>> {
     pub name: T,
     pub theme: T,
