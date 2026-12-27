@@ -250,6 +250,16 @@ extension HarvestMuseum {
 
 // MARK: - Ce qui est gardé sur l'appareil
 
+/// Exécute un petit travail et rend tout de suite la mémoire des objets d'Apple qu'il a créés
+/// (sous Linux, il n'y en a pas).
+private func releasing(_ body: () -> Void) {
+    #if canImport(ObjectiveC)
+    autoreleasepool(invoking: body)
+    #else
+    body()
+    #endif
+}
+
 /// Les œuvres moissonnées, dans un dossier de l'appareil : par musée, un fichier d'une ligne
 /// par œuvre (`met-1.jsonl`) et l'endroit atteint (`met.etat.json`).
 struct HarvestFiles: Sendable {
@@ -322,15 +332,20 @@ struct HarvestFiles: Sendable {
         guard let data = try? Data(contentsOf: rows(museum, pass), options: .mappedIfSafe) else { return [] }
         var works: [CollectionWork] = []
         for line in data.split(separator: 0x0A) {
-            guard let row = try? JSONSerialization.jsonObject(with: Data(line)) as? [Any], row.count >= 10,
-                  let id = row[0] as? String else { continue }
-            func text(_ i: Int) -> String? { (row[i] as? String).flatMap { $0.isEmpty ? nil : $0 } }
-            works.append(CollectionWork(
-                id: id, title: text(1) ?? "Sans titre", artist: text(2) ?? "", date: text(3), year: row[4] as? Int, medium: text(8),
-                category: text(5), imageURL: text(7), museum: museum, thumbURL: text(6), remoteID: text(9)
-            ))
+            // Des centaines de milliers de lignes : ce que chacune laisse est rendu aussitôt.
+            releasing { if let work = Self.work(line, museum) { works.append(work) } }
         }
         return works
+    }
+
+    private static func work(_ line: Data, _ museum: String) -> CollectionWork? {
+        guard let row = try? JSONSerialization.jsonObject(with: Data(line)) as? [Any], row.count >= 10,
+              let id = row[0] as? String else { return nil }
+        func text(_ i: Int) -> String? { (row[i] as? String).flatMap { $0.isEmpty ? nil : $0 } }
+        return CollectionWork(
+            id: id, title: text(1) ?? "Sans titre", artist: text(2) ?? "", date: text(3), year: row[4] as? Int, medium: text(8),
+            category: text(5), imageURL: text(7), museum: museum, thumbURL: text(6), remoteID: text(9)
+        )
     }
 
     /// Les œuvres à montrer pour un musée : la dernière moisson complète, et ce que celle en

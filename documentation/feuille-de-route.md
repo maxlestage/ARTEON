@@ -16,7 +16,8 @@ Règles, pour chaque tâche :
 
 ## 1. Plus d'œuvres et d'artistes
 
-- [ ] SMK (Copenhague) : `api.smk.dk` ne répondait pas depuis la machine de développement ;
+- [ ] SMK (Copenhague) : `api.smk.dk` ne répond toujours pas depuis la machine de développement
+  (27 décembre 2026) ;
   vérifier l'entrée de `moisson.json` sur de vraies réponses.
 - [x] Smithsonian American Art Museum : les 10 lots aboutissent (5 375 œuvres, 27 décembre 2026).
 - [x] 28 musées d'Europe et des États-Unis par Wikidata : Louvre, Orsay, Rijksmuseum, Prado, National
@@ -24,8 +25,10 @@ Règles, pour chaque tâche :
 - [ ] Rijksmuseum : son API ouverte a bien plus d'œuvres que Wikidata (environ 6 000) ; la compter,
   puis l'ajouter.
 - [ ] Musées de Paris (Petit Palais, Carnavalet…) et Louvre : même recherche dans leurs données ouvertes.
-- [ ] Musées d'Asie, d'Afrique et d'Amérique latine : chercher les fonds ouverts, avec une image
-  libre, et ajouter les plus riches.
+- [ ] 47 musées de plus par Wikidata (Munich, Tate, British Museum, Taipei, Tokyo, São Paulo,
+  Wellington…) : ajoutés à `moisson.json` et comptés ; la moisson complète est en cours de
+  vérification.
+- [ ] Afrique, Inde, Chine, Corée, Amérique latine : chercher les fonds ouverts, avec une image libre.
 - [ ] Annuaire des artistes : ajouter ceux que les nouvelles collections apportent.
 - [ ] Les artistes dont le nom varie d'un musée à l'autre : compléter `outils/monde/alias.json`.
 
@@ -34,8 +37,8 @@ Règles, pour chaque tâche :
 - [ ] L'aile des œuvres liées dans la galerie 3D (`monde/donnees/expo-….json`) : l'application
   la compose elle-même avec les œuvres récupérées.
 - [ ] Les expositions éphémères de la semaine, composées dans l'application.
-- [ ] La mémoire avec plusieurs centaines de milliers d'œuvres : 209 522 œuvres prennent 52 Mo sur le
-  disque et environ 530 Mo de mémoire (mesuré sous Linux) ; la réduire, puis mesurer sur un vrai iPad.
+- [ ] La mémoire : 321 417 œuvres prennent 105 Mo sur le disque et 345 Mo de mémoire une fois relues
+  (mesuré sous Linux) ; mesurer sur un vrai iPad, puis réduire si besoin.
 
 ## 3. ARTEON 2.0 (Rust, wgpu ; Web, iOS, VR)
 
