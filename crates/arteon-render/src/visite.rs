@@ -1,0 +1,135 @@
+//! Une visite : le musée, le visiteur, et la surface où il se dessine. Le navigateur (`arteon-web`) et
+//! iOS (`arteon-ios`) n'y ajoutent que leur façon de donner la surface, les images et les gestes.
+
+use arteon_core::plan::Door;
+use arteon_scene::{Focus, Moves, Musee, Posee, Scene, Screen, Shape, VERSION_MUSEE, Visitor};
+
+use crate::{Decor, Matiere, Modele, Rendu, Volume, limites};
+
+/// Une visite en cours.
+pub struct Visite {
+    scene: Scene<'static, String, Vec<Door>>,
+    sculptures: Vec<Posee>,
+    visiteur: Visitor,
+    rendu: Rendu,
+    device: wgpu::Device,
+    queue: wgpu::Queue,
+    surface: wgpu::Surface<'static>,
+    reglages: wgpu::SurfaceConfiguration,
+    moteur: wgpu::Backend,
+    /// Où aller à la prochaine image.
+    but: Option<Focus>,
+    /// La part de l'image que l'interface couvre, en haut et en bas.
+    bandes: (f32, f32),
+}
+
+impl Visite {
+    /// Entre dans un musée, dessiné sur `surface`, large de `taille` pixels.
+    pub async fn ouvrir(
+        instance: &wgpu::Instance,
+        surface: wgpu::Surface<'static>,
+        taille: (u32, u32),
+        musee: Musee,
+    ) -> Result<Visite, String> {
+        if musee.version != VERSION_MUSEE {
+            return Err(format!("musee.json : version {} inconnue", musee.version));
+        }
+        let sans_carte = |e: &dyn std::fmt::Display| format!("carte graphique : {e}");
+        let demande = wgpu::RequestAdapterOptions { compatible_surface: Some(&surface), ..Default::default() };
+        let carte = instance.request_adapter(&demande).await.map_err(|e| sans_carte(&e))?;
+        let demande = wgpu::DeviceDescriptor { required_limits: limites(&carte), ..Default::default() };
+        let (device, queue) = carte.request_device(&demande).await.map_err(|e| sans_carte(&e))?;
+        let reglages = surface
+            .get_default_config(&carte, taille.0.max(1), taille.1.max(1))
+            .ok_or("la carte graphique ne sait pas dessiner ici")?;
+        surface.configure(&device, &reglages);
+        let decor = Decor { cadres: musee.oeuvres.iter().map(|o| o.cadre).collect() };
+        let sculptures = musee.sculptures.clone();
+        let scene = musee.into_scene();
+        let rendu = Rendu::new(&device, &queue, reglages.format, Modele::new(&scene, &decor));
+        let visiteur = Visitor::new(&scene);
+        let moteur = carte.get_info().backend;
+        Ok(Visite { scene, sculptures, visiteur, rendu, device, queue, surface, reglages, moteur, but: None, bandes: (0.0, 0.0) })
+    }
+
+    /// Ce qui dessine : WebGPU, WebGL, Metal…
+    pub fn moteur(&self) -> wgpu::Backend {
+        self.moteur
+    }
+
+    /// Le plus grand côté d'une image, en points.
+    pub fn image_max(&self) -> u32 {
+        self.device.limits().max_texture_dimension_2d
+    }
+
+    /// L'image du tableau `i` est arrivée (`rgba`, ligne par ligne depuis le haut).
+    pub fn image(&mut self, i: usize, largeur: u32, hauteur: u32, rgba: &[u8]) {
+        self.rendu.image(&self.device, &self.queue, i, largeur, hauteur, rgba);
+    }
+
+    /// Le cartel du tableau `i`, dessiné par l'appelant dans une image de proportions 8 × 5.
+    pub fn cartel(&mut self, i: usize, largeur: u32, hauteur: u32, rgba: &[u8]) {
+        self.rendu.cartel(&self.device, &self.queue, i, largeur, hauteur, rgba);
+    }
+
+    /// Le maillage de la sculpture `i` est arrivé.
+    pub fn sculpture(&mut self, i: usize, octets: &[u8]) -> Result<(), String> {
+        let s = self.sculptures.get(i).ok_or_else(|| format!("la sculpture {i} n'est pas du musée"))?;
+        let forme = Shape::maillage(octets, s.statue.height).ok_or_else(|| format!("« {} » : maillage illisible", s.titre))?;
+        let matiere = Matiere { couleur: s.couleur, rugosite: s.rugosite, metal: s.metal };
+        self.rendu.sculpture(&self.device, i, &Volume { matiere, forme });
+        Ok(())
+    }
+
+    /// La surface a changé de taille.
+    pub fn taille(&mut self, largeur: u32, hauteur: u32) {
+        let max = self.image_max();
+        (self.reglages.width, self.reglages.height) = (largeur.clamp(1, max), hauteur.clamp(1, max));
+        self.surface.configure(&self.device, &self.reglages);
+    }
+
+    /// La part de l'image (de 0 à 1) que l'interface couvre en haut et en bas : les tableaux se cadrent
+    /// dans ce qui reste.
+    pub fn bandes(&mut self, haut: f32, bas: f32) {
+        self.bandes = (haut.clamp(0.0, 0.4), bas.clamp(0.0, 0.4));
+    }
+
+    /// Aller devant l'œuvre `i` : un tableau, ou une sculpture à la suite des tableaux.
+    pub fn aller(&mut self, i: usize) {
+        let tableaux = self.scene.tableaux.len();
+        if i < tableaux {
+            self.but = Some(Focus::Art(i));
+        } else if i - tableaux < self.sculptures.len() {
+            self.but = Some(Focus::Sculpture(i - tableaux));
+        }
+    }
+
+    /// Une image de plus, `dt` secondes après la précédente. Rend l'œuvre regardée : le rang du
+    /// tableau, ou le nombre de tableaux plus le rang de la sculpture.
+    pub fn avancer(&mut self, dt: f32, moves: Moves) -> Option<usize> {
+        let moves = Moves {
+            go_to: self.but.take().or(moves.go_to),
+            forward: moves.forward.clamp(-1.0, 1.0),
+            strafe: moves.strafe.clamp(-1.0, 1.0),
+            ..moves
+        };
+        let taille = (self.reglages.width, self.reglages.height);
+        let ecran = Screen { aspect: taille.0 as f32 / taille.1 as f32, top: self.bandes.0, bottom: self.bandes.1 };
+        // Une application restée cachée ne fait pas un bond de plusieurs minutes.
+        let pose = self.visiteur.advance(&self.scene, moves, dt.clamp(0.0, 0.1), ecran);
+        use wgpu::CurrentSurfaceTexture::{Outdated, Suboptimal, Success};
+        match self.surface.get_current_texture() {
+            Success(image) | Suboptimal(image) => {
+                let vue = image.texture.create_view(&Default::default());
+                self.rendu.dessiner(&self.device, &self.queue, &vue, taille, pose.into());
+                self.queue.present(image);
+            }
+            Outdated => self.surface.configure(&self.device, &self.reglages),
+            _ => {}
+        }
+        match pose.focus? {
+            Focus::Art(i) => Some(i),
+            Focus::Sculpture(i) => Some(self.scene.tableaux.len() + i),
+        }
+    }
+}

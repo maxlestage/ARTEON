@@ -196,6 +196,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "arteon-ios"
+version = "0.1.0"
+dependencies = [
+ "arteon-render",
+ "arteon-scene",
+ "pollster",
+ "serde_json",
+ "wgpu",
+]
+
+[[package]]
 name = "arteon-render"
 version = "0.1.0"
 dependencies = [
@@ -222,7 +233,6 @@ dependencies = [
 name = "arteon-web"
 version = "0.1.0"
 dependencies = [
- "arteon-core",
  "arteon-render",
  "arteon-scene",
  "serde_json",

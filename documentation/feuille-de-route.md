@@ -163,6 +163,11 @@ créé que lorsqu'il a un premier usage réel, dans cet ordre :
 - [x] `arteon-render`, les cartels (27 décembre 2026) : la page dessine le texte et donne l'image au moteur, qui
   n'a besoin d'aucune police.
 - [ ] `arteon-render`, la suite : la comparaison avec le moteur actuel (images et vitesse).
+- [x] `arteon-ios`, le pont (27 décembre 2026) : les fonctions C d'`include/arteon.h`, que Swift appellera ; la
+  visite elle-même (`arteon_render::Visite`) est la même que dans le navigateur. Compilé pour iOS à chaque
+  push ; pas encore essayé sur un iPhone.
+- [ ] L'écran SwiftUI du nouveau moteur : bâtir la bibliothèque sur le Mac de GitHub, sans que Swift
+  Playgrounds en ait besoin, puis la comparer à la galerie actuelle.
 - [ ] Alpha : une exposition, trois plateformes, un seul moteur.
 - [ ] Flutter : relever ce qui n'existe que dans `flutter/`, le reprendre, puis retirer le dossier.
 
