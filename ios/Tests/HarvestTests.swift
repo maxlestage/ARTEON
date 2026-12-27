@@ -140,6 +140,32 @@ private func harvester(_ museum: FakeMuseum, _ folder: URL, version: Int = 1, li
         #expect(await museum.asked == [0, 2, 4, 4, 6])
     }
 
+    /// Le musée demande d'attendre : on attend au moins ce délai, et une trop longue attente
+    /// remet la suite à la prochaine fois.
+    @Test func theDelayAskedByAMuseumIsRespected() async throws {
+        actor Limited {
+            let delay: Double
+            private(set) var asked: [Date] = []
+            init(delay: Double) { self.delay = delay }
+            func answer() throws -> Data {
+                asked.append(Date())
+                if asked.count == 1 { throw HTTPFailure(status: 429, retryAfter: delay) }
+                return Data(#"[{"id":"1","t":"T","a":"Monet","d":"1880","m":1926,"i":"i","k":"Painting"}]"#.utf8)
+            }
+        }
+        for (delay, answers) in [(0.4, 2), (3600.0, 1)] {
+            let target = try folder()
+            defer { try? FileManager.default.removeItem(at: target) }
+            let museum = Limited(delay: delay)
+            let h = Harvester(plan: try plan(), files: HarvestFiles(folder: target),
+                              fetch: { _, _, _ in try await museum.answer() }, lifetime: 3600, retries: [0])
+            await h.run { _ in }
+            let asked = await museum.asked
+            #expect(asked.count == answers)
+            if asked.count == 2 { #expect(asked[1].timeIntervalSince(asked[0]) >= delay) }
+        }
+    }
+
     @Test func aNewHarvestReplacesTheOldOneOnlyWhenComplete() async throws {
         let target = try folder()
         defer { try? FileManager.default.removeItem(at: target) }

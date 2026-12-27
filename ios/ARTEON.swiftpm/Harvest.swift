@@ -504,7 +504,11 @@ struct Harvester: Sendable {
             } catch {
                 try Task.checkCancellation()
                 guard attempt < retries.count else { throw error }
-                try await Task.sleep(for: .seconds(retries[attempt]))
+                // Le musée dit parfois combien attendre : jamais moins ; trop long, ce sera pour la
+                // prochaine fois.
+                let asked = (error as? HTTPFailure)?.retryAfter ?? 0
+                guard asked <= 300 else { throw error }
+                try await Task.sleep(for: .seconds(max(retries[attempt], asked)))
                 attempt += 1
             }
         }

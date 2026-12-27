@@ -22,6 +22,8 @@ struct Json: @unchecked Sendable {
 /// Une réponse refusée par un musée (404, 429, 500…).
 struct HTTPFailure: Error {
     var status: Int
+    /// L'attente que le musée demande (`Retry-After`), en secondes.
+    var retryAfter: Double?
 }
 
 enum Api {
@@ -72,7 +74,7 @@ enum Api {
         }
         let (data, response) = try await session.data(for: request)
         if let http = response as? HTTPURLResponse, http.statusCode != 200 {
-            throw HTTPFailure(status: http.statusCode)
+            throw HTTPFailure(status: http.statusCode, retryAfter: http.value(forHTTPHeaderField: "Retry-After").flatMap(Double.init))
         }
         return data
     }
