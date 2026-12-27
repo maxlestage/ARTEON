@@ -11,7 +11,7 @@ cet audit ; le moteur actuel reste en service et sert de référence.
 | `artworks.rs` | 578 | 3 | les types : exposition, musée, œuvre, notice, crédit ; murs, portes et salles sont déjà dans `arteon-core` | `arteon-core` |
 | `langue.rs` | 277 | 2 | les six langues, celle de la page en cours | la liste des langues : `arteon-core` ; les textes de l'interface : `arteon-web` |
 | `build.rs` | 638 | — | réduit images et modèles, écrit du Rust ; lire les expositions et leurs traductions, placer les salles et accrocher les œuvres sont déjà dans `arteon-catalogue` | l'écriture : `arteon-catalogue`, quand il produira `catalogue.json` |
-| `catalogue.rs` | 263 | 2 | `catalogue.json`, que lit l'application iOS | `arteon-catalogue` |
+| `catalogue.rs` | 298 | 3 | `catalogue.json`, que lit l'application iOS ; `arteon-catalogue` écrit déjà le même | `arteon-catalogue`, quand il mesurera les images |
 | `data.rs` | 103 | 0 | lit les mosaïques et les maillages (`donnees/*.bin`) | `arteon-catalogue` |
 | `texts.rs` | 127 | 0 | lit les textes longs avec le JSON du navigateur | `arteon-catalogue`, avec un lecteur JSON commun |
 | `museum.rs` | 76 | — | met en place la scène d'une exposition du site avec `arteon-scene` | fait |

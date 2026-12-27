@@ -388,7 +388,6 @@ pub fn extend(
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests {
     use super::*;
-    use crate::artworks::EXHIBITIONS;
     use crate::museum;
 
     fn extras(n: usize) -> Vec<Extra> {
@@ -434,16 +433,16 @@ mod tests {
     /// pour les œuvres du fichier.
     #[test]
     fn every_museum_takes_a_wing() {
-        let mut without = Vec::new();
-        for ex in EXHIBITIONS {
+        let without = std::sync::Mutex::new(Vec::new());
+        crate::artworks::on_every_exhibition(|ex| {
             let data = ExhibitionData::load(ex).expect("données");
             let Some((big, more)) = extend(ex, &data, extras(30)) else {
                 // Une exposition éphémère change chaque semaine : sans mur libre, sa visite
                 // reste celle du fichier, ce n'est pas une erreur.
                 if !ex.ephemeral {
-                    without.push(ex.slug);
+                    without.lock().unwrap().push(ex.slug);
                 }
-                continue;
+                return;
             };
             assert_eq!(big.artworks.len(), ex.artworks.len() + 30, "{}", ex.slug);
             assert_eq!(big.rooms.len(), ex.rooms.len() + 3, "{}", ex.slug);
@@ -477,7 +476,8 @@ mod tests {
                 );
             }
             assert!(crate::tour::stops(ex).len() < stops.len());
-        }
+        });
+        let without = without.into_inner().unwrap();
         assert!(without.is_empty(), "sans aile possible : {without:?}");
     }
 }

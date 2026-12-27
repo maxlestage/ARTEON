@@ -1371,7 +1371,7 @@ mod tests {
     /// Les rectangles fusionnés couvrent chaque case une fois, de la bonne couleur.
     #[test]
     fn the_rectangles_cover_the_mosaic_exactly() {
-        for ex in EXHIBITIONS {
+        crate::artworks::on_every_exhibition(|ex| {
             let data = data(ex);
             for art in ex.artworks {
                 let m = &art.mosaic;
@@ -1395,7 +1395,7 @@ mod tests {
                     art.title
                 );
             }
-        }
+        });
     }
 
     /// Le maillage de chaque sculpture est cohérent, à sa taille.
@@ -1431,7 +1431,7 @@ mod tests {
     /// retirée) et 8 lampes au plus sont allumées.
     #[test]
     fn the_museum_stands_still_and_fits_the_renderer() {
-        for ex in EXHIBITIONS {
+        crate::artworks::on_every_exhibition(|ex| {
             for mut app in [tour_app(ex, data(ex)), showcase_app(ex, data(ex))] {
                 app.update();
                 let first =
@@ -1463,7 +1463,7 @@ mod tests {
                     );
                 }
             }
-        }
+        });
     }
 
     /// Déplacer une œuvre dans l'éditeur reconstruit la scène, sans rien perdre ni doubler.

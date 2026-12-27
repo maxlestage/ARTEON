@@ -142,7 +142,10 @@ créé que lorsqu'il a un premier usage réel, dans cet ordre :
 - [x] `arteon-catalogue`, l'accrochage : la place de chaque tableau et de chaque sculpture, et toutes les
   vérifications (murs, portes, plafond, crédits, pages, artistes), avec leurs tests ; les fichiers des expositions
   sont toujours identiques, octet pour octet (27 décembre 2026).
-- [ ] `arteon-catalogue`, la suite : produire `catalogue.json` et le comparer au catalogue actuel.
+- [x] `arteon-catalogue`, le catalogue : `catalogue.json` écrit d'après les fichiers, sans rien compiler ; un test
+  du site vérifie qu'il est identique, octet pour octet, dans les six langues (27 décembre 2026).
+- [ ] `arteon-catalogue`, la suite : mesurer lui-même les images et les modèles, écrire le catalogue publié, et
+  retirer `src/catalogue.rs`.
 - [x] `arteon-scene`, le bâtiment : murs percés de portes, sols, plafonds, lampes, bancs, obstacles, passages
   et chemins ; utilisé par le site, identique à l'ancien calcul sur les 273 salles (27 décembre 2026).
 - [x] `arteon-scene`, la visite : le parcours guidé, la marche libre et l'œuvre visée ; utilisés par le site,

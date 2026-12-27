@@ -113,7 +113,7 @@ pub fn licence(licence: &'static str) -> &'static str {
     match licence {
         "" | "Domaine public" => t("Domaine public", "Public domain", "Dominio público"),
         "Aucune restriction connue (Brooklyn Museum)" => t(
-            licence,
+            "Aucune restriction connue (Brooklyn Museum)",
             "No known copyright restrictions (Brooklyn Museum)",
             "Sin restricciones de derechos conocidas (Brooklyn Museum)",
         ),

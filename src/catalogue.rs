@@ -235,6 +235,41 @@ mod tests {
         assert!(iris.as_str().is_some_and(|d| d.len() > 40), "{iris}");
     }
 
+    /// `arteon-catalogue`, qui lit les fichiers sans rien compiler, écrit le même catalogue que le
+    /// site, dans les six langues. Les mesures des images et des modèles viennent du site.
+    #[test]
+    fn the_catalogue_crate_writes_the_same_catalogue() {
+        use arteon_catalogue as neuf;
+        let racine = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let dossier = racine.join("expositions");
+        let lues = neuf::lire(&dossier).unwrap_or_else(|e| panic!("{e}"));
+        let trouver = |slug: &str| EXHIBITIONS.iter().find(|e| e.slug == slug).ok_or("exposition inconnue");
+        let hauteur = |slug: &str, o: &neuf::Oeuvre| {
+            let image = format!("{slug}/{}", o.image);
+            let a = trouver(slug)?.artworks.iter().find(|a| a.image == image);
+            a.map(|a| a.height).ok_or(format!("{image} manque"))
+        };
+        let emprise = |slug: &str, s: &neuf::SculptureToml| {
+            let nom = neuf::work_slug(&s.modele);
+            let b = trouver(slug)?.sculptures.iter().find(|x| x.slug == nom).ok_or(format!("{nom} manque"))?.mesh.bounds;
+            Ok((b[3] - b[0]).max(b[5] - b[2]))
+        };
+        let mesures = neuf::Mesures { hauteur: &hauteur, emprise: &emprise };
+        for langue in arteon::langue::Lang::ALL {
+            arteon::langue::set_lang(langue);
+            let interface = neuf::Interface::lire(&racine.join("traductions"), langue).unwrap_or_else(|e| panic!("{e}"));
+            let traductions = neuf::LANGUES
+                .iter()
+                .find(|l| **l == langue.code())
+                .map(|l| neuf::Traductions::lire(&dossier, l, &mut Vec::new()));
+            let json = neuf::catalogue(&lues, langue, traductions.as_ref(), &interface, &mesures).unwrap_or_else(|e| panic!("{e}"));
+            let ecarts = neuf::differences(&catalogue(), &json, 12);
+            assert!(ecarts.is_empty(), "{langue:?} :\n{}", ecarts.join("\n"));
+            assert_eq!(catalogue_json(), json.to_string(), "{langue:?}");
+        }
+        arteon::langue::set_lang(arteon::langue::Lang::Fr);
+    }
+
     #[test]
     fn translated_catalogues_keep_the_french_artist_names() {
         // Les pages anglaises disent « Caravaggio » ; l'application range les artistes (et

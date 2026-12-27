@@ -55,6 +55,7 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "png"]
 serde_json = "1"
 
 [dev-dependencies]
+arteon-catalogue = { path = "crates/arteon-catalogue" }
 toml = "1"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 

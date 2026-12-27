@@ -465,6 +465,22 @@ pub fn css_rgb([r, g, b]: [u8; 3]) -> String {
     format!("rgb({r},{g},{b})")
 }
 
+/// Vérifie chaque exposition, réparties sur tous les cœurs : les tests les plus longs finissent plus tôt.
+#[cfg(test)]
+pub(crate) fn on_every_exhibition(check: impl Fn(&'static Exhibition) + Sync) {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let next = AtomicUsize::new(0);
+    std::thread::scope(|threads| {
+        for _ in 0..std::thread::available_parallelism().map_or(1, |n| n.get()) {
+            threads.spawn(|| {
+                while let Some(ex) = EXHIBITIONS.get(next.fetch_add(1, Ordering::Relaxed)) {
+                    check(ex);
+                }
+            });
+        }
+    });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

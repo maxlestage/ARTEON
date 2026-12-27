@@ -116,36 +116,38 @@ mod tests {
     /// regarde à peu près à l'horizontale, sur tous les écrans.
     #[test]
     fn the_visitor_never_goes_through_walls() {
-        for ex in EXHIBITIONS {
-            let walls = &museum::scene(ex).walls;
-            for aspect in ASPECTS {
-                let mut t = 0.0;
-                while t < tour_duration(ex) {
-                    let Pose { eye, look, .. } = tour_pose(ex, t, aspect);
-                    let [x, y, z] = eye;
-                    assert!(
-                        museum::room_at(ex, x, z).is_some(),
-                        "{} t = {t} : ({x}, {z}) hors du musée",
-                        ex.slug
-                    );
-                    assert!(y > 0.5 && y < 3.0, "{} t = {t}", ex.slug);
-                    let hit = walls.iter().find(|&&(x0, x1, z0, z1)| {
-                        x > x0 + 0.05 && x < x1 - 0.05 && z > z0 + 0.05 && z < z1 - 0.05
-                    });
-                    assert!(
-                        hit.is_none(),
-                        "{} t = {t} : ({x:.2}, {z:.2}) dans un obstacle {hit:?}",
-                        ex.slug
-                    );
-                    let (_, pitch) = heading(eye, look);
-                    assert!(
-                        pitch.to_degrees().abs() < 30.0,
-                        "{} t = {t} : inclinaison {:.0}°",
-                        ex.slug,
-                        pitch.to_degrees()
-                    );
-                    t += 0.05;
-                }
+        crate::artworks::on_every_exhibition(never_through_walls);
+    }
+
+    fn never_through_walls(ex: &Exhibition) {
+        let walls = &museum::scene(ex).walls;
+        for aspect in ASPECTS {
+            let mut t = 0.0;
+            while t < tour_duration(ex) {
+                let Pose { eye, look, .. } = tour_pose(ex, t, aspect);
+                let [x, y, z] = eye;
+                assert!(
+                    museum::room_at(ex, x, z).is_some(),
+                    "{} t = {t} : ({x}, {z}) hors du musée",
+                    ex.slug
+                );
+                assert!(y > 0.5 && y < 3.0, "{} t = {t}", ex.slug);
+                let hit = walls.iter().find(|&&(x0, x1, z0, z1)| {
+                    x > x0 + 0.05 && x < x1 - 0.05 && z > z0 + 0.05 && z < z1 - 0.05
+                });
+                assert!(
+                    hit.is_none(),
+                    "{} t = {t} : ({x:.2}, {z:.2}) dans un obstacle {hit:?}",
+                    ex.slug
+                );
+                let (_, pitch) = heading(eye, look);
+                assert!(
+                    pitch.to_degrees().abs() < 30.0,
+                    "{} t = {t} : inclinaison {:.0}°",
+                    ex.slug,
+                    pitch.to_degrees()
+                );
+                t += 0.05;
             }
         }
     }
