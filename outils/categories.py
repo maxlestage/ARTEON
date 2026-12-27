@@ -24,7 +24,7 @@ CATEGORIES = [
     ("Dessin", r"drawing|watercolor|watercolour|pastel|sketch|graphite|chalk|silhouette"),
     ("Estampe", r"\bprint|etching|engraving|woodcut|lithograph|woodblock|aquatint|mezzotint|ukiyo"),
     ("Photographie", r"photograph|daguerreotype|albumen|gelatin silver|ambrotype|tintype|cyanotype"),
-    ("Sculpture", r"sculpture|statue|statuette|relief|bust|figure|figurine"),
+    ("Sculpture", r"sculpture|statue|statuette|relief|bust|figure|figurine|stucco|netsuke"),
     ("Céramique", r"ceramic|porcelain|pottery|earthenware|stoneware|faience|vase|terracotta|ceramics"),
     ("Textile et costume", r"textile|costume|dress|fabric|embroider|tapestr|lace|kimono|garment|carpet|rug"),
     ("Mobilier", r"furniture|woodwork|chair|cabinet|table|desk"),

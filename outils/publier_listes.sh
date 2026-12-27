@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Publie des listes d'œuvres dans la branche « listes » : un seul commit, remplacé à chaque fois.
-# Plusieurs passages y écrivent (listes.yml, rijksmuseum.yml) : chacun ne remplace que ses dossiers,
+# Plusieurs passages y écrivent (listes.yml, rijksmuseum.yml, met.yml) : chacun ne remplace que ses dossiers,
 # et recommence si la branche a bougé entre-temps.
 #
 #   publier_listes.sh <dossier> rijks      seulement rijks/ et _rijks/
+#   publier_listes.sh <dossier> met        seulement met-ouvert/ et _met/
 #   publier_listes.sh <dossier> wikidata   tout, sauf ceux-là
 #
 # DEPOT : l'adresse du dépôt ; GH_TOKEN : le jeton de GitHub Actions.
@@ -17,6 +18,7 @@ if [ -n "${GH_TOKEN:-}" ]; then
 fi
 case $part in
   rijks) test -f "$source/rijks/0.json" || exit 0 ;;
+  met) test -f "$source/met-ouvert/etat.json" || exit 0 ;;
   wikidata) test -f "$source/etat.json" || exit 0 ;;
   *) echo "part inconnue : $part" >&2; exit 2 ;;
 esac
@@ -31,13 +33,18 @@ for essai in 1 2 3 4 5; do
     avant=$(git rev-parse FETCH_HEAD)
     git archive FETCH_HEAD | tar -x
   fi
-  if [ "$part" = rijks ]; then
-    rm -rf rijks _rijks
-    cp -r "$source/rijks" "$source/_rijks" .
-  else
-    find . -mindepth 1 -maxdepth 1 ! -name .git ! -name rijks ! -name _rijks -exec rm -rf {} +
-    find "$source" -mindepth 1 -maxdepth 1 ! -name .git ! -name rijks ! -name _rijks ! -name '*.neuf' -exec cp -r {} . \;
-  fi
+  case $part in
+    rijks)
+      rm -rf rijks _rijks
+      cp -r "$source/rijks" "$source/_rijks" . ;;
+    met)
+      rm -rf met-ouvert _met
+      cp -r "$source/met-ouvert" "$source/_met" . ;;
+    wikidata)
+      autres=(! -name .git ! -name rijks ! -name _rijks ! -name met-ouvert ! -name _met)
+      find . -mindepth 1 -maxdepth 1 "${autres[@]}" -exec rm -rf {} +
+      find "$source" -mindepth 1 -maxdepth 1 "${autres[@]}" ! -name '*.neuf' -exec cp -r {} . \; ;;
+  esac
   git add -A
   git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
     commit -qm "Les listes du $(date +%F)"

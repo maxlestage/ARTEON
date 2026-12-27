@@ -52,8 +52,11 @@ Règles, pour chaque tâche :
 - [ ] 55 musées de plus par Wikidata (23 reçus : 32 526 œuvres lues par l'application, 32 en attente) : Pékin, Shanghai, Buenos Aires, São Paulo, Rio, La Havane, Erevan,
   puis Écosse, pays de Galles, Gand, Dresde, Versailles, Petit Palais, Bratislava… Listes demandées à
   GitHub ; reste à mesurer les œuvres reçues, puis à cocher.
-- [ ] Afrique, Inde, Corée, Iran, Turquie : presque rien dans Wikidata (moins de 100 œuvres libres par
-  musée) ; chercher les fonds ouverts des musées eux-mêmes.
+- [ ] Afrique, Inde, Corée, Iran, Turquie, Amérique ancienne : trois listes du Met par ses données ouvertes CC0
+  (`outils/liste_met.py`, `.github/workflows/met.yml`) : islam 12 371 œuvres, Asie 19 996 (choisies sur
+  25 887, le Japon et la Chine en dernier), Afrique, Océanie et Amériques 6 039 ; 1 022 artistes. Iran 5 347,
+  Égypte 3 208, Inde 1 011, Turquie 529, Corée 363. Choix mesuré sur le catalogue entier, 600 images essayées,
+  toutes trouvées (27 décembre 2026) ; reste à voir les listes publiées (une heure de demandes à l'API).
 - [x] Les titres absents en anglais (1 658 des 1 877 œuvres du Petit Palais, 1 448 à Tallinn, 1 007 à
   Bratislava…) : ceux de Wikidata dans une autre langue, le français d'abord, sinon le nom de la photo sur
   Commons (`nommer`, `outils/listes_wikidata.py`). Essayé sur 500 œuvres : toutes ont un titre.

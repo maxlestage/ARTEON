@@ -308,6 +308,183 @@
    "etat": "https://raw.githubusercontent.com/maxlestage/ARTEON/listes/etat.json"
   },
   {
+   "cle": "met-asie",
+   "nom": "Metropolitan Museum – arts d’Asie",
+   "ville": "New York, États-Unis",
+   "site": "https://www.metmuseum.org",
+   "couleur": "#a93226",
+   "licence": "Images et données CC0 (The Met Open Access)",
+   "lots": [
+    "https://raw.githubusercontent.com/maxlestage/ARTEON/listes/met-ouvert/met-asie/{offset}.json"
+   ],
+   "lien": "https://www.metmuseum.org/art/collection/search/{id}",
+   "liste": "oeuvres",
+   "pause": 0,
+   "champs": {
+    "id": "0",
+    "titre": "1",
+    "artiste": "2",
+    "ne": "3",
+    "mort": "4",
+    "annee": "5",
+    "fin": "6",
+    "type": "7",
+    "technique": "8",
+    "image": "9",
+    "date": "11",
+    "origine": "10"
+   },
+   "vignette": "https://images.metmuseum.org/CRDImages/{image}",
+   "par_page": 5000,
+   "delai": 60,
+   "version": 1,
+   "exige": [
+    "id",
+    "image"
+   ],
+   "jours": 1,
+   "etat": "https://raw.githubusercontent.com/maxlestage/ARTEON/listes/met-ouvert/etat.json",
+   "fiche": {
+    "adresse": "https://collectionapi.metmuseum.org/public/collection/v1/objects/{id}",
+    "champs": {
+     "vie": "artistDisplayBio",
+     "technique": "medium",
+     "mesures": "dimensions",
+     "origine": "culture|country",
+     "salle": "GalleryNumber",
+     "image": "primaryImage",
+     "page": "objectURL"
+    },
+    "grande": "{image}"
+   },
+   "vignette_remplace": [
+    "/CRDImages/is/",
+    "/CRDImages/is/web-highlight/",
+    "/CRDImages/as/",
+    "/CRDImages/as/web-highlight/",
+    "/CRDImages/ao/",
+    "/CRDImages/ao/web-highlight/"
+   ]
+  },
+  {
+   "cle": "met-islam",
+   "nom": "Metropolitan Museum – arts de l’islam",
+   "ville": "New York, États-Unis",
+   "site": "https://www.metmuseum.org",
+   "couleur": "#1f7a6d",
+   "licence": "Images et données CC0 (The Met Open Access)",
+   "lots": [
+    "https://raw.githubusercontent.com/maxlestage/ARTEON/listes/met-ouvert/met-islam/{offset}.json"
+   ],
+   "lien": "https://www.metmuseum.org/art/collection/search/{id}",
+   "liste": "oeuvres",
+   "pause": 0,
+   "champs": {
+    "id": "0",
+    "titre": "1",
+    "artiste": "2",
+    "ne": "3",
+    "mort": "4",
+    "annee": "5",
+    "fin": "6",
+    "type": "7",
+    "technique": "8",
+    "image": "9",
+    "date": "11",
+    "origine": "10"
+   },
+   "vignette": "https://images.metmuseum.org/CRDImages/{image}",
+   "par_page": 5000,
+   "delai": 60,
+   "version": 1,
+   "exige": [
+    "id",
+    "image"
+   ],
+   "jours": 1,
+   "etat": "https://raw.githubusercontent.com/maxlestage/ARTEON/listes/met-ouvert/etat.json",
+   "fiche": {
+    "adresse": "https://collectionapi.metmuseum.org/public/collection/v1/objects/{id}",
+    "champs": {
+     "vie": "artistDisplayBio",
+     "technique": "medium",
+     "mesures": "dimensions",
+     "origine": "culture|country",
+     "salle": "GalleryNumber",
+     "image": "primaryImage",
+     "page": "objectURL"
+    },
+    "grande": "{image}"
+   },
+   "vignette_remplace": [
+    "/CRDImages/is/",
+    "/CRDImages/is/web-highlight/",
+    "/CRDImages/as/",
+    "/CRDImages/as/web-highlight/",
+    "/CRDImages/ao/",
+    "/CRDImages/ao/web-highlight/"
+   ]
+  },
+  {
+   "cle": "met-afrique-ameriques",
+   "nom": "Metropolitan Museum – Afrique, Océanie et Amériques",
+   "ville": "New York, États-Unis",
+   "site": "https://www.metmuseum.org",
+   "couleur": "#b9770e",
+   "licence": "Images et données CC0 (The Met Open Access)",
+   "lots": [
+    "https://raw.githubusercontent.com/maxlestage/ARTEON/listes/met-ouvert/met-afrique-ameriques/{offset}.json"
+   ],
+   "lien": "https://www.metmuseum.org/art/collection/search/{id}",
+   "liste": "oeuvres",
+   "pause": 0,
+   "champs": {
+    "id": "0",
+    "titre": "1",
+    "artiste": "2",
+    "ne": "3",
+    "mort": "4",
+    "annee": "5",
+    "fin": "6",
+    "type": "7",
+    "technique": "8",
+    "image": "9",
+    "date": "11",
+    "origine": "10"
+   },
+   "vignette": "https://images.metmuseum.org/CRDImages/{image}",
+   "par_page": 5000,
+   "delai": 60,
+   "version": 1,
+   "exige": [
+    "id",
+    "image"
+   ],
+   "jours": 1,
+   "etat": "https://raw.githubusercontent.com/maxlestage/ARTEON/listes/met-ouvert/etat.json",
+   "fiche": {
+    "adresse": "https://collectionapi.metmuseum.org/public/collection/v1/objects/{id}",
+    "champs": {
+     "vie": "artistDisplayBio",
+     "technique": "medium",
+     "mesures": "dimensions",
+     "origine": "culture|country",
+     "salle": "GalleryNumber",
+     "image": "primaryImage",
+     "page": "objectURL"
+    },
+    "grande": "{image}"
+   },
+   "vignette_remplace": [
+    "/CRDImages/is/",
+    "/CRDImages/is/web-highlight/",
+    "/CRDImages/as/",
+    "/CRDImages/as/web-highlight/",
+    "/CRDImages/ao/",
+    "/CRDImages/ao/web-highlight/"
+   ]
+  },
+  {
    "cle": "washington",
    "nom": "National Gallery of Art",
    "ville": "Washington, États-Unis",

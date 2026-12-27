@@ -1,0 +1,50 @@
+# Les arts d'Asie, de l'islam, d'Afrique, d'Océanie et des Amériques du Met, d'après ses données
+# ouvertes (outils/liste_met.py), rangés dans la branche « listes », dossiers met-ouvert/ (ce que
+# lit l'application) et _met/ (l'image de chaque œuvre, demandée une seule fois).
+#
+# Environ une heure la première fois ; ensuite, chaque semaine, seulement les œuvres nouvelles.
+name: Liste du Met
+
+on:
+  schedule:
+    - cron: "21 4 * * 1"
+  workflow_dispatch:
+  push:
+    paths:
+      - "outils/liste_met.py"
+      - ".github/workflows/met.yml"
+
+concurrency:
+  group: met
+
+permissions:
+  contents: write
+
+jobs:
+  recolte:
+    name: Les œuvres du Met
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: La récolte d'avant
+        run: |
+          mkdir -p "$RUNNER_TEMP/listes"
+          if git fetch --depth 1 origin listes; then
+            git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/listes"
+          fi
+
+      # Publiée toutes les vingt minutes : les œuvres arrivent dans l'application au fur et à mesure.
+      - name: Demander au Met, et publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          fin=$((SECONDS + 280 * 60))
+          while :; do
+            code=0
+            python3 outils/liste_met.py "$RUNNER_TEMP/listes" --minutes 20 || code=$?
+            [ "$code" = 0 ] || [ "$code" = 3 ] || exit "$code"
+            outils/publier_listes.sh "$RUNNER_TEMP/listes" met
+            [ "$code" = 3 ] && [ "$SECONDS" -lt "$fin" ] || break
+          done
