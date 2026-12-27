@@ -2,8 +2,9 @@
 
 use std::path::Path;
 
-use arteon_catalogue::{lire, plan};
-use arteon_scene::{Scene, Screen, entrance, obstacles, passages, room_at, room_blocks, route};
+use arteon_catalogue::{Mesures, lire, musee, plan};
+use arteon_core::plan::overlap;
+use arteon_scene::{Focus, Invitee, Scene, Screen, entrance, obstacles, passages, room_at, room_blocks, route};
 
 #[test]
 fn every_museum_can_be_walked_through() {
@@ -47,6 +48,41 @@ fn the_visitor_stays_inside() {
                 at = scene.step(at, (at.0 + dx * 0.05, at.1 + dz * 0.05));
                 assert!(room_at(&rooms, at.0, at.1).is_some(), "{slug} : {at:?} hors du musée");
             }
+        }
+    }
+}
+
+/// Chaque musée peut s'agrandir d'une aile : ses galeries ne recouvrent rien, on y entre par une porte, et
+/// la visite s'arrête devant chaque œuvre ajoutée.
+#[test]
+fn every_museum_takes_a_wing() {
+    let dossier = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../expositions");
+    // Les tailles ne comptent pas ici : des images carrées, des statues d'un mètre.
+    let mesures = Mesures { hauteur: &|_, _| Ok(1.0), emprise: &|_, _| Ok(0.3) };
+    for lue in lire(&dossier).unwrap_or_else(|e| panic!("{e}")) {
+        let slug = &lue.slug;
+        let mut grand = musee(&lue, &mesures).unwrap_or_else(|e| panic!("{slug} : {e}"));
+        let avant = (grand.salles.len(), grand.oeuvres.len());
+        assert!(!grand.agrandir(vec![], |n| n.to_string()), "{slug}");
+        let invitees = (0..30).map(|i| Invitee {
+            slug: format!("essai-{i}"),
+            titre: format!("Œuvre {i}"),
+            artiste: String::new(),
+            annee: String::new(),
+            image: String::new(),
+            proportions: [1.4, 0.7, 1.0][i % 3],
+        });
+        assert!(grand.agrandir(invitees.collect(), |n| format!("Aile {n}")), "{slug} : aucun mur libre");
+        assert_eq!((grand.salles.len(), grand.oeuvres.len()), (avant.0 + 3, avant.1 + 30), "{slug}");
+        assert_eq!(grand.salles.last().unwrap().name, "Aile 3");
+        for (i, a) in grand.salles.iter().enumerate().skip(avant.0) {
+            assert!(grand.salles.iter().enumerate().all(|(k, b)| i == k || !overlap(a, b)), "{slug} : la salle {i} en recouvre une autre");
+        }
+        let start = entrance(&grand.salles).unwrap().0;
+        assert!((avant.0..avant.0 + 3).all(|r| route(&grand.salles, start, r).is_some()), "{slug} : aile inaccessible");
+        let scene = grand.scene();
+        for i in avant.1..avant.1 + 30 {
+            assert!(scene.stops.iter().any(|s| s.focus == Some(Focus::Art(i))), "{slug} : la visite oublie l'œuvre {i}");
         }
     }
 }

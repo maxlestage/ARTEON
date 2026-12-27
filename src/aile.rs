@@ -8,21 +8,11 @@
 //! résultat est une [`Exhibition`] comme les autres : le plan, la visite guidée, la
 //! visite libre et l'interface la parcourent sans rien savoir de son origine.
 
-use crate::artworks::{
-    Artwork, Credit, Door, Exhibition, Frame, Hook, Mosaic, Notice, Room, Side,
-};
-use crate::data::ExhibitionData;
+use arteon_scene::Wing;
+pub use arteon_scene::{PER_ROOM, wing_size as size};
 
-/// La longueur d'une galerie de l'aile (dans le sens de la marche) et sa largeur.
-const LENGTH: f32 = 20.0;
-const ACROSS: f32 = 9.0;
-const HEIGHT: f32 = 5.0;
-/// La largeur des portes de l'aile (celle qui la relie au musée peut être plus étroite).
-const DOOR: f32 = 3.0;
-/// Les œuvres d'une galerie : six par grand mur.
-pub const PER_ROOM: usize = 12;
-/// La plus grande dimension d'une œuvre de l'aile, en mètres.
-const SIZE: f32 = 1.6;
+use crate::artworks::{Artwork, Credit, Exhibition, Frame, Hook, Mosaic, Notice, Room};
+use crate::data::ExhibitionData;
 
 /// Une œuvre à accrocher dans l'aile : son cartel, et sa mosaïque déjà calculée.
 #[derive(Clone, Debug)]
@@ -41,16 +31,6 @@ pub struct Extra {
     pub palette: Vec<[u8; 3]>,
     /// Une couleur de la palette par case, ligne par ligne depuis le haut.
     pub cells: Vec<u8>,
-}
-
-/// La taille d'une œuvre de l'aile, en mètres, d'après les proportions de son image.
-pub fn size(ratio: f32) -> (f32, f32) {
-    let ratio = ratio.clamp(0.3, 3.0);
-    if ratio >= 1.0 {
-        (SIZE, SIZE / ratio)
-    } else {
-        ((SIZE * ratio).max(0.5), SIZE)
-    }
 }
 
 /// La grille de la mosaïque d'une œuvre de l'aile : une case d'un centimètre environ,
@@ -142,112 +122,6 @@ pub fn mosaic(rgba: &[u8]) -> (Vec<[u8; 3]>, Vec<u8>) {
     (palette, cells)
 }
 
-fn opposite(side: Side) -> Side {
-    match side {
-        Side::North => Side::South,
-        Side::South => Side::North,
-        Side::East => Side::West,
-        Side::West => Side::East,
-    }
-}
-
-/// Le rectangle (x0, x1, z0, z1) d'une salle.
-fn rect(room: &Room) -> (f32, f32, f32, f32) {
-    (
-        room.x - room.width / 2.0,
-        room.x + room.width / 2.0,
-        room.z - room.depth / 2.0,
-        room.z + room.depth / 2.0,
-    )
-}
-
-fn overlap(a: (f32, f32, f32, f32), b: (f32, f32, f32, f32), margin: f32) -> bool {
-    a.0 < b.1 + margin && b.0 < a.1 + margin && a.2 < b.3 + margin && b.2 < a.3 + margin
-}
-
-/// Les galeries de l'aile derrière la porte (`x`, `z`) du mur `side` : (centre x, centre z,
-/// largeur, profondeur) de chacune, de la plus proche à la plus lointaine.
-fn wing(x: f32, z: f32, side: Side, rooms: usize) -> Vec<(f32, f32, f32, f32)> {
-    let (ix, iz) = side.inward();
-    (0..rooms)
-        .map(|k| {
-            let d = LENGTH * k as f32 + LENGTH / 2.0;
-            let (cx, cz) = (x - ix * d, z - iz * d);
-            match side {
-                Side::North | Side::South => (cx, cz, ACROSS, LENGTH),
-                Side::East | Side::West => (cx, cz, LENGTH, ACROSS),
-            }
-        })
-        .collect()
-}
-
-/// Où percer la porte de l'aile : une salle, un mur et une position le long de ce mur. Le
-/// mur doit donner sur l'extérieur, la porte ne toucher ni un tableau, ni une autre porte,
-/// ni une sculpture, et l'aile ne recouvrir aucune salle ni barrer l'entrée du musée.
-fn doorway(ex: &Exhibition, rooms: usize, door: f32, margin: f32) -> Option<(usize, Side, f32)> {
-    let entrance = crate::museum::entrance(ex).map(|(_, x, z, side)| {
-        let (ix, iz) = side.inward();
-        (x - ix * 3.0, z - iz * 3.0)
-    });
-    // Les dernières salles d'abord : l'aile prolonge la visite.
-    for r in (0..ex.rooms.len()).rev() {
-        let room = &ex.rooms[r];
-        if room.corridor {
-            continue;
-        }
-        for side in [Side::North, Side::East, Side::West, Side::South] {
-            let length = room.wall_length(side);
-            let reach = length / 2.0 - door / 2.0 - 0.8;
-            if reach < 0.0 {
-                continue;
-            }
-            let mut positions = vec![0.0];
-            let mut p = 0.5;
-            while p <= reach {
-                positions.push(p);
-                positions.push(-p);
-                p += 0.5;
-            }
-            'position: for position in positions {
-                let (lo, hi) = (position - door / 2.0 - margin, position + door / 2.0 + margin);
-                // Rien sur le mur à cet endroit.
-                for d in room.doors.iter().filter(|d| d.side == side) {
-                    if d.position - d.width / 2.0 < hi && lo < d.position + d.width / 2.0 {
-                        continue 'position;
-                    }
-                }
-                for a in ex.artworks.iter().filter(|a| a.hook.room == r && a.hook.side == side) {
-                    if a.hook.position - a.width / 2.0 < hi && lo < a.hook.position + a.width / 2.0 {
-                        continue 'position;
-                    }
-                }
-                let (x, z) = room.point_on(side, position);
-                // Pas de sculpture devant la porte.
-                if ex.sculptures.iter().any(|s| (s.x - x).hypot(s.z - z) < s.radius + door) {
-                    continue;
-                }
-                // L'aile tient dehors, loin de l'entrée.
-                let free = wing(x, z, side, rooms).iter().all(|&(cx, cz, w, d)| {
-                    let wing_rect = (cx - w / 2.0, cx + w / 2.0, cz - d / 2.0, cz + d / 2.0);
-                    !ex.rooms.iter().enumerate().any(|(k, other)| {
-                        let margin = if k == r { -0.05 } else { 0.3 };
-                        overlap(wing_rect, rect(other), margin)
-                    }) && entrance.is_none_or(|(ex_x, ex_z)| {
-                        !(wing_rect.0 - 2.0 < ex_x
-                            && ex_x < wing_rect.1 + 2.0
-                            && wing_rect.2 - 2.0 < ex_z
-                            && ex_z < wing_rect.3 + 2.0)
-                    })
-                });
-                if free {
-                    return Some((r, side, position));
-                }
-            }
-        }
-    }
-    None
-}
-
 fn leak<T>(value: Vec<T>) -> &'static [T] {
     Box::leak(value.into_boxed_slice())
 }
@@ -274,22 +148,13 @@ pub fn extend(
     data: &ExhibitionData,
     extras: Vec<Extra>,
 ) -> Option<(&'static Exhibition, ExhibitionData)> {
-    if extras.is_empty() {
-        return None;
-    }
-    let count = extras.len().div_ceil(PER_ROOM);
-    // Une porte large si un mur le permet ; sinon plus étroite, entre deux tableaux.
-    let (door, (attach, side, position)) = [(DOOR, 0.5), (2.2, 0.3), (1.6, 0.2), (1.2, 0.12)]
-        .into_iter()
-        .find_map(|(door, margin)| doorway(ex, count, door, margin).map(|found| (door, found)))?;
-    let (x, z) = ex.rooms[attach].point_on(side, position);
+    let scene = crate::museum::scene(ex);
+    let wing = Wing::new(ex.rooms, &scene.tableaux, &scene.statues, extras.len())?;
     let mut rooms: Vec<Room> = ex.rooms.to_vec();
     // La porte de l'aile, dans la salle du musée.
-    let mut doors = rooms[attach].doors.to_vec();
-    doors.push(Door { side, position, width: door });
-    rooms[attach].doors = leak(doors);
-    let first = rooms.len();
-    let walls = ex.rooms[attach].walls;
+    let mut doors = rooms[wing.room].doors.to_vec();
+    doors.push(wing.door);
+    rooms[wing.room].doors = leak(doors);
     let theme = leak_str(
         crate::langue::t(
             "Les œuvres liées des collections du monde, de la plus ancienne à la plus récente.",
@@ -298,42 +163,26 @@ pub fn extend(
         )
         .to_owned(),
     );
-    let number = ex.rooms.iter().map(|r| r.number).max().unwrap_or(0);
-    for (k, (cx, cz, width, depth)) in wing(x, z, side, count).into_iter().enumerate() {
-        let back = if k == 0 { door } else { DOOR };
-        let mut doors = vec![Door { side: opposite(side), position: 0.0, width: back }];
-        if k + 1 < count {
-            doors.push(Door { side, position: 0.0, width: DOOR });
-        }
+    for (k, g) in wing.galleries.iter().enumerate() {
         rooms.push(Room {
             name: leak_str(room_name(k + 1)),
             theme,
-            walls,
-            x: cx,
-            z: cz,
-            width,
-            depth,
-            height: HEIGHT,
-            corridor: false,
-            number: number + k + 1,
-            doors: leak(doors),
+            walls: g.walls,
+            x: g.x,
+            z: g.z,
+            width: g.width,
+            depth: g.depth,
+            height: g.height,
+            corridor: g.corridor,
+            number: g.number,
+            doors: leak(g.doors.clone()),
         });
     }
-    // Les deux grands murs de chaque galerie, six places chacun.
-    let long_walls = match side {
-        Side::North | Side::South => [Side::West, Side::East],
-        Side::East | Side::West => [Side::North, Side::South],
-    };
     let frame = ex.artworks.first().map_or(Frame::Wood, |a| a.frame);
     let mut bytes = data.bytes().to_vec();
     let mut artworks: Vec<Artwork> = ex.artworks.to_vec();
-    let per_wall = PER_ROOM / 2;
     for (n, extra) in extras.into_iter().enumerate() {
-        let (room, place) = (first + n / PER_ROOM, n % PER_ROOM);
-        let wall = long_walls[place / per_wall];
-        let slot = place % per_wall;
-        let position = -LENGTH / 2.0 + LENGTH * (slot as f32 + 0.5) / per_wall as f32;
-        let (width, height) = size(extra.ratio);
+        let (t, place) = wing.hang(n, extra.ratio);
         let offset = bytes.len() as u32;
         let expected = usize::from(extra.cols) * usize::from(extra.rows);
         let mut cells = extra.cells;
@@ -359,15 +208,9 @@ pub fn extend(
             },
             frame,
             credit: Credit { author: "", licence: "", source: "" },
-            width,
-            height,
-            hook: Hook {
-                room,
-                side: wall,
-                position,
-                center: 1.8f32.max(0.5 + height / 2.0),
-                place: slot as u8 + 1,
-            },
+            width: t.width,
+            height: t.height,
+            hook: Hook { room: t.room, side: t.side, position: t.position, center: t.center, place },
             mosaic: Mosaic {
                 cols: extra.cols,
                 rows: extra.rows,
@@ -415,6 +258,11 @@ mod tests {
             .collect()
     }
 
+    /// Deux salles se recouvrent-elles, plus que leur limite commune ?
+    fn overlap(a: &Room, b: &Room) -> bool {
+        (a.x - b.x).abs() < (a.width + b.width) / 2.0 - 0.05 && (a.z - b.z).abs() < (a.depth + b.depth) / 2.0 - 0.05
+    }
+
     /// La mosaïque d'une image : une palette, et une couleur valide par case.
     #[test]
     fn a_mosaic_has_one_valid_colour_per_cell() {
@@ -449,7 +297,7 @@ mod tests {
             // Les salles de l'aile ne recouvrent aucune autre salle.
             for (i, a) in big.rooms.iter().enumerate().skip(ex.rooms.len()) {
                 for (k, b) in big.rooms.iter().enumerate() {
-                    assert!(i == k || !overlap(rect(a), rect(b), -0.05), "{} : salles {i} et {k}", ex.slug);
+                    assert!(i == k || !overlap(a, b), "{} : salles {i} et {k}", ex.slug);
                 }
             }
             // Toutes les galeries de l'aile sont reliées au musée.
@@ -464,7 +312,7 @@ mod tests {
             }
             for a in &big.artworks[ex.artworks.len()..] {
                 assert_eq!(more.cells(&a.mosaic).len(), a.mosaic.len());
-                assert!(a.hook.center + a.height / 2.0 < HEIGHT - 0.25);
+                assert!(a.hook.center + a.height / 2.0 < arteon_scene::WING_HEIGHT - 0.25);
             }
             // La visite guidée passe devant chaque œuvre de l'aile.
             let stops = crate::tour::stops(big);

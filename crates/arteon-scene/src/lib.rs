@@ -8,11 +8,13 @@ use std::ops::Deref;
 
 use arteon_core::plan::{Door, Room, Side, WALL};
 
+mod aile;
 mod cadres;
 mod musee;
 mod visite;
 mod visiteur;
 
+pub use aile::{Invitee, PER_ROOM, WING_HEIGHT, Wing, wing_size};
 pub use cadres::{CANVAS_Z, Frame, Shape, frame_shapes, frame_width};
 pub use musee::{Accrochee, Musee, Posee, VERSION_MUSEE};
 pub use visite::{BODY, EYE, Focus, HALF_FOV_TAN, Pose, Scene, Screen, Stop, Tableau, distance_for, heading};
