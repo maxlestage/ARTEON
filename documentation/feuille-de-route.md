@@ -83,7 +83,7 @@ Règles, pour chaque tâche :
   27 décembre 2026) : champs rares à part, adresses d'images abrégées, noms partagés, texte de recherche
   bout à bout. Une recherche prend 16 à 34 ms, avec les mêmes résultats. Avec les listes du même jour :
   419 109 œuvres, 337 Mo. À mesurer encore sur un vrai
-  iPhone, puis à baisser avant de dépasser 400 000 œuvres.
+  iPhone, puis à baisser avant d'en ajouter beaucoup plus.
 
 ## 3. ARTEON 2.0 (Rust, wgpu ; Web, iOS, VR)
 
@@ -100,8 +100,8 @@ créé que lorsqu'il a un premier usage réel, dans cet ordre :
 | 6 | `arteon-ios` | le pont vers SwiftUI | render, catalogue |
 | 7 | `arteon-xr` | la réalité virtuelle | render |
 
-- [ ] Audit : ce que fait chaque fichier de `src/` et le crate qui le recevra
-  (`documentation/architecture.md`).
+- [x] Audit : ce que fait chaque fichier de `src/` et le crate qui le recevra
+  (`documentation/architecture.md`), 27 décembre 2026.
 - [ ] Transformer le dépôt en espace de travail Cargo, sans déplacer le moteur actuel.
 - [ ] `arteon-core` : les types et leurs tests.
 - [ ] `arteon-catalogue` : lire toutes les expositions de `expositions/` et comparer le résultat
