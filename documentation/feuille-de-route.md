@@ -33,13 +33,20 @@ Règles, pour chaque tâche :
   image. L'application en lira 60 000, chaque artiste compris. Reste, une fois la liste publiée : remplacer le
   `rijksmuseum` de Wikidata par `rijks` dans `moisson.json`, traduire les types néerlandais, mesurer ; puis
   relever le plafond quand la mémoire de l'application aura baissé.
+- [x] Licence privée (27 décembre 2026) : `LICENSE`, le site et l'application. Vérifié pour un usage commercial :
+  les musées de `moisson.json` donnent leurs images en CC0 ou domaine public, et aucune image des expositions
+  n'est « non commerciale » ; celles en CC BY et CC BY-SA sont créditées.
+- [ ] Le photographe et la licence d'une image de Wikimedia Commons, sur la page de l'œuvre dans l'application
+  (environ 2 300 photos de sculptures et d'objets) : écrit et testé ; à voir sur un iPhone, puis à faire dans
+  l'explorateur du site.
+- [ ] Europeana : remplacer la clé publique d'essai (`outils/monde/sources.json`) par une clé de projet, gratuite,
+  à demander par le titulaire.
 - [ ] Musées de Paris : leur API demande une clé gratuite (vérifié le 27 décembre 2026) ; bloqué sans elle.
 - [x] Louvre : son site exclut les robots de ses images, donc rien n'y est récolté ; l'application garde
   les œuvres du Louvre venues de Wikimedia Commons (27 décembre 2026).
-- [ ] Quatre collections en données ouvertes CC0 (`outils/listes_ouvertes.py`) : art asiatique (4 703 œuvres)
-  et art africain (111) du Smithsonian, Cooper Hewitt (environ 19 800 choisies sur 52 200), Walters
-  (19 271 manuscrits et objets, sans ses tableaux déjà venus de Wikidata). Lues par le code de
-  l'application (27 décembre 2026) ; reste à voir leurs listes publiées par GitHub, puis à cocher.
+- [x] Quatre collections en données ouvertes CC0 (`outils/listes_ouvertes.py`), publiées le 27 décembre 2026 :
+  art asiatique (4 690 œuvres) et art africain (109) du Smithsonian, Cooper Hewitt (19 509 choisies sur
+  52 200), Walters (19 271 manuscrits et objets, sans ses tableaux déjà venus de Wikidata).
 - [x] Smithsonian, deux musées de plus par ses données ouvertes CC0 : National Portrait Gallery, 13 232
   photographies, estampes, silhouettes et portraits (sans les tableaux déjà venus de Wikidata), et Hirshhorn,
   389 œuvres (Eakins, Eilshemius…). Mesuré avec le code de l'application sur les vraies fiches (27 décembre

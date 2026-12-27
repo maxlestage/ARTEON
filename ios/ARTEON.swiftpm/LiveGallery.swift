@@ -165,6 +165,7 @@ struct LiveWorkViewer: View {
                        "Dominio público · imagen y ficha en el museo"))
                     .font(.caption)
                     .foregroundStyle(Color.white.opacity(0.6))
+                PhotoCreditView(image: work.image.isEmpty ? work.thumbnail : work.image)
             }
         }
         .padding(.horizontal, 20)

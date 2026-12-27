@@ -516,6 +516,8 @@ struct CollectionWorkView: View {
                     .foregroundStyle(.secondary)
                     .padding(.top, 8)
             }
+            PhotoCreditView(image: work.imageURL ?? work.thumbURL)
+                .padding(.top, 4)
         }
         .frame(maxWidth: 720, alignment: .leading)
         .textSelection(.enabled)
