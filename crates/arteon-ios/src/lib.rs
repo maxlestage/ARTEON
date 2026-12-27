@@ -1,6 +1,9 @@
 //! Le pont entre Swift et le moteur : les fonctions C d'`include/arteon.h`, qui dit comment les appeler.
 
+use std::cell::RefCell;
 use std::ffi::c_char;
+use std::panic::AssertUnwindSafe;
+use std::sync::Once;
 
 use arteon_scene::{Mode, Moves, Musee};
 
@@ -64,13 +67,58 @@ pub unsafe fn preter<'a>(octets: *const u8, taille: usize) -> &'a [u8] {
     if octets.is_null() { &[] } else { unsafe { std::slice::from_raw_parts(octets, taille) } }
 }
 
+/// Fait `action` ; si le moteur panique, dit pourquoi et où, au lieu de fermer l'application.
+pub fn tenter<T>(action: impl FnOnce() -> T) -> Result<T, String> {
+    static ECOUTE: Once = Once::new();
+    thread_local!(static PANNE: RefCell<Option<String>> = const { RefCell::new(None) });
+    ECOUTE.call_once(|| {
+        let avant = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            PANNE.with(|p| *p.borrow_mut() = Some(info.to_string()));
+            avant(info);
+        }));
+    });
+    std::panic::catch_unwind(AssertUnwindSafe(action))
+        .map_err(|_| PANNE.with(|p| p.borrow_mut().take()).unwrap_or_else(|| "panne du moteur".to_owned()))
+}
+
+/// Ce que Swift tient (`ArteonVisite`) : la visite, ou la panne qui l'a arrêtée.
+pub struct Tenue<V> {
+    visite: Option<V>,
+    panne: String,
+}
+
+impl<V> Tenue<V> {
+    pub fn new(visite: V) -> Self {
+        Tenue { visite: Some(visite), panne: String::new() }
+    }
+
+    /// Fait `action`, sauf si la visite est en panne ; `None` : elle l'est.
+    pub fn faire<T>(&mut self, action: impl FnOnce(&mut V) -> T) -> Option<T> {
+        let visite = self.visite.as_mut()?;
+        match tenter(|| action(visite)) {
+            Ok(rendu) => Some(rendu),
+            Err(panne) => {
+                self.panne = panne;
+                // La visite est peut-être à moitié changée : on ne s'en sert plus, on ne la détruit pas.
+                std::mem::forget(self.visite.take());
+                None
+            }
+        }
+    }
+
+    pub fn panne(&self) -> &str {
+        &self.panne
+    }
+}
+
 #[cfg(target_vendor = "apple")]
 mod pont {
     use std::ffi::{c_char, c_void};
 
-    use arteon_render::Visite;
+    use super::{Gestes, Tenue, ecrire, lire, preter, tenter};
 
-    use super::{Gestes, ecrire, lire, preter};
+    type Visite = Tenue<arteon_render::Visite>;
 
     /// # Safety
     /// Comme le dit `arteon.h` : `couche` est un `CAMetalLayer` qui vit plus longtemps que la visite.
@@ -92,10 +140,10 @@ mod pont {
             let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
             let cible = wgpu::SurfaceTargetUnsafe::CoreAnimationLayer(couche);
             let surface = unsafe { instance.create_surface_unsafe(cible) }.map_err(|e| e.to_string())?;
-            pollster::block_on(Visite::ouvrir(&instance, surface, (largeur, hauteur), musee))
+            pollster::block_on(arteon_render::Visite::ouvrir(&instance, surface, (largeur, hauteur), musee))
         };
-        match ouvrir() {
-            Ok(visite) => Box::into_raw(Box::new(visite)),
+        match tenter(ouvrir).and_then(|r| r) {
+            Ok(visite) => Box::into_raw(Box::new(Tenue::new(visite))),
             Err(e) => {
                 unsafe { ecrire(&e, erreur, erreur_taille) };
                 std::ptr::null_mut()
@@ -108,7 +156,17 @@ mod pont {
     #[unsafe(no_mangle)]
     pub unsafe extern "C" fn arteon_fermer(visite: *mut Visite) {
         if !visite.is_null() {
-            drop(unsafe { Box::from_raw(visite) });
+            let mut tenue = unsafe { Box::from_raw(visite) };
+            let _ = tenter(|| tenue.visite.take());
+        }
+    }
+
+    /// # Safety
+    /// `visite` vient d'`arteon_ouvrir` ; `texte` est nul ou reçoit `taille` octets.
+    #[unsafe(no_mangle)]
+    pub unsafe extern "C" fn arteon_panne(visite: *const Visite, texte: *mut c_char, taille: usize) {
+        if let Some(visite) = unsafe { visite.as_ref() } {
+            unsafe { ecrire(visite.panne(), texte, taille) };
         }
     }
 
@@ -118,7 +176,8 @@ mod pont {
     pub unsafe extern "C" fn arteon_avancer(visite: *mut Visite, dt: f32, gestes: *const Gestes) -> i32 {
         let Some(visite) = (unsafe { visite.as_mut() }) else { return -1 };
         let gestes = unsafe { gestes.as_ref() }.map(|g| (*g).into()).unwrap_or_default();
-        visite.avancer(if dt.is_finite() { dt } else { 0.0 }, gestes).map_or(-1, |i| i as i32)
+        let dt = if dt.is_finite() { dt } else { 0.0 };
+        visite.faire(|v| v.avancer(dt, gestes).map_or(-1, |i| i as i32)).unwrap_or(-2)
     }
 
     /// # Safety
@@ -126,7 +185,7 @@ mod pont {
     #[unsafe(no_mangle)]
     pub unsafe extern "C" fn arteon_taille(visite: *mut Visite, largeur: u32, hauteur: u32) {
         if let Some(visite) = unsafe { visite.as_mut() } {
-            visite.taille(largeur, hauteur);
+            visite.faire(|v| v.taille(largeur, hauteur));
         }
     }
 
@@ -135,7 +194,7 @@ mod pont {
     #[unsafe(no_mangle)]
     pub unsafe extern "C" fn arteon_bandes(visite: *mut Visite, haut: f32, bas: f32) {
         if let Some(visite) = unsafe { visite.as_mut() } {
-            visite.bandes(haut, bas);
+            visite.faire(|v| v.bandes(haut, bas));
         }
     }
 
@@ -144,7 +203,7 @@ mod pont {
     #[unsafe(no_mangle)]
     pub unsafe extern "C" fn arteon_aller(visite: *mut Visite, oeuvre: u32) {
         if let Some(visite) = unsafe { visite.as_mut() } {
-            visite.aller(oeuvre as usize);
+            visite.faire(|v| v.aller(oeuvre as usize));
         }
     }
 
@@ -154,7 +213,7 @@ mod pont {
     pub unsafe extern "C" fn arteon_image(visite: *mut Visite, tableau: u32, largeur: u32, hauteur: u32, rgba: *const u8) {
         if let Some(visite) = unsafe { visite.as_mut() } {
             let rgba = unsafe { preter(rgba, largeur as usize * hauteur as usize * 4) };
-            visite.image(tableau as usize, largeur, hauteur, rgba);
+            visite.faire(|v| v.image(tableau as usize, largeur, hauteur, rgba));
         }
     }
 
@@ -164,7 +223,7 @@ mod pont {
     pub unsafe extern "C" fn arteon_cartel(visite: *mut Visite, tableau: u32, largeur: u32, hauteur: u32, rgba: *const u8) {
         if let Some(visite) = unsafe { visite.as_mut() } {
             let rgba = unsafe { preter(rgba, largeur as usize * hauteur as usize * 4) };
-            visite.cartel(tableau as usize, largeur, hauteur, rgba);
+            visite.faire(|v| v.cartel(tableau as usize, largeur, hauteur, rgba));
         }
     }
 
@@ -173,7 +232,8 @@ mod pont {
     #[unsafe(no_mangle)]
     pub unsafe extern "C" fn arteon_sculpture(visite: *mut Visite, sculpture: u32, octets: *const u8, taille: usize) -> bool {
         let Some(visite) = (unsafe { visite.as_mut() }) else { return false };
-        visite.sculpture(sculpture as usize, unsafe { preter(octets, taille) }).is_ok()
+        let octets = unsafe { preter(octets, taille) };
+        visite.faire(|v| v.sculpture(sculpture as usize, octets).is_ok()).unwrap_or(false)
     }
 }
 
@@ -190,6 +250,17 @@ mod tests {
         unsafe { ecrire("ici", tampon.as_mut_ptr(), 6) };
         assert_eq!(&tampon.map(|c| c as u8)[..4], b"ici\0");
         unsafe { ecrire("rien", std::ptr::null_mut(), 6) };
+    }
+
+    #[test]
+    fn a_panic_stops_the_visit_not_the_app() {
+        let mut tenue = Tenue::new(vec![1]);
+        assert_eq!((tenue.faire(|v| v.len()), tenue.panne()), (Some(1), ""));
+        assert_eq!(tenue.faire(|v| v[7]), None);
+        assert!(tenue.panne().contains("lib.rs") && tenue.panne().contains("index"), "{}", tenue.panne());
+        // En panne, elle ne fait plus rien et garde la première raison.
+        let raison = tenue.panne().to_owned();
+        assert_eq!((tenue.faire(|v| v.len()), tenue.panne()), (None, raison.as_str()));
     }
 
     #[test]

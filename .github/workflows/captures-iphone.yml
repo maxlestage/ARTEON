@@ -6,10 +6,12 @@
 name: Captures iPhone
 
 on:
-  push:
-    paths:
-      - ".github/workflows/captures-iphone.yml"
   workflow_dispatch:
+    inputs:
+      moteur:
+        description: "Seulement le nouveau moteur, et ses pannes"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -19,6 +21,7 @@ env:
   XCODE: /Applications/Xcode_26.5.app
   XCODEGEN_VERSION: "2.48.0"
   IOS: "26.5"
+  MOTEUR: ${{ inputs.moteur }}
 
 jobs:
   musee:
@@ -93,12 +96,18 @@ jobs:
             sleep "${wait:-10}"
             limit 60 xcrun simctl io "$udid" screenshot "captures/iphone-$name.png" || echo "capture $name impossible"
           }
-          name=01-accueil wait=15 shoot
-          name=02-exposition shoot -ouvrir van-gogh
-          # Le nouveau moteur : une exposition de tableaux, puis des sculptures.
+          # Le nouveau moteur : une exposition de tableaux, puis des sculptures ; et ce qu'il dit s'il tombe.
           name=12-moteur wait=25 shoot -ouvrir moteur:van-gogh
           limit 60 xcrun simctl io "$udid" screenshot captures/iphone-13-moteur-plus-tard.png || true
           name=14-moteur-sculptures wait=25 shoot -ouvrir moteur:smithsonian
+          if [ "$MOTEUR" = true ]; then
+            limit 30 xcrun simctl terminate "$udid" com.maxlestage.arteon 2>/dev/null || true
+            limit 60 xcrun simctl launch --console "$udid" com.maxlestage.arteon -ouvrir moteur:van-gogh > captures/moteur.txt 2>&1 || true
+          fi
+          cp ~/Library/Logs/DiagnosticReports/ARTEON*.ips captures/ 2>/dev/null || true
+          if [ "$MOTEUR" = true ]; then ls -la captures; exit 0; fi
+          name=01-accueil wait=15 shoot
+          name=02-exposition shoot -ouvrir van-gogh
           name=03-oeuvre shoot -ouvrir van-gogh/tournesols
           name=04-musees shoot -onglet musees
           name=05-musee-plan shoot -ouvrir musee:Rijksmuseum

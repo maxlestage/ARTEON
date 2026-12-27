@@ -170,8 +170,10 @@ créé que lorsqu'il a un premier usage réel, dans cet ordre :
 - [x] `arteon-ios`, le pont (27 décembre 2026) : les fonctions C d'`include/arteon.h`, que Swift appellera ; la
   visite elle-même (`arteon_render::Visite`) est la même que dans le navigateur. Compilé pour iOS à chaque
   push ; pas encore essayé sur un iPhone.
-- [ ] L'écran SwiftUI du nouveau moteur : bâtir la bibliothèque sur le Mac de GitHub, sans que Swift
-  Playgrounds en ait besoin, puis la comparer à la galerie actuelle.
+- [ ] L'écran SwiftUI du nouveau moteur (`EngineView.swift`) : écrit et compilé ; la bibliothèque est bâtie sous
+  Linux (`musee.yml`). Il ferme l'application sur le simulateur (27 décembre 2026) : la cause reste à trouver
+  (« Captures iPhone », option « moteur »). TestFlight est bâti sans lui d'ici là. Ensuite : le comparer à la
+  galerie actuelle.
 - [ ] Alpha : une exposition, trois plateformes, un seul moteur.
 - [ ] Flutter : relever ce qui n'existe que dans `flutter/`, le reprendre, puis retirer le dossier.
 

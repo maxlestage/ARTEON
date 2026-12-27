@@ -143,13 +143,6 @@ jobs:
           name: musee
           path: ${{ runner.temp }}
 
-      # Sans lui, l'application se compile sans l'écran du nouveau moteur.
-      - uses: actions/download-artifact@v8
-        continue-on-error: true
-        with:
-          name: moteur
-          path: ${{ runner.temp }}
-
       - name: Le musée embarqué
         run: tar -xf "$RUNNER_TEMP/musee.tar" -C ARTEON.swiftpm
 
@@ -164,7 +157,9 @@ jobs:
           curl -sSfL -o "$RUNNER_TEMP/xcodegen.zip" \
             "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
-          ./projet.sh "$RUNNER_TEMP/xcodegen/bin/xcodegen" "$RUNNER_TEMP/moteur.tar.gz"
+          # Sans le nouveau moteur (artefact « moteur ») tant que son écran ne marche pas sur le simulateur
+          # (captures-iphone.yml).
+          ./projet.sh "$RUNNER_TEMP/xcodegen/bin/xcodegen"
 
       # Les mêmes tests ont déjà tourné sous Linux (job « modele »).
       - name: Tests sur le simulateur iPad

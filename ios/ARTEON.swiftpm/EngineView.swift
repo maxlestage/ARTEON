@@ -157,11 +157,7 @@ final class EngineSceneView: UIView {
             arteon_ouvrir(layer, UInt32(pixels.width), UInt32(pixels.height),
                           bytes.bindMemory(to: UInt8.self).baseAddress, data.count, &reason, reason.count)
         }
-        guard engine != nil else {
-            let text = reason.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }
-            fail(String(decoding: text, as: UTF8.self))
-            return
-        }
+        guard engine != nil else { return fail(Self.text(reason)) }
         self.museum = museum
         // De retour d'une fiche : la visite reprend devant la même œuvre.
         if let focus = visit.focus, let i = slugs.firstIndex(of: focus) { arteon_aller(engine, UInt32(i)) }
@@ -170,6 +166,11 @@ final class EngineSceneView: UIView {
         link.add(to: .main, forMode: .common)
         self.link = link
         load(museum)
+    }
+
+    /// Un texte du moteur, terminé par un zéro.
+    private static func text(_ bytes: [CChar]) -> String {
+        String(decoding: bytes.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
     }
 
     /// Plus tard : changer l'état pendant la mise en page redemanderait une mise en page.
@@ -266,6 +267,12 @@ final class EngineSceneView: UIView {
         (visit.jump, visit.turn, visit.tilt) = (0, 0, 0)
         arteon_bandes(engine, 0, visit.covered)
         let now = arteon_avancer(engine, Float(dt), &asked)
+        if now == -2 {
+            var reason = [CChar](repeating: 0, count: 512)
+            arteon_panne(engine, &reason, reason.count)
+            close()
+            return fail(Self.text(reason))
+        }
         // Une seule fois par œuvre : l'écran se redessine quand elle change.
         if now != seen {
             seen = now

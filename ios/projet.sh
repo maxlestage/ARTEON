@@ -10,6 +10,6 @@ if [ -s Moteur/iphoneos/libarteon_ios.a ] && [ -s Moteur/iphonesimulator/libarte
   echo "✓ avec le nouveau moteur"
   "$1" generate --spec project-moteur.yml
 else
-  echo "::warning::l'application se compile sans le nouveau moteur"
+  echo "sans le nouveau moteur"
   "$1" generate --spec project.yml
 fi

@@ -81,3 +81,8 @@ panic = "abort"
 # Garde la section `target_features` dont wasm-bindgen a besoin (`strip = true`
 # l'enlèverait) ; seules les informations de débogage sont retirées.
 strip = "debuginfo"
+
+# La bibliothèque de l'application iOS : une panne du moteur s'y rattrape (`arteon_ios::tenter`).
+[profile.ios-release]
+inherits = "wasm-release"
+panic = "unwind"

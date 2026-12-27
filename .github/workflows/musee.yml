@@ -57,9 +57,9 @@ jobs:
         run: |
           set -euo pipefail
           for cible in iphoneos:aarch64-apple-ios iphonesimulator:aarch64-apple-ios-sim; do
-            cargo build --locked -p arteon-ios --lib --profile wasm-release --target "${cible#*:}"
+            cargo build --locked -p arteon-ios --lib --profile ios-release --target "${cible#*:}"
             mkdir -p "$RUNNER_TEMP/Moteur/${cible%%:*}"
-            cp "target/${cible#*:}/wasm-release/libarteon_ios.a" "$RUNNER_TEMP/Moteur/${cible%%:*}/"
+            cp "target/${cible#*:}/ios-release/libarteon_ios.a" "$RUNNER_TEMP/Moteur/${cible%%:*}/"
           done
           tar -czf "$RUNNER_TEMP/moteur.tar.gz" -C "$RUNNER_TEMP" Moteur
           ls -la "$RUNNER_TEMP/moteur.tar.gz"

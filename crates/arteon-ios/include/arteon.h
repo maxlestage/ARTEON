@@ -28,8 +28,10 @@ ArteonVisite *arteon_ouvrir(void *couche, uint32_t largeur, uint32_t hauteur, co
 void arteon_fermer(ArteonVisite *visite);
 
 // Une image de plus, `dt` secondes après la précédente. Rend le rang de l'œuvre regardée (les tableaux,
-// puis les sculptures), ou -1.
+// puis les sculptures), -1 s'il n'y en a pas, ou -2 si le moteur est en panne : la visite ne fera plus
+// rien, il reste à la fermer. `arteon_panne` écrit alors pourquoi (UTF-8, terminé par un zéro).
 int32_t arteon_avancer(ArteonVisite *visite, float dt, const ArteonGestes *gestes);
+void arteon_panne(const ArteonVisite *visite, char *texte, size_t taille);
 
 void arteon_taille(ArteonVisite *visite, uint32_t largeur, uint32_t hauteur);
 // La part de l'image (de 0 à 1) que l'interface couvre en haut et en bas.
