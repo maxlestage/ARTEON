@@ -44,8 +44,8 @@ cet audit ; le moteur actuel reste en service et sert de référence.
 2. **La langue est une variable cachée.** `Notice::sections` et `Exhibition::years` appellent
    `crate::langue`, réglée par fil d'exécution. Dans `arteon-core`, la langue sera un paramètre.
 3. **Des mémoires globales.** `once_per_exhibition` reconnaît une exposition à l'adresse de ses
-   données et ne rend jamais la mémoire ; `aile.rs` fait de même ; `tour::set_insets` règle les marges
-   pour tout le programme. Dans `arteon-scene`, une valeur `Scene` gardera ces calculs.
+   données et ne rend jamais la mémoire ; `aile.rs` ne la rend pas non plus ; `tour::set_insets` règle les
+   marges par une variable cachée. Dans `arteon-scene`, une valeur `Scene` gardera ces calculs.
 4. **`build.rs` fait quatre métiers** (lire, vérifier, placer, dessiner), sans test à lui.
 5. **`viewer.rs`, `ui.rs` et `main.rs` n'ont pas de test** : 4 459 lignes. Ils passeront en dernier.
 
