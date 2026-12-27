@@ -20,12 +20,11 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
+use arteon_core::domaine_public::{annees, libre};
 use paquets::prelude::*;
 use paquets::serde_json::{self, Value, json};
 
 const AGENT: &str = "ARTEON/1.0 (musee virtuel ; https://github.com/maxlestage/ARTEON)";
-const DERNIERE_ANNEE: i64 = 1930;
-const DERNIERE_MORT: i64 = 1955;
 const GARDE: Duration = Duration::from_secs(24 * 3600);
 
 /// Les variantes de noms connues (« titian » → « titien »), les mêmes que le site.
@@ -169,42 +168,6 @@ fn meme_artiste(demande: &str, trouve: &str) -> bool {
 }
 
 // ─── Les dates ──────────────────────────────────────────────────────────────
-
-fn annees(texte: &str) -> Vec<i64> {
-    let octets = texte.as_bytes();
-    let mut vues = Vec::new();
-    let mut i = 0;
-    while i < octets.len() {
-        if octets[i].is_ascii_digit() {
-            let debut = i;
-            while i < octets.len() && octets[i].is_ascii_digit() {
-                i += 1;
-            }
-            if i - debut == 4
-                && let Ok(a) = texte[debut..i].parse::<i64>()
-                && (1000..=2100).contains(&a)
-            {
-                vues.push(a);
-            }
-        } else {
-            i += 1;
-        }
-    }
-    vues
-}
-
-/// Libre en Europe comme aux États-Unis : œuvre d'avant 1931, artiste mort en 1955 ou avant
-/// (quand on sait quand il est mort ; né après 1890 sans date de mort : refusé).
-fn libre(date: &str, fin: Option<i64>, mort: Option<i64>, ne: Option<i64>) -> bool {
-    if annees(date).into_iter().chain(fin).any(|a| a > DERNIERE_ANNEE) {
-        return false;
-    }
-    match (mort, ne) {
-        (Some(m), _) => m <= DERNIERE_MORT,
-        (None, Some(n)) => n <= 1890,
-        _ => true,
-    }
-}
 
 /// Les dates de vie dans « Dutch, 1606–1669 » : (naissance, mort).
 fn vie(texte: &str) -> (Option<i64>, Option<i64>) {

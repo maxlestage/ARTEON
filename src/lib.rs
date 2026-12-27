@@ -34,7 +34,7 @@ fn exhibition(props: &str) -> &'static Exhibition {
     let (slug, code) = props.trim().split_once('@').unwrap_or((props.trim(), "fr"));
     let lang = langue::Lang::from_code(code);
     langue::set_lang(lang);
-    lang.exhibitions().iter().find(|e| e.slug == slug).unwrap_or(&lang.exhibitions()[0])
+    langue::exhibitions(lang).iter().find(|e| e.slug == slug).unwrap_or(&langue::exhibitions(lang)[0])
 }
 
 fn control(class: &'static str, label: &'static str, text: &'static str) -> Element {

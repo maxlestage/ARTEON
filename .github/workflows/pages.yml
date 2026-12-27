@@ -112,7 +112,7 @@ jobs:
           wasm-bindgen --version
 
       - name: Tests
-        run: cargo test --locked
+        run: cargo test --locked --workspace
 
       - name: Îlots 3D (WebAssembly)
         run: |

@@ -185,7 +185,7 @@ pub fn catalogue() -> Value {
     json!({
         "version": VERSION,
         "name": "ARTEON",
-        "exhibitions": arteon::langue::lang().exhibitions().iter().map(exhibition).collect::<Vec<_>>(),
+        "exhibitions": arteon::langue::exhibitions(arteon::langue::lang()).iter().map(exhibition).collect::<Vec<_>>(),
         "language": arteon::langue::lang().code(),
     })
 }
@@ -256,7 +256,7 @@ mod tests {
         }
         arteon::langue::set_lang(arteon::langue::Lang::Fr);
         assert!(
-            arteon::langue::Lang::En.exhibitions().iter().flat_map(|e| e.artists).any(|a| a.name == "Caravaggio"),
+            arteon::langue::exhibitions(arteon::langue::Lang::En).iter().flat_map(|e| e.artists).any(|a| a.name == "Caravaggio"),
             "les pages anglaises traduisent les noms (expositions/traductions/en/noms.toml)"
         );
     }

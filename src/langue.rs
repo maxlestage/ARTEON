@@ -12,105 +12,17 @@ use std::cell::Cell;
 
 use crate::artworks::{EXHIBITIONS, Exhibition};
 
-/// Une langue du site.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Lang {
-    Fr,
-    En,
-    Es,
-    De,
-    It,
-    Pt,
-}
+pub use arteon_core::Lang;
 
-impl Lang {
-    /// Toutes les langues, le français d'abord.
-    pub const ALL: [Lang; 6] = [Lang::Fr, Lang::En, Lang::Es, Lang::De, Lang::It, Lang::Pt];
-
-    /// Le code de la langue (`fr`, `en`, `es`, `de`, `it`, `pt`).
-    pub fn code(self) -> &'static str {
-        match self {
-            Lang::Fr => "fr",
-            Lang::En => "en",
-            Lang::Es => "es",
-            Lang::De => "de",
-            Lang::It => "it",
-            Lang::Pt => "pt",
-        }
-    }
-
-    /// Le début des adresses : rien pour le français, `/en`, `/es`… sinon.
-    pub fn prefix(self) -> &'static str {
-        match self {
-            Lang::Fr => "",
-            Lang::En => "/en",
-            Lang::Es => "/es",
-            Lang::De => "/de",
-            Lang::It => "/it",
-            Lang::Pt => "/pt",
-        }
-    }
-
-    /// Le nom de la langue, dans cette langue.
-    pub fn name(self) -> &'static str {
-        match self {
-            Lang::Fr => "Français",
-            Lang::En => "English",
-            Lang::Es => "Español",
-            Lang::De => "Deutsch",
-            Lang::It => "Italiano",
-            Lang::Pt => "Português",
-        }
-    }
-
-    /// La locale Open Graph (`fr_FR`, `en_GB`…).
-    pub fn locale(self) -> &'static str {
-        match self {
-            Lang::Fr => "fr_FR",
-            Lang::En => "en_GB",
-            Lang::Es => "es_ES",
-            Lang::De => "de_DE",
-            Lang::It => "it_IT",
-            Lang::Pt => "pt_PT",
-        }
-    }
-
-    /// La langue d'un code (`en`, `es-MX`, `pt-BR`…), le français par défaut.
-    pub fn from_code(code: &str) -> Lang {
-        match code.get(..2).unwrap_or("") {
-            "en" => Lang::En,
-            "es" => Lang::Es,
-            "de" => Lang::De,
-            "it" => Lang::It,
-            "pt" => Lang::Pt,
-            _ => Lang::Fr,
-        }
-    }
-
-    /// Une langue ajoutée (traduite d'après le français, dans `traductions/<langue>.json`).
-    pub fn is_added(self) -> bool {
-        !matches!(self, Lang::Fr | Lang::En | Lang::Es)
-    }
-
-    /// Les expositions dans cette langue (traduites dans `expositions/traductions/`).
-    pub fn exhibitions(self) -> &'static [Exhibition] {
-        match self {
-            Lang::Fr => EXHIBITIONS,
-            Lang::En => crate::artworks::EXHIBITIONS_EN,
-            Lang::Es => crate::artworks::EXHIBITIONS_ES,
-            Lang::De => crate::artworks::EXHIBITIONS_DE,
-            Lang::It => crate::artworks::EXHIBITIONS_IT,
-            Lang::Pt => crate::artworks::EXHIBITIONS_PT,
-        }
-    }
-
-    /// Le nom des fichiers de textes d'une exposition dans cette langue
-    /// (`donnees/monet.json`, `donnees/monet.en.json`).
-    pub fn texts_file(self, slug: &str) -> String {
-        match self {
-            Lang::Fr => format!("{slug}.json"),
-            other => format!("{slug}.{}.json", other.code()),
-        }
+/// Les expositions dans cette langue (traduites dans `expositions/traductions/`).
+pub fn exhibitions(lang: Lang) -> &'static [Exhibition] {
+    match lang {
+        Lang::Fr => EXHIBITIONS,
+        Lang::En => crate::artworks::EXHIBITIONS_EN,
+        Lang::Es => crate::artworks::EXHIBITIONS_ES,
+        Lang::De => crate::artworks::EXHIBITIONS_DE,
+        Lang::It => crate::artworks::EXHIBITIONS_IT,
+        Lang::Pt => crate::artworks::EXHIBITIONS_PT,
     }
 }
 
@@ -233,7 +145,7 @@ pub fn u(path: &str) -> String {
 
 /// La même exposition dans la langue de la page.
 pub fn localized(ex: &'static Exhibition) -> &'static Exhibition {
-    lang().exhibitions().iter().find(|e| e.slug == ex.slug).unwrap_or(ex)
+    exhibitions(lang()).iter().find(|e| e.slug == ex.slug).unwrap_or(ex)
 }
 
 /// Un texte formaté dans la langue de la page : `tf!("{} œuvres", "{} works", "{} obras", n)`.
@@ -266,7 +178,7 @@ mod tests_langues_ajoutees {
         assert_eq!(t("Expositions", "Exhibitions", "Exposiciones"), "Mostre");
         set_lang(Lang::Fr);
         assert_eq!(Lang::from_code("pt-BR"), Lang::Pt);
-        assert!(Lang::ALL.iter().all(|l| !l.exhibitions().is_empty()));
+        assert!(Lang::ALL.iter().all(|l| !exhibitions(*l).is_empty()));
     }
 
     #[test]

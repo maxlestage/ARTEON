@@ -6,6 +6,13 @@ publish = false
 description = "ARTEON : une exposition virtuelle en 3D, écrite uniquement en Rust avec Paquets."
 license = "MIT"
 
+# Le site reste à la racine ; les crates d'ARTEON 2.0 sont dans crates/ (documentation/architecture.md).
+[workspace]
+members = ["crates/*"]
+
+[dependencies]
+arteon-core = { path = "crates/arteon-core" }
+
 # Une crate, deux cibles : le serveur (src/main.rs) et, compilés en WebAssembly par
 # `paquets build`, les îlots 3D de src/lib.rs (la galerie et la vitrine).
 [lib]

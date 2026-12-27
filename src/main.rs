@@ -33,7 +33,7 @@ const INSTAGRAM: &str = "https://www.instagram.com/arteon.virtuel/";
 
 /// Les expositions dans la langue de la page.
 fn exhibitions() -> &'static [Exhibition] {
-    lang().exhibitions()
+    arteon::langue::exhibitions(lang())
 }
 
 /// Un lien du menu ; `current` est l'adresse de la page affichée (sans la langue).
@@ -294,7 +294,7 @@ fn site_url() -> &'static str {
 /// page sans la langue (`/van-gogh/oeuvres/iris`).
 fn share_image(current: &str) -> String {
     let mut parts = current.trim_matches('/').split('/');
-    let ex = parts.next().and_then(|slug| lang().exhibitions().iter().find(|e| e.slug == slug));
+    let ex = parts.next().and_then(|slug| arteon::langue::exhibitions(lang()).iter().find(|e| e.slug == slug));
     let absolute = |url: String| if url.starts_with("http") { url } else { format!("{}{url}", site_url()) };
     if let (Some(ex), Some("oeuvres"), Some(slug)) = (ex, parts.next(), parts.next()) {
         if let Some(work) = ex.works().find(|w| w.slug() == slug) {
@@ -2434,7 +2434,7 @@ pub(crate) fn routes() -> Vec<String> {
         list.push(if p.is_empty() { "/".to_owned() } else { p.to_owned() });
         list.push(format!("{p}/ajouter"));
         list.push(format!("{p}/credits"));
-        for ex in l.exhibitions() {
+        for ex in arteon::langue::exhibitions(l) {
             list.push(format!("{p}/{}", ex.slug));
             list.push(format!("{p}/{}/galerie", ex.slug));
             list.push(format!("{p}/{}/oeuvres", ex.slug));
@@ -2511,7 +2511,7 @@ fn app() -> App {
                 .header("access-control-allow-origin", "*")
                 .send(catalogue_json)
         });
-        for ex in l.exhibitions() {
+        for ex in arteon::langue::exhibitions(l) {
             app.get(&format!("{p}/{}", ex.slug), move |req: Request| {
                 in_lang!(l, exhibition_home(req, ex))
             });

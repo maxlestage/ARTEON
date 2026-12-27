@@ -102,8 +102,10 @@ créé que lorsqu'il a un premier usage réel, dans cet ordre :
 
 - [x] Audit : ce que fait chaque fichier de `src/` et le crate qui le recevra
   (`documentation/architecture.md`), 27 décembre 2026.
-- [ ] Transformer le dépôt en espace de travail Cargo, sans déplacer le moteur actuel.
-- [ ] `arteon-core` : les types et leurs tests.
+- [x] Transformer le dépôt en espace de travail Cargo, sans déplacer le moteur actuel (27 décembre 2026 :
+  45 tests passent, le site et sa version navigateur compilent).
+- [ ] `arteon-core` : les types et leurs tests. Faits et utilisés par le site : les langues, les années,
+  la règle du domaine public (`crates/arteon-core`). Restent les types des expositions, qui possèdent leurs données.
 - [ ] `arteon-catalogue` : lire toutes les expositions de `expositions/` et comparer le résultat
   au catalogue actuel.
 - [ ] `arteon-scene` : la salle d'une exposition, comparée à `src/gallery.rs`.

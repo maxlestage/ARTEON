@@ -172,7 +172,7 @@ pub fn embellir(path: &str, mut html: String, d: &Value) -> String {
             }
             _ => {}
         }
-    } else if second == Some("galerie") && lang.exhibitions().iter().any(|e| e.slug == premier) {
+    } else if second == Some("galerie") && arteon::langue::exhibitions(lang).iter().any(|e| e.slug == premier) {
         // Une exposition sans œuvre liée : la visite n'a que son accrochage.
         html = puces(&html, 0);
     }
