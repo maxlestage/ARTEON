@@ -355,4 +355,4 @@ Chaque page est rendue par le serveur lui-même (le client de test en mémoire d
 
 ## Licence
 
-Le code d'ARTEON est sous licence MIT. Il dépend de [Paquets](https://github.com/maxlestage/Paquets), un logiciel propriétaire qui peut être utilisé librement comme dépendance (voir sa licence). Les œuvres exposées appartiennent au domaine public.
+ARTEON est sous licence privée, tous droits réservés ([LICENSE](LICENSE)). Il dépend de [Paquets](https://github.com/maxlestage/Paquets), un logiciel propriétaire qui peut être utilisé librement comme dépendance (voir sa licence). Les œuvres exposées appartiennent au domaine public, et leurs reproductions gardent la licence indiquée avec chacune.

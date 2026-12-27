@@ -128,10 +128,6 @@ fn burger_menu(current: &str) -> Element {
                         .child(group(t("Le projet", "The project", "El proyecto")))
                         .child(entry("/ajouter", t("Ajouter une œuvre", "Add an artwork", "Añadir una obra"), t("le guide", "the guide", "la guía")))
                         .child(entry("/credits", t("Crédits et licences", "Credits and licences", "Créditos y licencias"), t("vie privée", "privacy", "privacidad")))
-                        .child(
-                            li().child(a().href(REPOSITORY).attr("target", "_blank").attr("rel", "noopener").text(t("Code source", "Source code", "Código fuente")))
-                                .child(span().class("nav-artist").text("GitHub")),
-                        )
                         .child(group(t("Langue", "Language", "Idioma")))
                         .child(li().class("burger-wide").child(ul().class("burger-langs").children(langues)))
                         // L'apparence : « Automatique » suit le réglage de l'appareil ; « Clair » et
@@ -460,7 +456,6 @@ fn site_footer() -> Element {
                                 .child(li().text("100 % Rust"))
                                 .child(li().text("WebAssembly"))
                                 .child(li().text("egui"))
-                                .child(li().child(external(a().href(REPOSITORY).text("GitHub"))))
                                 .child(li().child(external(
                                     a().href(INSTAGRAM)
                                         .attr("aria-label", t("ARTEON sur Instagram", "ARTEON on Instagram", "ARTEON en Instagram"))
@@ -492,7 +487,6 @@ fn site_footer() -> Element {
                         (t("Explorer les artistes", "Explore the artists", "Explorar los artistas"), "/explorer/".to_owned(), false),
                         (t("Crédits et licences", "Credits and licences", "Créditos y licencias"), "/credits".to_owned(), false),
                         (t("Ajouter une œuvre", "Add an artwork", "Añadir una obra"), "/ajouter".to_owned(), false),
-                        (t("Code source", "Source code", "Código fuente"), REPOSITORY.to_owned(), true),
                         ("Instagram · @arteon.virtuel", INSTAGRAM.to_owned(), true),
                     ],
                 )),
@@ -564,7 +558,7 @@ fn site_footer() -> Element {
                 .child(
                     div()
                         .class("footer-bottom")
-                        .child(p().class("muted").text(tf!("© 2026 {} · code sous licence MIT", "© 2026 {} · code under the MIT licence", "© 2026 {} · código con licencia MIT", AUTHOR)))
+                        .child(p().class("muted").text(tf!("© 2026 {} · tous droits réservés", "© 2026 {} · all rights reserved", "© 2026 {} · todos los derechos reservados", AUTHOR)))
                         .child(a().href(u("/credits")).text(t("Crédits et licences", "Credits and licences", "Créditos y licencias")))
                         .child(p().class("muted").text(t("📦 Construit avec Paquets — Rust, Active et WebAssembly", "📦 Built with Paquets — Rust, Active and WebAssembly", "📦 Construido con Paquets — Rust, Active y WebAssembly")))
                         .child(a().class("totop").href("#top").attr("aria-label", t("Retour en haut", "Back to top", "Volver arriba")).text("↑")),

@@ -133,9 +133,8 @@ struct SettingsView: View {
                        "ARTEON is an independent project: the real museums that inspire its buildings are not associated with it and have not endorsed it. The app has no ads, no trackers and no account, and your choices stay on the device.",
                        "ARTEON es un proyecto independiente: los museos reales que inspiran sus edificios no están asociados a él ni lo han aprobado. La aplicación no tiene publicidad, ni rastreadores, ni cuenta, y sus elecciones quedan en el dispositivo."))
                     .font(.callout)
-                Link(destination: URL(string: "https://github.com/maxlestage/ARTEON")!) {
-                    Label(L("Le code d'ARTEON (licence MIT)", "ARTEON's source code (MIT licence)", "El código de ARTEON (licencia MIT)"), systemImage: "chevron.left.forwardslash.chevron.right")
-                }
+                Text(L("© 2026 ARTEON · tous droits réservés", "© 2026 ARTEON · all rights reserved", "© 2026 ARTEON · todos los derechos reservados"))
+                    .font(.callout)
                 Link(destination: URL(string: "https://www.instagram.com/arteon.virtuel/")!) {
                     Label(L("ARTEON sur Instagram · @arteon.virtuel", "ARTEON on Instagram · @arteon.virtuel", "ARTEON en Instagram · @arteon.virtuel"), systemImage: "camera")
                 }
