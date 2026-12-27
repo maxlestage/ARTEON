@@ -336,6 +336,8 @@ private func localizedPlace(_ text: String) -> String {
 /// Un pays écrit en français, d'après les noms que le système connaît (celui d'un musée ajouté
 /// plus tard est donc traduit aussi) ; `nil` si ce n'est pas un pays.
 func localizedCountry(_ french: String, in language: AppLanguage) -> String? {
+    // Le système dit « Chine continentale ».
+    if french == "Chine" { return ["fr": "Chine", "it": "Cina"][language.rawValue] ?? "China" }
     let names = Locale(identifier: "fr")
     return Locale.Region.isoRegions.first { names.localizedString(forRegionCode: $0.identifier) == french }
         .flatMap { Locale(identifier: language.rawValue).localizedString(forRegionCode: $0.identifier) }
@@ -372,6 +374,20 @@ private func localizedCity(_ city: String) -> String {
     case "Stockholm": L("Stockholm", "Stockholm", "Estocolmo")
     case "Tokyo": L("Tokyo", "Tokyo", "Tokio")
     case "Paris": L("Paris", "Paris", "París")
+    case "Pékin": L("Pékin", "Beijing", "Pekín")
+    case "Erevan": L("Erevan", "Yerevan", "Ereván")
+    case "La Havane": L("La Havane", "Havana", "La Habana")
+    case "Édimbourg": L("Édimbourg", "Edinburgh", "Edimburgo")
+    case "Gand": L("Gand", "Ghent", "Gante")
+    case "Dresde": L("Dresde", "Dresden", "Dresde")
+    case "Détroit": L("Détroit", "Detroit", "Detroit")
+    case "Groningue": L("Groningue", "Groningen", "Groninga")
+    case "Nuremberg": L("Nuremberg", "Nuremberg", "Núremberg")
+    case "Saint-Louis": L("Saint-Louis", "St. Louis", "San Luis")
+    case "Strasbourg": L("Strasbourg", "Strasbourg", "Estrasburgo")
+    case "Venise": L("Venise", "Venice", "Venecia")
+    case "Tallinn": L("Tallinn", "Tallinn", "Tallin")
+    case "Versailles": L("Versailles", "Versailles", "Versalles")
     default: city
     }
 }

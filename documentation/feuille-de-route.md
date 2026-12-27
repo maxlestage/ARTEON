@@ -35,7 +35,11 @@ Règles, pour chaque tâche :
 - [x] 47 musées de plus par Wikidata (Munich, Tate, British Museum, Taipei, Tokyo, São Paulo,
   Wellington…) : 53 573 œuvres mesurées, 27 décembre 2026. En tout, environ 375 000 œuvres de 81
   musées, sans compter le SMK.
-- [ ] Afrique, Inde, Chine, Corée, Amérique latine : chercher les fonds ouverts, avec une image libre.
+- [ ] 55 musées de plus par Wikidata : Pékin, Shanghai, Buenos Aires, São Paulo, Rio, La Havane, Erevan,
+  puis Écosse, pays de Galles, Gand, Dresde, Versailles, Petit Palais, Bratislava… Listes demandées à
+  GitHub ; reste à mesurer les œuvres reçues, puis à cocher.
+- [ ] Afrique, Inde, Corée, Iran, Turquie : presque rien dans Wikidata (moins de 100 œuvres libres par
+  musée) ; chercher les fonds ouverts des musées eux-mêmes.
 - [ ] Annuaire des artistes : ajouter ceux que les nouvelles collections apportent.
 - [ ] Les artistes dont le nom varie d'un musée à l'autre : compléter `outils/monde/alias.json`.
 

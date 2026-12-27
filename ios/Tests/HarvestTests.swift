@@ -246,6 +246,7 @@ private func harvester(_ museum: FakeMuseum, _ folder: URL, version: Int = 1, li
             let country = museum.city.components(separatedBy: ", ").last ?? ""
             #expect(localizedCountry(country, in: .en) != nil, "\(museum.key) : pays inconnu, \(country)")
         }
+        #expect(localizedCountry("Chine", in: .en) == "China" && localizedCountry("Chine", in: .fr) == "Chine")
         for m in plan.museums {
             for lot in m.lots {
                 let address = lot.replacingOccurrences(of: "{n}", with: "10").replacingOccurrences(of: "{offset}", with: "0").replacingOccurrences(of: "{page}", with: "1")
