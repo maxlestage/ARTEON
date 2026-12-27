@@ -16,9 +16,8 @@ Règles, pour chaque tâche :
 
 ## 1. Plus d'œuvres et d'artistes
 
-- [ ] SMK (Copenhague) : `api.smk.dk` ne répond toujours pas depuis la machine de développement
-  (27 décembre 2026) ;
-  vérifier l'entrée de `moisson.json` sur de vraies réponses.
+- [x] SMK (Copenhague) : la moisson marche dans l'application, sur le simulateur de la CI : déjà 18 208
+  œuvres quand la capture a été prise (27 décembre 2026).
 - [x] Smithsonian American Art Museum : les 10 lots aboutissent (5 375 œuvres, 27 décembre 2026).
 - [x] 28 musées d'Europe et des États-Unis par Wikidata : Louvre, Orsay, Rijksmuseum, Prado, National
   Gallery (Londres), Offices, Ermitage, Vienne, Yale… : environ 112 000 œuvres (27 décembre 2026).
@@ -27,7 +26,7 @@ Règles, pour chaque tâche :
 - [ ] Musées de Paris (Petit Palais, Carnavalet…) et Louvre : même recherche dans leurs données ouvertes.
 - [x] 47 musées de plus par Wikidata (Munich, Tate, British Museum, Taipei, Tokyo, São Paulo,
   Wellington…) : 53 573 œuvres mesurées, 27 décembre 2026. En tout, environ 375 000 œuvres de 81
-  musées (SMK non compris).
+  musées, sans compter le SMK.
 - [ ] Afrique, Inde, Chine, Corée, Amérique latine : chercher les fonds ouverts, avec une image libre.
 - [ ] Annuaire des artistes : ajouter ceux que les nouvelles collections apportent.
 - [ ] Les artistes dont le nom varie d'un musée à l'autre : compléter `outils/monde/alias.json`.

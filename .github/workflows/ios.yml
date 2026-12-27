@@ -260,6 +260,8 @@ jobs:
             name=14-styles wait=18 shoot -ouvrir styles
             name=15-style wait=18 shoot -ouvrir style:impressionnisme
             name=16-visionneuse wait=18 shoot -ouvrir style:impressionnisme -voir 3
+            # La galerie 3D (WebAssembly et WebGL), servie par l'application elle-même.
+            name=17-galerie-3d wait=40 shoot -ouvrir 3d:van-gogh
             limit 60 xcrun simctl shutdown "$udid" || true
           done
           ls -la captures
