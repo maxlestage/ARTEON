@@ -29,11 +29,12 @@ from liste_rijksmuseum import choisir
 from listes_wikidata import AGENT, DERNIERE_ANNEE, DERNIERE_MORT, contenu, ecrire
 
 RECENTE = 5
+SANS_MORT = 1875
 SMITHSONIAN = "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/metadata/edan/"
 WALTERS = "https://raw.githubusercontent.com/WaltersArtMuseum/api-thewalters-org/main/"
 # Le code du musée chez le Smithsonian, et le nombre d'œuvres au plus (la mémoire d'un téléphone).
 MUSEES = {"art-asiatique": ("fsg", 20_000), "art-africain": ("nmafa", 20_000), "cooper-hewitt": ("chndm", 20_000),
-          "walters-objets": (None, 20_000)}
+          "portraits-smithsonian": ("npg", 20_000), "hirshhorn": ("hmsg", 20_000), "walters-objets": (None, 20_000)}
 AUTEURS = re.compile(r"artist|author|calligrapher|designer|engraver|etcher|maker|painter|photographer|potter|sculptor", re.I)
 INCERTAIN = re.compile(r"attributed|after |possibly|probably|style of|school|workshop|follower|circle|manner|copy|unknown|unidentified|undetermined|anonymous|\bartists?\b|orthodox", re.I)
 
@@ -56,6 +57,9 @@ def demander(adresse):
 def annees(texte):
     """« 100 BCE-100 CE » → (-100, 100) ; « 12th-13th century » → (1101, 1300) ; sinon (None, None)."""
     texte = re.sub(r"[–—]", "-", texte).lower()
+    # « late 19th c. », « c.1603 - c.1621 ».
+    texte = re.sub(r"(\d(?:st|nd|rd|th)) c\.?(?![\w.])", r"\1 century", texte)
+    texte = re.sub(r"\bc\.(?=\d)", "", texte)
     if "century" in texte or "centuries" in texte:
         siecles = [(int(n), bool(av)) for n, av in re.findall(r"(\d{1,2})(?:st|nd|rd|th)\b(?:[^\d-]*?(b\.?c))?", texte)]
         if not siecles:
@@ -77,7 +81,8 @@ def annees(texte):
 
 def personne(texte):
     """« Kenyon Cox, American, 1856–1919 » → (« Kenyon Cox », « 1856 », « 1919 »)."""
-    vie = re.search(r"(\d{4})\s*[-–—]\s*(?:ca\. |after |before )?(\d{4})", texte)
+    # « 1834 - 12 Nov 1904 », « c. 1750 - c. 1828 » : le jour et le mois ne comptent pas.
+    vie = re.search(r"(\d{4})\s*[-–—]\s*(?:(?:ca?\. ?|after |before |\d{1,2} |[A-Z][a-z]{2,8}\.? ))*(\d{4})", texte)
     nom = re.split(r"\s*\(|,", texte, maxsplit=1)[0].strip()
     # « Katsushika Hokusai 葛飾北斎 » : sans les caractères, pour retrouver le même artiste ailleurs.
     nom = re.sub(r"(?<=[A-Za-zÀ-ÿ.'])\s+[\u3000-\u9fff\uac00-\ud7af\uf900-\ufaff]+$", "", nom)
@@ -107,18 +112,26 @@ def oeuvre(fiche):
 
     noms = [x["content"] for x in libre.get("name", []) if x.get("content") and AUTEURS.search(x.get("label", ""))]
     gens = [personne(n) for n in noms if not INCERTAIN.search(n)]
-    if any(mort and int(mort) > DERNIERE_MORT or not mort and ne and int(ne) > DERNIERE_MORT - 90 for _, ne, mort in map(personne, noms)):
+    # Une copie est aussi l'œuvre de l'auteur du modèle.
+    modeles = [x["content"] for x in libre.get("name", []) if x.get("content") and re.search("copy after", x.get("label", ""), re.I)]
+    if any(mort and int(mort) > DERNIERE_MORT or not mort and ne and int(ne) > DERNIERE_MORT - 90 for _, ne, mort in map(personne, noms + modeles)):
         return None
     artiste, ne, mort = gens[0] if gens else ("", "", "")
-    dates = dire("date", r"^date")
+    dates = [d for d in dire("date", r"^date") if d != "n.d.a."]
     debut, fin = annees(dates[0]) if dates else (None, None)
     if fin is not None and fin > DERNIERE_ANNEE or fin is None and not mort:
         return None
+    # Une personne dont la mort n'est pas connue : seulement une œuvre assez ancienne pour qu'elle
+    # soit morte avant 1956.
+    if fin is not None and fin > SANS_MORT and any(nom and not mort and not ENTREPRISE.search(nom) for nom, _, mort in gens):
+        return None
     technique = re.sub(r"^Medium:\s*|(?<=\w)\s+(?=Technique:)", lambda m: "" if m[0].startswith("M") else " ; ", (dire("physicalDescription", "medium") or [""])[0])
     types = list(dict.fromkeys(dire("objectType")))
+    # « United States\\New York\\Kings » : du plus vaste au plus précis, à dire dans l'autre sens.
+    lieu = ", ".join(reversed((dire("place") or [""])[0].split("\\")))
     return [page[1], titre[:200], artiste, ne, mort, "" if debut is None else str(debut), "" if fin is None else str(fin),
-            ", ".join(types[:3]), technique[:120], images[0], (dire("place") or [""])[0][:80],
-            (dates or [""])[0][:60]]
+            ", ".join(types[:3]), technique[:120], images[0], lieu[:80],
+            re.sub(r"^\(([^()]*)\)$", r"\1", (dates or [""])[0])[:60]]
 
 
 def walters(dossier, plafond):
@@ -160,6 +173,19 @@ def walters(dossier, plafond):
     return reduire(oeuvres, plafond)
 
 
+def deja_la(oeuvres, dossier, cle):
+    """Les portraits déjà venus de Wikidata (<dossier>/<cle>) : le même numéro d'inventaire dans le
+    nom de leur image (« … - NPG.76.6 - … »), ou un tableau du même titre et du même artiste."""
+    def plat(texte):
+        return re.sub(r"[\W_]+", "", texte.lower())
+
+    connues = [o for f in (dossier / cle).glob("*.json") for o in json.loads(f.read_text(encoding="utf-8"))["oeuvres"]]
+    numeros = {plat(n) for o in connues for n in re.findall(r"(?:S[/_ .])?NPG[ ._]\d+[ ._]\w+", urllib.parse.unquote(o[9]))}
+    titres = {(plat(o[1]), plat(o[2])) for o in connues}
+    return {k: o for k, o in oeuvres.items() if plat(k.removeprefix("npg_")) not in numeros
+            and not ("Painting" in o[7] and (plat(o[1]), plat(o[2])) in titres)}
+
+
 def reduire(oeuvres, plafond):
     lignes = [oeuvres[k] for k in sorted(oeuvres)]
     if len(lignes) > plafond:
@@ -169,7 +195,7 @@ def reduire(oeuvres, plafond):
     return lignes, len(oeuvres)
 
 
-def smithsonian(code, plafond):
+def smithsonian(code, plafond, dossier):
     adresses = demander(f"{SMITHSONIAN}{code}/index.txt").split()
     oeuvres = {}
 
@@ -179,6 +205,8 @@ def smithsonian(code, plafond):
     with ThreadPoolExecutor(8) as fils:
         for lignes in fils.map(lire, adresses):
             oeuvres.update((o[0], o) for o in lignes)
+    if code == "npg":
+        oeuvres = deja_la(oeuvres, dossier, "portraits-washington")
     return reduire(oeuvres, plafond)
 
 
@@ -197,7 +225,7 @@ def main():
             continue
         try:
             code, plafond = MUSEES[cle]
-            lignes, trouvees = smithsonian(code, plafond) if code else walters(sortie.parent, plafond)
+            lignes, trouvees = smithsonian(code, plafond, sortie.parent) if code else walters(sortie.parent, plafond)
         except OSError as erreur:
             print(f"::warning::{cle} : {erreur}", flush=True)
             rate = 1

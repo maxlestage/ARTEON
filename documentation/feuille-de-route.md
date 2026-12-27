@@ -40,6 +40,12 @@ Règles, pour chaque tâche :
   et art africain (111) du Smithsonian, Cooper Hewitt (environ 19 800 choisies sur 52 200), Walters
   (19 271 manuscrits et objets, sans ses tableaux déjà venus de Wikidata). Lues par le code de
   l'application (27 décembre 2026) ; reste à voir leurs listes publiées par GitHub, puis à cocher.
+- [x] Smithsonian, deux musées de plus par ses données ouvertes CC0 : National Portrait Gallery, 13 232
+  photographies, estampes, silhouettes et portraits (sans les tableaux déjà venus de Wikidata), et Hirshhorn,
+  389 œuvres (Eakins, Eilshemius…). Mesuré avec le code de l'application sur les vraies fiches (27 décembre
+  2026) ; à l'écran une fois la liste publiée et `moisson.json` sur `master`. Au passage, les dates de vie
+  avec jour et mois (« 27 Mar 1879 - 25 Mar 1973 ») sont lues, et une personne dont la mort n'est pas
+  connue n'est gardée que pour une œuvre d'avant 1876.
 - [x] 47 musées de plus par Wikidata (Munich, Tate, British Museum, Taipei, Tokyo, São Paulo,
   Wellington…) : 53 573 œuvres mesurées, 27 décembre 2026. En tout, environ 375 000 œuvres de 81
   musées, sans compter le SMK.

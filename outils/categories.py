@@ -21,7 +21,7 @@ import re
 # Les grandes catégories, d'après ce que dit le musée (type, technique) : la première qui convient.
 CATEGORIES = [
     ("Peinture", r"painting|paintings|tempera|oil on|fresco|icon"),
-    ("Dessin", r"drawing|watercolor|watercolour|pastel|sketch|graphite|chalk"),
+    ("Dessin", r"drawing|watercolor|watercolour|pastel|sketch|graphite|chalk|silhouette"),
     ("Estampe", r"\bprint|etching|engraving|woodcut|lithograph|woodblock|aquatint|mezzotint|ukiyo"),
     ("Photographie", r"photograph|daguerreotype|albumen|gelatin silver|ambrotype|tintype|cyanotype"),
     ("Sculpture", r"sculpture|statue|statuette|relief|bust|figure|figurine"),
