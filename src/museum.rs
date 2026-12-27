@@ -1,20 +1,50 @@
 //! Le musée d'une exposition du site, avec la géométrie d'`arteon-scene` : ses salles, ses
-//! sculptures et ses tableaux.
+//! sculptures et ses tableaux, mis en place une fois.
 
-use crate::artworks::{Artwork, Exhibition, Hook, Side};
+use crate::artworks::{Artwork, Door, Exhibition, Hook, Side};
 
 pub use arteon_scene::{
-    BASEBOARD, Block, CEILING, FLOOR, GOLD, Passage, Rect, lamp_intensity, lamps, push_out, room_blocks,
+    BASEBOARD, Block, CEILING, FLOOR, GOLD, Passage, lamp_intensity, lamps, push_out, room_blocks,
 };
 
-/// Les sculptures de l'exposition, vues de dessus.
+/// La scène d'une exposition : ses obstacles et sa visite.
+pub type Scene = arteon_scene::Scene<'static, &'static str, &'static [Door]>;
+
+/// La scène de `ex`, mise en place une fois pour toutes les expositions.
+pub fn scene(ex: &Exhibition) -> &'static Scene {
+    static ALL: std::sync::Mutex<Vec<((usize, usize, usize), &'static [Scene])>> = std::sync::Mutex::new(Vec::new());
+    &crate::artworks::once_per_exhibition(&ALL, ex, || {
+        let tableaux = ex.artworks.iter().map(|a| arteon_scene::Tableau {
+            room: a.hook.room,
+            side: a.hook.side,
+            position: a.hook.position,
+            center: a.hook.center,
+            width: a.width,
+            height: a.height,
+        });
+        vec![Scene::new(ex.rooms, tableaux.collect(), statues(ex))]
+    })[0]
+}
+
+/// Les sculptures de l'exposition, telles qu'elles sont posées.
 fn statues(ex: &Exhibition) -> Vec<arteon_scene::Statue> {
-    ex.sculptures.iter().map(|s| arteon_scene::Statue { room: s.room, x: s.x, z: s.z, radius: s.radius }).collect()
+    ex.sculptures
+        .iter()
+        .map(|s| arteon_scene::Statue {
+            room: s.room,
+            x: s.x,
+            z: s.z,
+            radius: s.radius,
+            height: s.height,
+            plinth: s.plinth,
+            rotation: s.rotation,
+        })
+        .collect()
 }
 
 /// Le banc au centre d'une galerie, s'il y a la place (pas de sculpture tout près).
 pub fn bench(ex: &Exhibition, room_index: usize) -> Option<Vec<Block>> {
-    arteon_scene::bench(ex.rooms, &statues(ex), room_index)
+    arteon_scene::bench(ex.rooms, &scene(ex).statues, room_index)
 }
 
 /// Où se trouve un point posé sur le mur d'un tableau : `u` vers la droite du visiteur
@@ -27,17 +57,6 @@ pub fn on_wall(ex: &Exhibition, hook: Hook, u: f32, v: f32, layer: f32) -> ([f32
 /// Le centre d'un tableau, sur la face du mur.
 pub fn artwork_center(ex: &Exhibition, art: &Artwork) -> [f32; 3] {
     on_wall(ex, art.hook, 0.0, 0.0, 0.0).0
-}
-
-/// Les obstacles du musée : les murs, les bancs et les socles des sculptures.
-pub fn obstacles(ex: &Exhibition) -> Vec<Rect> {
-    arteon_scene::obstacles(ex.rooms, &statues(ex))
-}
-
-/// Les obstacles de `ex`, calculés une fois pour toutes les expositions.
-pub fn cached_obstacles(ex: &Exhibition) -> &'static [Rect] {
-    static ALL: std::sync::Mutex<Vec<((usize, usize, usize), &'static [Rect])>> = std::sync::Mutex::new(Vec::new());
-    crate::artworks::once_per_exhibition(&ALL, ex, || obstacles(ex))
 }
 
 /// L'entrée du musée : la première salle (dans l'ordre du fichier) qui a une porte

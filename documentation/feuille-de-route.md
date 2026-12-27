@@ -145,8 +145,10 @@ créé que lorsqu'il a un premier usage réel, dans cet ordre :
 - [ ] `arteon-catalogue`, la suite : produire `catalogue.json` et le comparer au catalogue actuel.
 - [x] `arteon-scene`, le bâtiment : murs percés de portes, sols, plafonds, lampes, bancs, obstacles, passages
   et chemins ; utilisé par le site, identique à l'ancien calcul sur les 273 salles (27 décembre 2026).
-- [ ] `arteon-scene`, la suite : la visite guidée (`tour.rs`), l'aile ajoutée (`aile.rs`), et la marche, le
-  regard et l'œuvre visée, comparés à `src/gallery.rs`.
+- [x] `arteon-scene`, la visite : le parcours guidé, la marche libre et l'œuvre visée ; utilisés par le site,
+  identiques à l'ancien calcul sur 10 260 instants, trois formes d'écran (27 décembre 2026).
+- [ ] `arteon-scene`, la suite : l'aile ajoutée pendant la visite (`aile.rs`) et le déplacement d'une œuvre
+  (`editor.rs`).
 - [ ] `arteon-render` : une salle et ses tableaux avec wgpu, dans le navigateur.
 - [ ] Alpha : une exposition, trois plateformes, un seul moteur.
 - [ ] Flutter : relever ce qui n'existe que dans `flutter/`, le reprendre, puis retirer le dossier.

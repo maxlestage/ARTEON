@@ -22,6 +22,7 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 
+use arteon_scene::BODY;
 use paquets::ecs::prelude::*;
 use paquets::scene::BufferGeometry;
 
@@ -946,29 +947,6 @@ fn nearest_lamps(
     }
 }
 
-/// L'œuvre que regarde le visiteur libre : la plus proche dans son champ de vision.
-fn focus_in_view(ex: &Exhibition, eye: [f32; 3], yaw: f32) -> Option<Focus> {
-    let (fx, fz) = (yaw.sin(), yaw.cos());
-    let score = |x: f32, z: f32, reach: f32| -> Option<f32> {
-        let (dx, dz) = (x - eye[0], z - eye[2]);
-        let d = dx.hypot(dz);
-        let cos = (dx * fx + dz * fz) / d.max(1e-3);
-        (d < reach && cos > 0.9).then_some(d)
-    };
-    let arts = ex.artworks.iter().enumerate().filter_map(|(i, a)| {
-        let c = museum::artwork_center(ex, a);
-        score(c[0], c[2], 5.5 + a.width).map(|d| (d, Focus::Art(i)))
-    });
-    let statues = ex
-        .sculptures
-        .iter()
-        .enumerate()
-        .filter_map(|(i, s)| score(s.x, s.z, 5.0 + s.height).map(|d| (d, Focus::Sculpture(i))));
-    arts.chain(statues)
-        .min_by(|a, b| a.0.total_cmp(&b.0))
-        .map(|(_, f)| f)
-}
-
 thread_local! {
     static SMOOTH_INSETS: std::cell::Cell<(f32, f32)> = const { std::cell::Cell::new((0.0, 0.0)) };
 }
@@ -1029,7 +1007,7 @@ fn walk(
         if let Some((x, z)) = asked.teleport
             && v.mode == Mode::Free
         {
-            (v.x, v.z) = museum::push_out(museum::cached_obstacles(ex), x, z, 0.3);
+            (v.x, v.z) = museum::push_out(&museum::scene(ex).walls, x, z, BODY);
         }
         let pose = match v.mode {
             Mode::Guided => {
@@ -1053,16 +1031,8 @@ fn walk(
                     asked.forward * fx + asked.strafe * rx,
                     asked.forward * fz + asked.strafe * rz,
                 );
-                let (nx, nz) = museum::push_out(
-                    museum::cached_obstacles(ex),
-                    v.x + step.0 * speed * dt,
-                    v.z + step.1 * speed * dt,
-                    0.3,
-                );
-                // Ne pas sortir du musée par une porte extérieure.
-                if museum::room_at(ex, nx, nz).is_some() {
-                    (v.x, v.z) = (nx, nz);
-                }
+                let to = (v.x + step.0 * speed * dt, v.z + step.1 * speed * dt);
+                (v.x, v.z) = museum::scene(ex).step((v.x, v.z), to);
                 let eye = [v.x, EYE, v.z];
                 let look = [
                     v.x + fx * v.pitch.cos(),
@@ -1072,7 +1042,7 @@ fn walk(
                 Pose {
                     eye,
                     look,
-                    focus: focus_in_view(ex, eye, v.yaw),
+                    focus: museum::scene(ex).focus_in_view(eye, v.yaw),
                 }
             }
         };
@@ -1559,7 +1529,7 @@ mod tests {
             museum::room_at(ex, end[0], end[1]).is_some(),
             "le visiteur est sorti du musée"
         );
-        let walls = museum::cached_obstacles(ex);
+        let walls = &museum::scene(ex).walls;
         assert!(
             !walls
                 .iter()

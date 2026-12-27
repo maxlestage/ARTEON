@@ -8,6 +8,10 @@ use std::ops::Deref;
 
 use arteon_core::plan::{Door, Room, Side, WALL};
 
+mod visite;
+
+pub use visite::{BODY, EYE, Focus, HALF_FOV_TAN, Pose, Scene, Screen, Stop, Tableau, distance_for, heading};
+
 /// Un pavé de la scène : sa taille, son centre, sa couleur ; `solid` s'il arrête le visiteur.
 #[derive(Clone, Copy, Debug)]
 pub struct Block {
@@ -192,13 +196,17 @@ pub fn lamp_intensity<T, D: Deref<Target = [Door]>>(room: &Room<T, D>) -> f32 {
     }
 }
 
-/// Une sculpture vue de dessus : sa salle, son milieu et le rayon qu'elle occupe, socle compris.
+/// Une sculpture posée : sa salle, son milieu, le rayon qu'elle occupe au sol (socle compris), sa
+/// hauteur sans le socle, celle du socle, et l'angle dont elle est tournée (0 : elle regarde le sud).
 #[derive(Clone, Copy, Debug)]
 pub struct Statue {
     pub room: usize,
     pub x: f32,
     pub z: f32,
     pub radius: f32,
+    pub height: f32,
+    pub plinth: f32,
+    pub rotation: f32,
 }
 
 /// Le banc au centre d'une galerie, s'il y a la place (pas de sculpture tout près).

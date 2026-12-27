@@ -14,11 +14,11 @@ cet audit ; le moteur actuel reste en service et sert de référence.
 | `catalogue.rs` | 263 | 2 | `catalogue.json`, que lit l'application iOS | `arteon-catalogue` |
 | `data.rs` | 103 | 0 | lit les mosaïques et les maillages (`donnees/*.bin`) | `arteon-catalogue` |
 | `texts.rs` | 127 | 0 | lit les textes longs avec le JSON du navigateur | `arteon-catalogue`, avec un lecteur JSON commun |
-| `museum.rs` | 57 | — | relie une exposition du site à la géométrie d'`arteon-scene` (murs, portes, lampes, obstacles, chemins entre les salles) | fait |
-| `tour.rs` | 639 | 4 | la visite guidée, fonction pure du temps | `arteon-scene` |
+| `museum.rs` | 76 | — | met en place la scène d'une exposition du site avec `arteon-scene` | fait |
+| `tour.rs` | 152 | 4 | la visite guidée d'`arteon-scene`, cadrée dans la part de l'écran que l'interface laisse libre | fait |
 | `aile.rs` | 483 | 2 | l'aile ajoutée pendant la visite | `arteon-scene` |
 | `editor.rs` | 385 | 3 | déplacer une œuvre, réécrire le `.toml` | `arteon-scene` (contrôles), `arteon-catalogue` (réécriture) |
-| `gallery.rs` | 1 569 | 5 | la scène 3D, sur le moteur de Paquets | marche, regard, œuvre visée : `arteon-scene` ; cadres, socles, lumières : `arteon-render` |
+| `gallery.rs` | 1 539 | 5 | la scène 3D, sur le moteur de Paquets | marche, regard, œuvre visée : `arteon-scene` ; cadres, socles, lumières : `arteon-render` |
 | `surfaces.rs` | 189 | 2 | plâtre et parquet calculés | `arteon-render` |
 | `viewer.rs` | 854 | 0 | le navigateur : téléchargements, clavier, doigts, plein écran | `arteon-web` |
 | `ui.rs` | 1 004 | 0 | barre de visite, cartel, minicarte (egui) | `arteon-web` |
