@@ -14,7 +14,7 @@ fn a_museum_becomes_sound_triangles() {
         let (musee, _) = commun::musee(&commun::exposition(slug));
         let scene = musee.scene();
         let m = Modele::new(&scene, &commun::decor(&musee));
-        assert_eq!(m.toiles.len(), scene.tableaux.len(), "{slug}");
+        assert_eq!((m.toiles.len(), m.cartels.len()), (scene.tableaux.len(), scene.tableaux.len()), "{slug}");
         assert!(m.lampes.len() >= musee.salles.len(), "{slug} : une salle sans lampe");
         assert!(m.indices.iter().all(|&i| (i as usize) < m.sommets.len()), "{slug}");
         for t in m.indices.chunks_exact(3) {
@@ -57,6 +57,14 @@ fn every_painting_shows_its_colours() {
         let brules = rgba.chunks_exact(4).filter(|p| p[..3] == [255; 3]).count();
         assert!(brules * 50 < rgba.len() / 4, "tableau {i} : {brules} points tout blancs");
     }
+    // Le cartel, à droite du tableau, reçoit son texte.
+    let bleus = |rgba: &[u8]| rgba.chunks_exact(4).filter(|p| p[2] > 90 && p[2] / 2 > p[0] && p[2] / 2 > p[1]).count();
+    let regard: Regard = scene.tour_pose(scene.time_of(Focus::Art(0)).unwrap() + 1.0, Screen::PLAN).into();
+    let avant = bleus(&commun::dessiner(&carte, &mut rendu, (w, h), regard));
+    rendu.cartel(&carte.0, &carte.1, 0, 8, 5, &[20, 20, 230, 255].repeat(40));
+    let apres = bleus(&commun::dessiner(&carte, &mut rendu, (w, h), regard));
+    assert!(apres > avant + 40, "le cartel ne se voit pas : {avant}, puis {apres}");
+    rendu.cartel(&carte.0, &carte.1, 10_000, 1, 1, &[0; 4]);
     // Une image de la mauvaise taille est refusée, sans rien casser.
     rendu.image(&carte.0, &carte.1, 0, 8, 8, &[0; 5]);
     rendu.image(&carte.0, &carte.1, 10_000, 1, 1, &[0; 4]);

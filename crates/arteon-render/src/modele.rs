@@ -23,6 +23,10 @@ pub struct Sommet {
     pub uv: [f32; 2],
 }
 
+/// La taille d'un cartel, en mètres : son image doit avoir les mêmes proportions.
+pub const CARTEL_LARGEUR: f32 = 0.24;
+pub const CARTEL_HAUTEUR: f32 = 0.15;
+
 /// Ce que le shader dessine sur une surface.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Motif {
@@ -68,6 +72,8 @@ pub struct Modele {
     pub batiment: Range<u32>,
     /// Les triangles de chaque toile, dans l'ordre des tableaux de la scène.
     pub toiles: Vec<Range<u32>>,
+    /// Le devant de chaque cartel, dans le même ordre : son texte est une image.
+    pub cartels: Vec<Range<u32>>,
     pub lampes: Vec<Lampe>,
     /// Où se pose chaque sculpture, dans l'ordre de la scène.
     socles: Vec<Place>,
@@ -83,6 +89,7 @@ impl Modele {
         for (i, room) in scene.rooms.iter().enumerate() {
             m.salle(room, &bench(&scene.rooms, &scene.statues, i).unwrap_or_default());
         }
+        let mut devants = Vec::new();
         for (i, t) in scene.tableaux.iter().enumerate() {
             let cadre = decor.cadres.get(i).copied().unwrap_or(Frame::Bare);
             let au_mur = |u: f32, y: f32, avant: f32| {
@@ -96,9 +103,12 @@ impl Modele {
             let mut dos = Shape::default();
             dos.rect(-t.width / 2.0, t.width / 2.0, -t.height / 2.0, t.height / 2.0, CANVAS_Z);
             m.forme(&dos, place, DOS_DE_TOILE, Motif::Uni, 0.9, 0.0);
+            let (w, h) = (CARTEL_LARGEUR, CARTEL_HAUTEUR);
             let mut cartel = Shape::default();
-            cartel.cuboid(-0.12, 0.12, -0.075, 0.075, 0.0, 0.02);
-            m.forme(&cartel, au_mur(t.width / 2.0 + frame_width(cadre).max(0.1) + 0.2, 1.45, 0.0), CARTEL, Motif::Uni, 0.7, 0.0);
+            cartel.cuboid(-w / 2.0, w / 2.0, -h / 2.0, h / 2.0, 0.0, 0.02);
+            let a_cote = t.width / 2.0 + frame_width(cadre).max(0.1) + 0.2;
+            m.forme(&cartel, au_mur(a_cote, 1.45, 0.0), CARTEL, Motif::Uni, 0.7, 0.0);
+            devants.push(au_mur(a_cote, 1.45, 0.0215));
         }
         for s in &scene.statues {
             m.socles.push(Place([s.x, s.plinth, s.z], s.rotation));
@@ -112,7 +122,12 @@ impl Modele {
         m.batiment = 0..m.indices.len() as u32;
         for t in &scene.tableaux {
             let (p, angle) = on_wall(&scene.rooms[t.room], t.side, t.position, t.center, CANVAS_Z + 0.002);
-            m.toile(t.width, t.height, Place(p, angle));
+            let toile = m.toile(t.width, t.height, Place(p, angle));
+            m.toiles.push(toile);
+        }
+        for place in devants {
+            let cartel = m.toile(CARTEL_LARGEUR, CARTEL_HAUTEUR, place);
+            m.cartels.push(cartel);
         }
         m
     }
@@ -159,7 +174,8 @@ impl Modele {
         self.indices.extend(forme.indices.iter().map(|i| base + i));
     }
 
-    fn toile(&mut self, w: f32, h: f32, place: Place) {
+    /// Un rectangle qui montre une image.
+    fn toile(&mut self, w: f32, h: f32, place: Place) -> Range<u32> {
         let (sommet, debut) = (self.sommets.len(), self.indices.len() as u32);
         let mut forme = Shape::default();
         forme.rect(-w / 2.0, w / 2.0, -h / 2.0, h / 2.0, 0.0);
@@ -167,7 +183,7 @@ impl Modele {
         for (s, p) in self.sommets[sommet..].iter_mut().zip(forme.positions.chunks_exact(3)) {
             s.uv = [p[0] / w + 0.5, 0.5 - p[1] / h];
         }
-        self.toiles.push(debut..self.indices.len() as u32);
+        debut..self.indices.len() as u32
     }
 
     /// Les triangles de la sculpture `i`, posée sur son socle ; `None` si elle n'est pas du musée.

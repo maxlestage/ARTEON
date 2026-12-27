@@ -6,6 +6,6 @@ mod modele;
 mod regard;
 mod rendu;
 
-pub use modele::{Decor, Lampe, Matiere, Modele, Sommet, Volume};
+pub use modele::{CARTEL_HAUTEUR, CARTEL_LARGEUR, Decor, Lampe, Matiere, Modele, Sommet, Volume};
 pub use regard::Regard;
 pub use rendu::{Rendu, limites};

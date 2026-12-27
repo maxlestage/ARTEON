@@ -160,7 +160,9 @@ créé que lorsqu'il a un premier usage réel, dans cet ordre :
   écrit la page ; elle n'est pas publiée. Le moteur pèse 2,4 Mo, 0,9 Mo compressé.
 - [x] `arteon-render`, les sculptures (27 décembre 2026) : la lecture des modèles 3D est dans
   `arteon-catalogue`, chaque sculpture arrive après l'ouverture du musée et prend sa place.
-- [ ] `arteon-render`, la suite : les cartels écrits, puis la comparaison avec le moteur actuel.
+- [x] `arteon-render`, les cartels (27 décembre 2026) : la page dessine le texte et donne l'image au moteur, qui
+  n'a besoin d'aucune police.
+- [ ] `arteon-render`, la suite : la comparaison avec le moteur actuel (images et vitesse).
 - [ ] Alpha : une exposition, trois plateformes, un seul moteur.
 - [ ] Flutter : relever ce qui n'existe que dans `flutter/`, le reprendre, puis retirer le dossier.
 

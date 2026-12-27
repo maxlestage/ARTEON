@@ -49,6 +49,8 @@ pub struct Rendu {
     filtre: wgpu::Sampler,
     /// L'image de chaque toile ; `None` : le lin.
     images: Vec<Option<wgpu::BindGroup>>,
+    /// Le texte de chaque cartel ; `None` : rien d'écrit.
+    cartels: Vec<Option<wgpu::BindGroup>>,
     lin: wgpu::BindGroup,
     /// Les sculptures arrivées : leurs sommets, leurs indices et le nombre d'indices.
     sculptures: BTreeMap<usize, (wgpu::Buffer, wgpu::Buffer, u32)>,
@@ -169,16 +171,26 @@ impl Rendu {
             cache: None,
         });
         let images = modele.toiles.iter().map(|_| None).collect();
-        Rendu { modele, sommets, indices, vue, groupe, forme_image, filtre, images, lin, sculptures: BTreeMap::new(), dessin, format, cible: None }
+        let cartels = modele.cartels.iter().map(|_| None).collect();
+        Rendu { modele, sommets, indices, vue, groupe, forme_image, filtre, images, cartels, lin, sculptures: BTreeMap::new(), dessin, format, cible: None }
     }
 
     /// L'image d'un tableau, quand elle est arrivée : `rgba`, quatre octets par point, ligne par ligne
     /// depuis le haut. Un tableau inconnu ou une image de la mauvaise taille ne changent rien.
     pub fn image(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, tableau: usize, largeur: u32, hauteur: u32, rgba: &[u8]) {
-        let max = device.limits().max_texture_dimension_2d;
-        let juste = (1..=max).contains(&largeur) && (1..=max).contains(&hauteur) && rgba.len() == (largeur * hauteur * 4) as usize;
         if let Some(place) = self.images.get_mut(tableau)
-            && juste
+            && juste(device, largeur, hauteur, rgba)
+        {
+            *place = Some(image(device, queue, &self.forme_image, &self.filtre, largeur, hauteur, rgba));
+        }
+    }
+
+    /// Le cartel d'un tableau : son texte, dessiné par l'appelant dans une image opaque aux proportions
+    /// de [`CARTEL_LARGEUR`](crate::CARTEL_LARGEUR) × [`CARTEL_HAUTEUR`](crate::CARTEL_HAUTEUR). Le
+    /// navigateur et iOS savent écrire toutes les langues ; le moteur n'a besoin d'aucune police.
+    pub fn cartel(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, tableau: usize, largeur: u32, hauteur: u32, rgba: &[u8]) {
+        if let Some(place) = self.cartels.get_mut(tableau)
+            && juste(device, largeur, hauteur, rgba)
         {
             *place = Some(image(device, queue, &self.forme_image, &self.filtre, largeur, hauteur, rgba));
         }
@@ -246,6 +258,12 @@ impl Rendu {
                 passe.set_bind_group(1, image.as_ref().unwrap_or(&self.lin), &[]);
                 passe.draw_indexed(toile.clone(), 0, 0..1);
             }
+            for (cartel, texte) in self.modele.cartels.iter().zip(&self.cartels) {
+                if let Some(texte) = texte {
+                    passe.set_bind_group(1, texte, &[]);
+                    passe.draw_indexed(cartel.clone(), 0, 0..1);
+                }
+            }
             passe.set_bind_group(1, &self.lin, &[]);
             for (sommets, indices, combien) in self.sculptures.values() {
                 passe.set_vertex_buffer(0, sommets.slice(..));
@@ -275,6 +293,12 @@ impl Cible {
         };
         Cible { taille, couleur: texture("couleur", format), profondeur: texture("profondeur", PROFONDEUR) }
     }
+}
+
+/// Une image que la carte sait recevoir, avec le bon nombre d'octets.
+fn juste(device: &wgpu::Device, largeur: u32, hauteur: u32, rgba: &[u8]) -> bool {
+    let max = device.limits().max_texture_dimension_2d;
+    (1..=max).contains(&largeur) && (1..=max).contains(&hauteur) && rgba.len() == largeur as usize * hauteur as usize * 4
 }
 
 /// Une image sur la carte, avec ses réductions (nettes de loin comme de près).

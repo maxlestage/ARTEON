@@ -51,6 +51,29 @@ async function charger(visite, i, adresse) {
   visite.image(i, w, h, new Uint8Array(c.getImageData(0, 0, w, h).data.buffer));
 }
 
+// Le cartel accroché à côté d'un tableau : le titre, l'artiste et l'année.
+function ecrire(visite, i, o) {
+  const [w, h, marge] = [384, 240, 24], c = new OffscreenCanvas(w, h).getContext("2d", { willReadFrequently: true });
+  c.fillStyle = "#f7f4ec"; c.fillRect(0, 0, w, h);
+  c.fillStyle = "#1d1a16"; c.textBaseline = "top";
+  let y = marge;
+  const lignes = (texte, police, pas, max) => {
+    c.font = police;
+    const mots = texte.split(/\s+/), faites = [];
+    for (const mot of mots) {
+      const essai = faites.length ? `${faites.at(-1)} ${mot}` : mot;
+      if (faites.length && c.measureText(essai).width <= w - 2 * marge) faites[faites.length - 1] = essai; else faites.push(mot);
+    }
+    if (faites.length > max) faites.splice(max, Infinity), faites[max - 1] += "…";
+    for (const l of faites) { c.fillText(l, marge, y, w - 2 * marge); y += pas; }
+  };
+  lignes(o.titre, "600 30px system-ui, sans-serif", 36, 3);
+  y += 10;
+  lignes(o.artiste, "24px system-ui, sans-serif", 30, 1);
+  lignes(o.annee, "24px system-ui, sans-serif", 30, 1);
+  visite.cartel(i, w, h, new Uint8Array(c.getImageData(0, 0, w, h).data.buffer));
+}
+
 async function commencer() {
   dire("Le musée ouvre…");
   await init();
@@ -109,6 +132,7 @@ async function commencer() {
   requestAnimationFrame(image);
   // Pour les essais automatiques.
   globalThis.arteon = { visite, oeuvres };
+  oeuvres.forEach((o, i) => ecrire(visite, i, o));
   let arrivees = 0;
   for (const [i, o] of oeuvres.entries()) {
     await charger(visite, i, o.image).then(() => { arrivees += 1; }, (e) => console.error(o.image, e));

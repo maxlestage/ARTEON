@@ -74,6 +74,11 @@ impl Visite {
         self.rendu.image(&self.device, &self.queue, i, largeur, hauteur, rgba);
     }
 
+    /// Le cartel du tableau `i`, dessiné par la page dans une image de proportions 8 × 5.
+    pub fn cartel(&mut self, i: usize, largeur: u32, hauteur: u32, rgba: &[u8]) {
+        self.rendu.cartel(&self.device, &self.queue, i, largeur, hauteur, rgba);
+    }
+
     /// Le maillage de la sculpture `i` est arrivé.
     pub fn sculpture(&mut self, i: usize, octets: &[u8]) -> Result<(), JsError> {
         let s = self.sculptures.get(i).ok_or_else(|| erreur("sculpture", format!("{i} n'est pas du musée")))?;
