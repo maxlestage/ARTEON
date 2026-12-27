@@ -5,6 +5,7 @@
 // Écrit par outils/monde_web.py dans monde/ ; adresses en #/… (une seule page).
 import { chargerCatalogue, langue, lien, lienPage, nombre, t, titreSiecle, toutAfficher } from "./commun.js";
 import { chargerCollections } from "./liste.js";
+import { crediter } from "./credit.js";
 import { jsonGarde } from "./memoire.js";
 
 const racine = document.getElementById("monde");
@@ -338,10 +339,12 @@ async function fiche(id) {
           ${f.w ? `<a href="${echapper(f.w)}" target="_blank" rel="noopener">${t("La fiche du musée", "On the museum's website", "La ficha del museo")} ↗</a>` : ""}
         </div>
         <p class="monde-note">${echapper(localiser(m.licence))}</p>
+        <p class="monde-note" id="monde-credit"></p>
       </div>
     </div>
     <div id="monde-memes">${seule ? "" : duMemeArtiste(i, l)}</div>`;
   window.scrollTo(0, 0);
+  crediter(document.getElementById("monde-credit"), f.u || l[7]);
   if (f.u) {
     const grande = new Image();
     grande.onload = () => { const img = document.getElementById("monde-img"); if (img && route().valeur === id) img.src = f.u; };

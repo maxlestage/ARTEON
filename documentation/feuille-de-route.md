@@ -37,8 +37,8 @@ Règles, pour chaque tâche :
   les musées de `moisson.json` donnent leurs images en CC0 ou domaine public, et aucune image des expositions
   n'est « non commerciale » ; celles en CC BY et CC BY-SA sont créditées.
 - [ ] Le photographe et la licence d'une image de Wikimedia Commons, sur la page de l'œuvre dans l'application
-  (environ 2 300 photos de sculptures et d'objets) : écrit et testé ; à voir sur un iPhone, puis à faire dans
-  l'explorateur du site.
+  (environ 2 300 photos de sculptures et d'objets) : écrit et testé, ainsi que dans l'explorateur du
+  site ; à voir sur un iPhone.
 - [ ] Europeana : remplacer la clé publique d'essai (`outils/monde/sources.json`) par une clé de projet, gratuite,
   à demander par le titulaire.
 - [ ] Musées de Paris : leur API demande une clé gratuite (vérifié le 27 décembre 2026) ; bloqué sans elle.

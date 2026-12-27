@@ -6,6 +6,7 @@
 // là où on était. Sans JavaScript, la carte mène toujours chez le musée.
 
 import { echapper, t } from "./commun.js";
+import { crediter } from "./credit.js";
 
 let boite = null;
 let etat = null;
@@ -32,6 +33,7 @@ function construire() {
     if (!e.target.closest(".visionneuse-infos")) return;
     etat.infos = !etat.infos;
     boite.querySelector(".visionneuse-details").hidden = !etat.infos;
+    creditOuvert();
     e.target.closest(".visionneuse-infos").setAttribute("aria-expanded", String(etat.infos));
   });
   boite.querySelector(".visionneuse-fermer").addEventListener("click", () => history.back());
@@ -130,8 +132,16 @@ function montrer(i) {
       <dl class="monde-cartel">${faits.map(([k, v]) => `<dt>${k}</dt><dd>${echapper(v)}</dd>`).join("")}</dl>
       ${o.lien ? `<p><a class="visionneuse-musee" href="${echapper(o.lien)}" target="_blank" rel="noopener">${o.musee === "wikidata" ? t("La fiche sur Wikidata", "On Wikidata", "La ficha en Wikidata") : t("La fiche du musée", "On the museum's website", "La ficha del museo")} ↗</a></p>` : ""}
       <p class="monde-note">${t("Domaine public · image et fiche chez le musée", "Public domain · image and record hosted by the museum", "Dominio público · imagen y ficha en el museo")}</p>
+      <p class="monde-note visionneuse-credit"></p>
     </div>`;
   fiche.scrollTop = 0;
+  creditOuvert();
+}
+
+/** Le crédit de l'image, demandé seulement quand la fiche est dépliée. */
+function creditOuvert() {
+  const o = etat.oeuvres[etat.i];
+  if (etat.infos) crediter(boite.querySelector(".visionneuse-credit"), o.image || o.vignette);
 }
 
 /** Ouvre la visionneuse sur `oeuvres[i]` (œuvres de l'API : titre, vignette, image, lien…). */
