@@ -109,13 +109,7 @@ struct HomeView: View {
                     Label(L("Réglages", "Settings", "Ajustes"), systemImage: "gearshape")
                 }
             }
-            if store.updating {
-                ToolbarItem(placement: .status) {
-                    ProgressView().controlSize(.small)
-                }
-            }
         }
-        .refreshable { await store.update() }
     }
 
     @ViewBuilder
