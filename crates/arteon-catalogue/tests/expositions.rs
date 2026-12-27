@@ -2,7 +2,8 @@
 
 use std::path::{Path, PathBuf};
 
-use arteon_catalogue::{LANGUES, Lue, Traductions, lire, plan, work_slug};
+use arteon_catalogue::{Accrochage, File, LANGUES, Lue, Traductions, lire, matiere, plan, verifier, vitrine, work_slug};
+use arteon_core::plan::Side;
 
 fn vraies() -> (PathBuf, Vec<Lue>) {
     let dossier = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../expositions");
@@ -150,4 +151,81 @@ fn un_plan_impossible_dit_pourquoi() {
     assert!(refus("porte", "[[salles]]\nnom = \"A\"\nportes = [{ mur = \"nord\", position = 4.0 }]\n").contains("dépasse"));
     assert!(refus("mur", "[[salles]]\nnom = \"A\"\nportes = [\"haut\"]\n").contains("haut"));
     assert!(refus("couleur", "[[salles]]\nnom = \"A\"\nmurs = \"rouge\"\n").contains("#rrggbb"));
+}
+
+/// L'exposition `texte`, lue.
+fn seule(nom: &str, texte: &str) -> File {
+    lire(&dossier(nom, &[("monet.toml", texte)])).unwrap().remove(0).file
+}
+
+#[test]
+fn un_tableau_s_accroche_ou_dit_pourquoi_non() {
+    let essai = |nom: &str, avant: &str, apres: &str, hauteur: f32| {
+        let texte = MONET.replace("mur = \"nord\"", "mur = \"nord\"\nplace = 2").replace(avant, apres);
+        let file = seule(nom, &texte);
+        let mut musee = Accrochage::new(&file).unwrap();
+        musee.tableau(&file.oeuvres[0], hauteur)
+    };
+    let refus = |nom: &str, avant: &str, apres: &str| essai(nom, avant, apres, 1.0).expect_err("un refus");
+
+    // Trois places sur un mur de 10 m : la deuxième est au milieu, à hauteur des yeux.
+    let c = essai("place", "-", "-", 1.0).unwrap();
+    assert_eq!((c.room, c.side, c.place), (0, Side::North, 2));
+    assert!(c.position.abs() < 1e-5 && c.center == 1.8);
+    // Un grand tableau monte pour ne pas toucher le sol.
+    assert_eq!(essai("grand", "-", "-", 3.0).unwrap().center, 2.0);
+
+    assert!(essai("haut", "-", "-", 3.5).unwrap_err().contains("hauteur de la salle"));
+    assert!(refus("salle", "salle = 1", "salle = 2").contains("de 1 à 1"));
+    assert!(refus("cote", "\"nord\"", "\"plafond\"").contains("plafond"));
+    assert!(refus("numero", "place = 2", "place = 9").contains("3 place(s)"));
+    assert!(refus("rien", "place = 2", "").contains("il faut une place"));
+    assert!(refus("bord", "place = 2", "position = 4.6").contains("dépasse"));
+    // L'entrée de la salle est au milieu du mur sud.
+    assert!(refus("entree", "\"nord\"", "\"sud\"").contains("sur une porte"));
+
+    let file = seule("deux", &MONET.replace("mur = \"nord\"", "mur = \"nord\"\nplace = 2"));
+    let mut musee = Accrochage::new(&file).unwrap();
+    musee.tableau(&file.oeuvres[0], 1.0).unwrap();
+    assert!(musee.tableau(&file.oeuvres[0], 1.0).unwrap_err().contains("se chevauchent"));
+}
+
+#[test]
+fn une_sculpture_se_pose_loin_des_murs_et_des_portes() {
+    const BUSTE: &str = "\n[[sculptures]]\ntitre = \"Buste\"\nartiste = \"Rodin\"\nannee = \"1880\"\nmodele = \"b.glb\"\nsalle = 1\nhauteur = 1.0\n";
+    let essai = |nom: &str, plus: &str| {
+        let file = seule(nom, &format!("{MONET}{BUSTE}{plus}"));
+        let mut musee = Accrochage::new(&file).unwrap();
+        matiere(&file.sculptures[0])?;
+        let pose = musee.sculpture(&file.sculptures[0], 1.0)?;
+        let encore = musee.sculpture(&file.sculptures[0], 1.0).expect_err("la place est prise");
+        assert!(encore.contains("trop proches"), "{encore}");
+        Ok(pose)
+    };
+    let pose = essai("milieu", "x = 1.0").unwrap();
+    assert_eq!((pose.room, pose.x, pose.z, pose.plinth), (0, 1.0, 0.0, 0.9));
+    let refus = |nom: &str, plus: &str| -> String { essai(nom, plus).expect_err("un refus") };
+    assert!(refus("mur-s", "x = 4.5").contains("trop près d'un mur"));
+    assert!(refus("porte-s", "z = 3.2").contains("bloque une porte"));
+    assert!(refus("socle", "socle = 2.0").contains("socle de 0 à 1,5 m"));
+    assert!(refus("matiere", "matiere = \"bois\"").contains("marbre"));
+    assert!(refus("teinte", "matiere = \"#12\"").contains("#rrggbb"));
+}
+
+#[test]
+fn les_credits_les_pages_et_les_artistes_sont_verifies() {
+    for l in vraies().1 {
+        verifier(&l.file).unwrap_or_else(|e| panic!("{} : {e}", l.chemin));
+        vitrine(&l.file).unwrap_or_else(|e| panic!("{} : {e}", l.chemin));
+    }
+    let refus = |nom: &str, texte: &str| verifier(&seule(nom, texte)).expect_err("un refus");
+    let photo = MONET.replace("salle = 1", "salle = 1\nlicence = \"CC BY-SA 4.0\"");
+    assert!(refus("credit", &photo).contains("il faut aussi credit"));
+    let double = format!("{MONET}{}", &MONET[MONET.find("[[oeuvres]]").unwrap()..]);
+    assert!(refus("page", &double).contains("la même page"));
+    assert!(refus("inconnu", &format!("{MONET}\n[[artistes]]\nnom = \"Manet\"\n")).contains("aucune œuvre"));
+    let deux = "\n[[artistes]]\nnom = \"Claude Monet\"\n".repeat(2);
+    assert!(refus("deux-blocs", &format!("{MONET}{deux}")).contains("deux blocs"));
+    let montre = MONET.replace("introduction", "vitrine = \"autre.jpg\"\nintroduction");
+    assert!(vitrine(&seule("vitrine", &montre)).unwrap_err().contains("autre.jpg"));
 }

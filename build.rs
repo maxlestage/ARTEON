@@ -21,10 +21,8 @@ use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use arteon_catalogue::{AJOUTEES, File, LANGUES, Lue, Traductions, couleur, work_slug};
-use arteon_core::plan::{Side, WALL};
+use arteon_catalogue::{AJOUTEES, Accrochage, Crochet, File, LANGUES, Lue, Matiere, Pose, Traductions, couleur, work_slug};
 
-const MIN_WIDTH: f32 = 0.3;
 /// Le nombre de triangles d'une sculpture dans le navigateur, au plus.
 const SCULPTURE_TRIANGLES: usize = 20_000;
 
@@ -106,6 +104,7 @@ fn cache_key(sources: &[PathBuf], slug: &str, file: &File) -> u64 {
         include_str!("build/mosaic.rs"),
         include_str!("build/mesh.rs"),
         include_str!("crates/arteon-catalogue/src/lib.rs"),
+        include_str!("crates/arteon-catalogue/src/accrochage.rs"),
         include_str!("crates/arteon-catalogue/src/fichier.rs"),
         include_str!("crates/arteon-catalogue/src/plan.rs"),
         include_str!("crates/arteon-catalogue/src/traductions.rs"),
@@ -442,59 +441,13 @@ fn exhibition(
     file: &File,
 ) -> Vec<u8> {
     let mut data = b"ARTN\x01\0\0\0".to_vec();
-    if file.salles.is_empty() {
-        fail(name, "il faut au moins une salle ([[salles]])".into());
-    }
-    let (rooms, index_of) = arteon_catalogue::plan(file).unwrap_or_else(|e| fail(name, e));
-    let room_index = |salle: usize| salle.checked_sub(1).and_then(|i| index_of.get(i).copied());
+    let refuser = |e: String| -> ! { fail(name, e) };
+    arteon_catalogue::verifier(file).unwrap_or_else(|e| refuser(e));
+    let showcase = arteon_catalogue::vitrine(file).unwrap_or_else(|e| refuser(e));
+    let mut accrochage = Accrochage::new(file).unwrap_or_else(|e| refuser(e));
     let mut artworks = String::new();
-    let mut showcase = None;
-    // Ce qui occupe chaque mur : (salle, mur, début, fin, titre).
-    let mut spans: Vec<(usize, Side, f32, f32, String)> = Vec::new();
-    for (index, art) in file.oeuvres.iter().enumerate() {
+    for art in &file.oeuvres {
         let who = format!("l'œuvre « {} »", art.titre);
-        let r = room_index(art.salle).unwrap_or_else(|| {
-            fail(
-                name,
-                format!(
-                    "{who} : salle = {}, mais les salles vont de 1 à {}",
-                    art.salle,
-                    file.salles.len()
-                ),
-            )
-        });
-        let room = &rooms[r];
-        let side = Side::parse(&art.mur)
-            .unwrap_or_else(|| fail(name, format!("{who} : mur = \"{}\", il faut nord, sud, est ou ouest (ou gauche, droite, fond)", art.mur)));
-        let places = room.places(side);
-        let (position, place) = match (art.position, art.place) {
-            (Some(p), _) => (p, 0),
-            (None, Some(p)) if (1..=places).contains(&p) => (room.place_position(side, p), p),
-            (None, Some(p)) => fail(
-                name,
-                format!(
-                    "{who} : place = {p}, mais le mur {} de cette salle a {places} place(s)",
-                    side.french()
-                ),
-            ),
-            (None, None) => fail(
-                name,
-                format!("{who} : il faut une place (1 à {places}) ou une position en mètres"),
-            ),
-        };
-
-        let free = ["", "CC0", "Domaine public", "PD"];
-        if !free.contains(&art.licence.trim())
-            && (art.credit.trim().is_empty() || art.source.trim().is_empty())
-        {
-            fail(
-                name,
-                format!(
-                    "{who} : licence = \"{}\" : il faut aussi credit (l'auteur de la photo) et source (l'adresse du fichier)",
-                    art.licence
-                ),
-            );
-        }
         let folder = format!("public/tableaux/{slug}");
         let path = Path::new(&folder).join(&art.image);
         if art.image.contains('/') || art.image.contains('\\') || !path.is_file() {
@@ -510,64 +463,8 @@ fn exhibition(
             .mosaique(&path, art.largeur)
             .unwrap_or_else(|e| fail(name, format!("{who} : l'image « {} » ne peut pas être lue ({e})", art.image)));
         let height = mosaique.hauteur;
-        let center = 1.8f32.max(0.5 + height / 2.0);
-        if art.largeur < MIN_WIDTH || center + height / 2.0 > room.height - 0.25 {
-            fail(
-                name,
-                format!(
-                    "{who} : avec largeur = {}, le tableau ({:.2} × {height:.2} m) ne tient pas dans la hauteur de la salle ({} m)",
-                    art.largeur, art.largeur, room.height
-                ),
-            );
-        }
-        // Le tableau, son cadre et son cartel à droite doivent tenir sur le mur, hors des portes.
-        let (start, end) = (
-            position - art.largeur / 2.0 - 0.1,
-            position + art.largeur / 2.0 + 0.5,
-        );
-        let half = room.wall_length(side) / 2.0 - WALL;
-        if start < -half || end > half {
-            fail(
-                name,
-                format!(
-                    "{who} : le tableau dépasse du mur {} de « {} » (place ou position trop près du bord)",
-                    side.french(),
-                    room.name
-                ),
-            );
-        }
-        if room
-            .door_spans(side)
-            .iter()
-            .any(|&(a, b)| start < b && a < end)
-        {
-            fail(
-                name,
-                format!(
-                    "{who} : le tableau est accroché sur une porte du mur {} de « {} »",
-                    side.french(),
-                    room.name
-                ),
-            );
-        }
-        if let Some((.., other)) = spans
-            .iter()
-            .find(|(rr, s, a, b, _)| *rr == r && *s == side && start < *b && *a < end)
-        {
-            fail(
-                name,
-                format!(
-                    "« {other} » et « {} » se chevauchent sur le mur {} de « {} »",
-                    art.titre,
-                    side.french(),
-                    room.name
-                ),
-            );
-        }
-        spans.push((r, side, start, end, art.titre.clone()));
-        if file.exposition.vitrine.as_deref() == Some(art.image.as_str()) && showcase.is_none() {
-            showcase = Some(index);
-        }
+        let Crochet { room: r, side, position, center, place } =
+            accrochage.tableau(art, height).unwrap_or_else(|e| refuser(e));
 
         let Mosaique { cols, rows, palette, cells, .. } = &*mosaique;
         let offset = data.len();
@@ -614,31 +511,10 @@ fn exhibition(
             side,
         );
     }
-    if let Some(vitrine) = &file.exposition.vitrine
-        && showcase.is_none()
-    {
-        fail(
-            name,
-            format!("vitrine = \"{vitrine}\" : aucune œuvre n'utilise cette image"),
-        );
-    }
-
     // Les sculptures : posées sur le sol de leur salle, loin des murs et des portes.
     let mut sculptures = String::new();
-    let mut footprints: Vec<(usize, f32, f32, f32, String)> = Vec::new();
     for (number, sc) in file.sculptures.iter().enumerate() {
         let who = format!("la sculpture « {} »", sc.titre);
-        let r = room_index(sc.salle).unwrap_or_else(|| {
-            fail(
-                name,
-                format!(
-                    "{who} : salle = {}, mais les salles vont de 1 à {}",
-                    sc.salle,
-                    file.salles.len()
-                ),
-            )
-        });
-        let room = &rooms[r];
         let path = Path::new("modeles").join(&sc.modele);
         if sc.modele.contains("..") || !path.is_file() {
             fail(
@@ -653,70 +529,9 @@ fn exhibition(
             .modele(&path, sc.haut.trim())
             .unwrap_or_else(|e| fail(name, format!("{who} : modèle « {} » : {e}", sc.modele)));
         let Modele { maillage, octets: bytes, bornes: bounds } = &*model;
-        let plinth = sc.socle.unwrap_or(if sc.hauteur < 1.2 { 0.9 } else { 0.4 });
-        if !(0.1..=8.0).contains(&sc.hauteur) || !(0.0..=1.5).contains(&plinth) {
-            fail(
-                name,
-                format!("{who} : hauteur de 0,1 à 8 m, socle de 0 à 1,5 m"),
-            );
-        }
-        if plinth + sc.hauteur > room.height - 0.2 {
-            fail(
-                name,
-                format!(
-                    "{who} : avec son socle, elle touche le plafond de « {} »",
-                    room.name
-                ),
-            );
-        }
-        // Le rayon de l'emprise au sol (socle compris).
-        let radius = (bounds[3] - bounds[0]).max(bounds[5] - bounds[2]) * sc.hauteur / 2.0
-            * std::f32::consts::SQRT_2
-            + 0.15;
-        let (x, z) = (room.x + sc.x, room.z + sc.z);
-        let inside = (sc.x.abs() + radius) < room.width / 2.0 - WALL - 0.3
-            && (sc.z.abs() + radius) < room.depth / 2.0 - WALL - 0.3;
-        if !inside {
-            fail(
-                name,
-                format!(
-                    "{who} : trop près d'un mur de « {} » (x et z sont comptés depuis le centre de la salle)",
-                    room.name
-                ),
-            );
-        }
-        for d in &room.doors {
-            let (dx, dz) = room.point_on(d.side, d.position);
-            if ((dx - x).powi(2) + (dz - z).powi(2)).sqrt() < radius + 1.6 {
-                fail(
-                    name,
-                    format!("{who} : elle bloque une porte de « {} »", room.name),
-                );
-            }
-        }
-        if let Some((.., other)) = footprints.iter().find(|(rr, ox, oz, or, _)| {
-            *rr == r && ((ox - x).powi(2) + (oz - z).powi(2)).sqrt() < or + radius + 0.6
-        }) {
-            fail(
-                name,
-                format!("« {other} » et « {} » sont trop proches", sc.titre),
-            );
-        }
-        footprints.push((r, x, z, radius, sc.titre.clone()));
-        let (color, roughness, metallic) = match sc.matiere.trim() {
-            "marbre" => ([222, 217, 206], 0.45, 0.0),
-            "platre" | "plâtre" => ([214, 207, 192], 0.85, 0.0),
-            "pierre" => ([176, 166, 148], 0.9, 0.0),
-            "bronze" => ([122, 86, 52], 0.4, 0.7),
-            "or" => ([212, 175, 55], 0.3, 0.9),
-            other if other.starts_with('#') => (couleur(other, &who).unwrap_or_else(|e| fail(name, e)), 0.6, 0.0),
-            other => fail(
-                name,
-                format!(
-                    "{who} : matiere = \"{other}\" : marbre, platre, pierre, bronze, or ou une couleur #rrggbb"
-                ),
-            ),
-        };
+        let emprise = (bounds[3] - bounds[0]).max(bounds[5] - bounds[2]);
+        let Pose { room: r, x, z, plinth, radius } = accrochage.sculpture(sc, emprise).unwrap_or_else(|e| refuser(e));
+        let Matiere { color, roughness, metallic } = arteon_catalogue::matiere(sc).unwrap_or_else(|e| refuser(e));
         // Une vignette pour le catalogue, servie avec les données.
         let picture = format!("{slug}-sculpture-{}.png", number + 1);
         let tint = color.map(|v| v.saturating_add(18));
@@ -752,55 +567,6 @@ fn exhibition(
         );
     }
 
-    // Chaque œuvre a sa page (/<exposition>/oeuvres/<nom>) : les noms sont uniques.
-    let mut slugs: Vec<(String, &str)> = Vec::new();
-    let works = file
-        .oeuvres
-        .iter()
-        .map(|o| (work_slug(&o.image), o.titre.as_str()))
-        .chain(
-            file.sculptures
-                .iter()
-                .map(|s| (work_slug(&s.modele), s.titre.as_str())),
-        );
-    for (s, title) in works {
-        if let Some((_, other)) = slugs.iter().find(|(o, _)| *o == s) {
-            fail(
-                name,
-                format!(
-                    "« {other} » et « {title} » auraient la même page « {s} » : renommez l'image ou le modèle de l'une des deux"
-                ),
-            );
-        }
-        slugs.push((s, title));
-    }
-    // Un bloc [[artistes]] par nom, et chacun pour un artiste de l'exposition.
-    let painters: Vec<&str> = file
-        .oeuvres
-        .iter()
-        .map(|o| {
-            o.artiste
-                .as_deref()
-                .unwrap_or(&file.exposition.artiste)
-                .trim()
-        })
-        .chain(file.sculptures.iter().map(|s| s.artiste.trim()))
-        .collect();
-    for (i, a) in file.artistes.iter().enumerate() {
-        let n = a.nom.trim();
-        if file.artistes[..i].iter().any(|b| b.nom.trim() == n) {
-            fail(name, format!("l'artiste « {n} » a deux blocs [[artistes]]"));
-        }
-        if !painters.contains(&n) {
-            fail(
-                name,
-                format!(
-                    "le bloc [[artistes]] « {n} » ne correspond à aucune œuvre : son nom doit être celui du champ artiste des œuvres"
-                ),
-            );
-        }
-    }
-
     let e = &file.exposition;
     let [ar, ag, ab] = couleur(&e.couleur, "couleur").unwrap_or_else(|e| fail(name, e));
     let _ = writeln!(
@@ -826,7 +592,7 @@ fn exhibition(
         )),
         data.len(),
     );
-    for room in &rooms {
+    for room in accrochage.rooms() {
         let mut doors = String::new();
         for d in &room.doors {
             let _ = write!(

@@ -1,7 +1,9 @@
 //! Les expositions d'ARTEON, lues sur le disque : leurs fichiers (`expositions/<nom>.toml`) et
-//! leurs traductions (`expositions/traductions/<langue>/`), puis le plan de leurs salles.
-//! L'accrochage et le traitement des images restent dans `build.rs` (documentation/architecture.md).
+//! leurs traductions (`expositions/traductions/<langue>/`), puis le plan de leurs salles et
+//! l'accrochage des œuvres. Le traitement des images et des modèles reste dans `build.rs`
+//! (documentation/architecture.md).
 
+mod accrochage;
 mod fichier;
 mod plan;
 mod traductions;
@@ -9,6 +11,7 @@ mod traductions;
 use std::fmt;
 use std::path::Path;
 
+pub use accrochage::{Accrochage, Crochet, Matiere, Pose, matiere, verifier, vitrine};
 pub use fichier::*;
 pub use plan::{couleur, plan};
 pub use traductions::{AJOUTEES, LANGUES, Traductions};

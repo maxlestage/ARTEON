@@ -138,8 +138,10 @@ créé que lorsqu'il a un premier usage réel, dans cet ordre :
   pour octet (27 décembre 2026).
 - [x] Le site se reconstruit entièrement en moins d'une minute sur quatre cœurs : chaque mosaïque n'est plus
   calculée qu'une fois pour les six langues, et tous les cœurs travaillent (27 décembre 2026).
-- [ ] `arteon-catalogue`, la suite : l'accrochage des œuvres et ses vérifications, puis produire `catalogue.json` et le comparer
-  au catalogue actuel.
+- [x] `arteon-catalogue`, l'accrochage : la place de chaque tableau et de chaque sculpture, et toutes les
+  vérifications (murs, portes, plafond, crédits, pages, artistes), avec leurs tests ; les fichiers des expositions
+  sont toujours identiques, octet pour octet (27 décembre 2026).
+- [ ] `arteon-catalogue`, la suite : produire `catalogue.json` et le comparer au catalogue actuel.
 - [ ] `arteon-scene` : la salle d'une exposition, comparée à `src/gallery.rs`.
 - [ ] `arteon-render` : une salle et ses tableaux avec wgpu, dans le navigateur.
 - [ ] Alpha : une exposition, trois plateformes, un seul moteur.
