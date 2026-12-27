@@ -73,8 +73,10 @@ Règles, pour chaque tâche :
 - [x] Les expositions éphémères de la semaine, composées dans l'application, sans réseau : deux musées, un
   artiste et un genre, douze œuvres chacun, du lundi au dimanche (0,09 s de calcul sur 310 587 œuvres,
   27 décembre 2026) ; à revoir sur un iPad.
-- [ ] La mémoire : 321 417 œuvres prennent 105 Mo sur le disque et 345 Mo de mémoire une fois relues
-  (mesuré sous Linux) ; mesurer sur un vrai iPad, puis réduire si besoin.
+- [x] La mémoire : 310 587 œuvres relues et indexées prennent 250 Mo au lieu de 355 (mesuré sous Linux,
+  27 décembre 2026) : champs rares à part, adresses d'images abrégées, noms partagés, texte de recherche
+  bout à bout. Une recherche prend 16 à 34 ms, avec les mêmes résultats. À mesurer encore sur un vrai
+  iPhone, puis à baisser avant de dépasser 400 000 œuvres.
 
 ## 3. ARTEON 2.0 (Rust, wgpu ; Web, iOS, VR)
 

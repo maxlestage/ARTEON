@@ -276,6 +276,26 @@ private func worldFixture() throws -> WorldCollections {
     #expect(c.works.allSatisfy { $0.imageURL?.hasPrefix("https://") == true })
 }
 
+/// Les adresses abrégées en mémoire se relisent telles quelles, dans tous les ordres.
+@Test func lesAdressesDesImagesSontRendues() {
+    let commons = "https://commons.wikimedia.org/wiki/Special:FilePath/Iris%20%2B.jpg"
+    let cases: [(String?, String?)] = [
+        (commons + "?width=250", commons + "?width=1280"), (commons + "?width=250", "https://exemple.org/a.jpg"), (commons, commons),
+        ("https://exemple.org/a?width=250", "https://exemple.org/a?width=1280"), (nil, commons + "?width=1280"), (commons + "?width=250", nil), (nil, nil),
+    ]
+    for (thumb, image) in cases {
+        var w = CollectionWork(id: "a", title: "T", artist: "A", imageURL: image, museum: "m", thumbURL: thumb)
+        #expect(w.thumbURL == thumb && w.imageURL == image)
+        w.thumbURL = "https://exemple.org/v.jpg"
+        #expect(w.imageURL == image)
+        w.life = "1853–1890"
+        #expect(w.life == "1853–1890" && w.page == nil)
+        w.life = nil
+        w.thumbURL = thumb
+        #expect(w == CollectionWork(id: "a", title: "T", artist: "A", imageURL: image, museum: "m", thumbURL: thumb))
+    }
+}
+
 /// Les pages que la galerie 3D demande au site : des écrans de l'application, ou l'aile qu'elle compose.
 @Test func lesPagesDeLaGalerieSontReconnues() throws {
     func page(_ text: String) -> GalleryPath? { URL(string: "arteon://musee\(text)").flatMap(GalleryPath.init) }

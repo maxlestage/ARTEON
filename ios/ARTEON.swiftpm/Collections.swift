@@ -27,44 +27,121 @@ struct CollectionMuseum: Decodable, Hashable, Sendable, Identifiable {
     }
 }
 
-/// Une œuvre des collections du monde.
+/// Une œuvre des collections du monde. Il y en a des centaines de milliers en mémoire : les champs
+/// rares sont à part, et les adresses d'images sont abrégées.
 struct CollectionWork: Decodable, Hashable, Sendable, Identifiable {
     var id: String
     var title: String
     var artist: String
-    /// La vie de l'artiste ou sa nationalité (« Dutch, 1853–1890 »).
-    var life: String?
     var date: String?
     var year: Int?
     var medium: String?
-    var dimensions: String?
     var category: String?
     var origin: String?
-    /// Le texte du musée (en anglais).
-    var text: String?
-    /// L'image en grand, sur le site du musée.
-    var imageURL: String?
-    /// La page de l'œuvre sur le site du musée.
-    var page: String?
-    /// Hauteur / largeur de l'image.
-    var ratio: Double?
-    /// La salle où la voir en vrai, si elle est exposée.
-    var gallery: String?
-    /// Sa vignette dans le paquet du musée : [décalage, longueur].
-    var thumb: [Int]?
-    /// Son image en grand (700 px) dans le paquet des grandes images : [décalage, longueur].
-    var large: [Int]?
     /// Le musée (`met`).
     var museum: String
-    /// L'adresse de sa vignette, chez le musée.
-    var thumbURL: String? = nil
     /// Son identifiant chez le musée, quand `id` n'a pas pu le garder tel quel.
-    var remoteID: String? = nil
+    var remoteID: String?
+
+    /// Ce que la plupart des œuvres n'ont pas : leur fiche, demandée au musée quand on l'ouvre.
+    private struct Extra: Hashable, Sendable {
+        var life, dimensions, text, page, gallery: String?
+        var ratio: Double?
+        var thumb, large: [Int]?
+    }
+    private final class Box: Hashable, Sendable {
+        let value: Extra
+        init(_ value: Extra) { self.value = value }
+        static func == (a: Box, b: Box) -> Bool { a.value == b.value }
+        func hash(into hasher: inout Hasher) { hasher.combine(value) }
+    }
+    private var box: Box?
+    private var extra: Extra {
+        get { box?.value ?? Extra() }
+        set { box = newValue == Extra() ? nil : Box(newValue) }
+    }
+
+    /// La vie de l'artiste ou sa nationalité (« Dutch, 1853–1890 »).
+    var life: String? { get { box?.value.life } set { extra.life = newValue } }
+    var dimensions: String? { get { box?.value.dimensions } set { extra.dimensions = newValue } }
+    /// Le texte du musée (en anglais).
+    var text: String? { get { box?.value.text } set { extra.text = newValue } }
+    /// La page de l'œuvre sur le site du musée.
+    var page: String? { get { box?.value.page } set { extra.page = newValue } }
+    /// La salle où la voir en vrai, si elle est exposée.
+    var gallery: String? { get { box?.value.gallery } set { extra.gallery = newValue } }
+    /// Hauteur / largeur de l'image.
+    var ratio: Double? { get { box?.value.ratio } set { extra.ratio = newValue } }
+    /// Sa vignette dans le paquet du musée, et son image en grand (700 px) : [décalage, longueur].
+    var thumb: [Int]? { get { box?.value.thumb } set { extra.thumb = newValue } }
+    var large: [Int]? { get { box?.value.large } set { extra.large = newValue } }
+
+    private static let commons = "https://commons.wikimedia.org/wiki/Special:FilePath/"
+    private static let small = "?width=250", big = "?width=1280"
+    /// Les adresses des images : « * » y tient lieu du début de celles de Wikimedia Commons, et
+    /// « = » seul dit « la même que la vignette, en 1280 pixels ».
+    private var shortThumb: String?
+    private var shortImage: String?
+
+    private static func short(_ address: String?) -> String? {
+        guard let address, address.hasPrefix(commons) else { return address }
+        return "*" + address.dropFirst(commons.count)
+    }
+    private static func whole(_ address: String?) -> String? {
+        guard let address, address.hasPrefix("*") else { return address }
+        return commons + address.dropFirst()
+    }
+
+    /// L'adresse de sa vignette, chez le musée.
+    var thumbURL: String? {
+        get { Self.whole(shortThumb) }
+        set {
+            let image = imageURL
+            shortThumb = Self.short(newValue)
+            imageURL = image
+        }
+    }
+    /// L'image en grand, sur le site du musée.
+    var imageURL: String? {
+        get {
+            guard shortImage == "=" else { return Self.whole(shortImage) }
+            return thumbURL.map { $0.dropLast(Self.small.count) + Self.big }
+        }
+        set {
+            let address = Self.short(newValue)
+            if let address, let shortThumb, shortThumb.hasSuffix(Self.small), address.hasSuffix(Self.big),
+               address.dropLast(Self.big.count) == shortThumb.dropLast(Self.small.count) {
+                shortImage = "="
+            } else {
+                shortImage = address
+            }
+        }
+    }
+
+    init(id: String, title: String, artist: String, date: String? = nil, year: Int? = nil, medium: String? = nil, category: String? = nil,
+         origin: String? = nil, imageURL: String? = nil, museum: String, thumbURL: String? = nil, remoteID: String? = nil) {
+        (self.id, self.title, self.artist, self.date, self.year) = (id, title, artist, date, year)
+        (self.medium, self.category, self.origin, self.museum, self.remoteID) = (medium, category, origin, museum, remoteID)
+        self.thumbURL = thumbURL
+        self.imageURL = imageURL
+    }
 
     enum CodingKeys: String, CodingKey {
         case id = "i", title = "t", artist = "a", life = "v", date = "d", year = "y", medium = "m"
         case dimensions = "s", category = "c", origin = "o", text = "x", imageURL = "u", page = "w"
         case ratio = "r", gallery = "g", thumb = "p", museum = "k", large = "gr"
+    }
+
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        func text(_ key: CodingKeys) throws -> String? { try c.decodeIfPresent(String.self, forKey: key) }
+        self.init(id: try c.decode(String.self, forKey: .id), title: try c.decode(String.self, forKey: .title),
+                  artist: try c.decode(String.self, forKey: .artist), date: try text(.date), year: try c.decodeIfPresent(Int.self, forKey: .year),
+                  medium: try text(.medium), category: try text(.category), origin: try text(.origin), imageURL: try text(.imageURL),
+                  museum: try c.decode(String.self, forKey: .museum))
+        extra = Extra(life: try text(.life), dimensions: try text(.dimensions), text: try text(.text), page: try text(.page),
+                      gallery: try text(.gallery), ratio: try c.decodeIfPresent(Double.self, forKey: .ratio),
+                      thumb: try c.decodeIfPresent([Int].self, forKey: .thumb), large: try c.decodeIfPresent([Int].self, forKey: .large))
     }
 
     /// « Vincent van Gogh · 1889 ».
@@ -195,12 +272,41 @@ struct WeeklyShow: Hashable, Sendable, Identifiable {
     }
 }
 
+/// Le texte de recherche de toutes les œuvres, bout à bout : une chaîne par œuvre prendrait trois
+/// fois plus de place, et se chercherait moins vite.
+struct SearchText: Sendable {
+    private var bytes: [UInt8] = []
+    private var ends: [Int] = []
+
+    mutating func append(_ text: String) {
+        bytes.append(contentsOf: text.utf8)
+        ends.append(bytes.count)
+    }
+
+    /// Rend la place réservée en trop : une vraie copie, à la bonne taille.
+    mutating func finish() { bytes = bytes.withUnsafeBufferPointer { Array($0) } }
+
+    /// Le rang de chaque œuvre qui contient tous les mots, tant que `body` rend `true`.
+    func forEach(containing words: [String], _ body: (Int) -> Bool) {
+        let words = words.map { Array($0.utf8) }
+        bytes.withUnsafeBytes { all in
+            guard let base = all.baseAddress else { return }
+            var start = 0
+            for (i, end) in ends.enumerated() {
+                let found = words.allSatisfy { memmem(base + start, end - start, $0, $0.count) != nil }
+                start = end
+                if found, !body(i) { return }
+            }
+        }
+    }
+}
+
 /// Les index des collections, calculés une fois (en arrière-plan) : par musée, par
 /// catégorie, par siècle, par artiste, et le texte de recherche de chaque œuvre.
 struct CollectionIndex: Sendable {
     let collections: WorldCollections
     private let positions: [String: Int]
-    private let searchText: [String]
+    private let searchText: SearchText
     private let byArtist: [String: [Int]]
     let categories: [(name: String, count: Int)]
     /// Les siècles (rang de `centuryRank`) et leur nombre d'œuvres, du plus ancien.
@@ -213,11 +319,10 @@ struct CollectionIndex: Sendable {
     init(_ collections: WorldCollections) {
         self.collections = collections
         var positions: [String: Int] = [:]
-        var searchText: [String] = []
+        var searchText = SearchText()
         var byArtist: [String: [Int]] = [:]
         var categories: [String: Int] = [:]
         var centuries: [Int: (title: String, count: Int)] = [:]
-        searchText.reserveCapacity(collections.works.count)
         let translated = AppLanguage.current != .fr
         // La clé de chaque nom d'artiste, calculée une fois par nom (des dizaines de milliers de
         // noms pour plus de cent mille œuvres).
@@ -244,6 +349,7 @@ struct CollectionIndex: Sendable {
             }
         }
         self.positions = positions
+        searchText.finish()
         self.searchText = searchText
         self.byArtist = byArtist
         self.categories = categories.map { ($0.key, $0.value) }.sorted { $0.count > $1.count }
@@ -338,9 +444,7 @@ struct CollectionIndex: Sendable {
         case .search(let query):
             let words = Self.searchWords(query)
             guard !words.isEmpty else { return [] }
-            for (i, text) in searchText.enumerated() where words.allSatisfy({ text.contains($0) }) {
-                if !add(all[i]) { break }
-            }
+            searchText.forEach(containing: words) { add(all[$0]) }
         }
         return result
     }
@@ -362,7 +466,9 @@ struct CollectionIndex: Sendable {
             // Compter sans copier les œuvres trouvées.
             let words = Self.searchWords(query)
             guard !words.isEmpty else { return 0 }
-            return searchText.count(where: { text in words.allSatisfy { text.contains($0) } })
+            var found = 0
+            searchText.forEach(containing: words) { _ in found += 1; return true }
+            return found
         }
     }
 

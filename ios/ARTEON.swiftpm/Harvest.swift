@@ -370,9 +370,20 @@ struct HarvestFiles: Sendable {
     func read(_ museum: String, pass: Int) -> [CollectionWork] {
         guard let data = try? Data(contentsOf: rows(museum, pass), options: .mappedIfSafe) else { return [] }
         var works: [CollectionWork] = []
+        // Un artiste, une technique ou une date reviennent des milliers de fois : une seule copie.
+        var known = Set<String>()
+        func shared(_ text: String) -> String { known.insert(text).memberAfterInsert }
         for line in data.split(separator: 0x0A) {
             // Des centaines de milliers de lignes : ce que chacune laisse est rendu aussitôt.
-            releasing { if let work = Self.work(line, museum) { works.append(work) } }
+            releasing {
+                guard var work = Self.work(line, museum) else { return }
+                work.artist = shared(work.artist)
+                work.medium = work.medium.map(shared)
+                work.date = work.date.map(shared)
+                work.origin = work.origin.map(shared)
+                work.category = work.category.map(shared)
+                works.append(work)
+            }
         }
         return works
     }
