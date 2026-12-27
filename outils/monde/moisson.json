@@ -1,5 +1,5 @@
 {
- "_": "Les collections que l'application récupère elle-même, musée par musée, sans serveur (ios/ARTEON.swiftpm/Harvest.swift). Un musée de plus = une entrée, sans code. lots : les adresses à parcourir, l'une après l'autre, avec {n} (par_page), {offset} (0, n, 2n…), {apres} (la dernière valeur du champ « curseur ») et {v} (chaque valeur de « valeurs » : un lot par valeur). {sparql} : la « requete », encodée. par_page absent : une seule page par lot. pause : les secondes entre deux pages. champs : où lire chaque valeur (« a.0.b », et « a|b » : b si a est vide, « a+b » : les deux). exige, egal, artiste_jusqua, vignette, lien : comme dans sources.json. vignette_remplace : un texte de l'adresse de la vignette, à remplacer par un autre. types : les mots du musée pour ses types d'objets, et leur équivalent anglais (pour la catégorie). grande : l'image en grand, si la fiche ne la donne pas. fiche : l'adresse du détail d'une œuvre ({id}), lue quand on l'ouvre. version : à augmenter quand on change la façon d'interroger un musée (il est alors redemandé). Règle commune : domaine public en Europe comme aux États-Unis (artiste mort en 1955 ou avant, œuvre d'avant 1931). Les règles de catégories sont ajoutées par outils/moisson.py. format : à augmenter seulement si une ancienne version de l'application ne saurait plus lire ce fichier (elle garde alors le sien).",
+ "_": "Les collections que l'application récupère elle-même, musée par musée, sans serveur (ios/ARTEON.swiftpm/Harvest.swift). Un musée de plus = une entrée, sans code. lots : les adresses à parcourir, l'une après l'autre, avec {n} (par_page), {offset} (0, n, 2n…), {page} (1, 2, 3…), {apres} (la dernière valeur du champ « curseur ») et {v} (chaque valeur de « valeurs » : un lot par valeur). {sparql} : la « requete », encodée. par_page absent : une seule page par lot. pause : les secondes entre deux pages. champs : où lire chaque valeur (« a.0.b », et « a|b » : b si a est vide, « a+b » : les deux). exige, egal, artiste_jusqua, vignette, lien : comme dans sources.json. vignette_remplace : un texte de l'adresse de la vignette, à remplacer par un autre. artiste_inverse : le musée écrit « Nom, Prénom, dates ». grande_remplace : comme vignette_remplace, pour la grande image. types : les mots du musée pour ses types d'objets, et leur équivalent anglais (pour la catégorie). grande : l'image en grand, si la fiche ne la donne pas. fiche : l'adresse du détail d'une œuvre ({id}), lue quand on l'ouvre. version : à augmenter quand on change la façon d'interroger un musée (il est alors redemandé). Règle commune : domaine public en Europe comme aux États-Unis (artiste mort en 1955 ou avant, œuvre d'avant 1931). Les règles de catégories sont ajoutées par outils/moisson.py. format : à augmenter seulement si une ancienne version de l'application ne saurait plus lire ce fichier (elle garde alors le sien).",
  "format": 1,
  "musees": [
   {
@@ -415,6 +415,54 @@
    ],
    "vignette": "{image}?width=250",
    "grande": "{image}?width=1280"
+  },
+  {
+   "cle": "wellcome",
+   "nom": "Wellcome Collection",
+   "ville": "Londres, Royaume-Uni",
+   "site": "https://wellcomecollection.org",
+   "couleur": "#1f7a6d",
+   "licence": "Œuvres du domaine public (Wellcome Collection)",
+   "lots": [
+    "https://api.wellcomecollection.org/catalogue/v2/works?items.locations.license=pdm,cc-0&workType=k&include=production,contributors,genres&genres.label=Paintings%2COil%20paintings%2CWatercolors%2CWatercolor%20painting%2CGouaches%2CDrawings%2CEngraving%20and%20Engravings%2CEngravings%2CEtching%2CEtchings%2CLithography%2CLithographs%2CChromolithographs%2CPortrait%20prints%2CPrints%2CWood%20engravings%2CCaricature%2CIntaglio%20prints%2CStipple%20engraving%2CWoodcuts%2CAquatint%2CMezzotints%2CBook%20Illustrations&production.dates.from={v}&pageSize={n}&page={page}"
+   ],
+   "valeurs": [
+    "0001-01-01&production.dates.to=1749-12-31",
+    "1750-01-01&production.dates.to=1799-12-31",
+    "1800-01-01&production.dates.to=1829-12-31",
+    "1830-01-01&production.dates.to=1869-12-31",
+    "1870-01-01&production.dates.to=1930-12-31"
+   ],
+   "par_page": 100,
+   "pause": 1,
+   "liste": "results",
+   "champs": {
+    "id": "id",
+    "titre": "title",
+    "artiste": "contributors.0.agent.label",
+    "vie": "contributors.0.agent.label",
+    "date": "production.0.dates.0.label",
+    "annee": "production.0.dates.0.label",
+    "technique": "physicalDescription",
+    "type": "genres.0.label+genres.1.label",
+    "image": "thumbnail.url",
+    "droits": "thumbnail.license.id"
+   },
+   "exige": [
+    "image"
+   ],
+   "artiste_inverse": true,
+   "vignette": "{image}",
+   "vignette_remplace": [
+    "/full/300,/",
+    "/full/!400,400/"
+   ],
+   "grande": "{image}",
+   "grande_remplace": [
+    "/full/300,/",
+    "/full/!1280,1280/"
+   ],
+   "lien": "https://wellcomecollection.org/works/{id}"
   },
   {
    "cle": "louvre",

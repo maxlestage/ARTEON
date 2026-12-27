@@ -140,6 +140,16 @@ private func harvester(_ museum: FakeMuseum, _ folder: URL, version: Int = 1, li
         #expect(await museum.asked == [0, 2, 4, 4, 6])
     }
 
+    @Test func namesWrittenBackwardsAreTurned() {
+        #expect(HarvestMuseum.ordered("Scheidl, Franz Anton von, 1731-1801.") == "Franz Anton von Scheidl")
+        #expect(HarvestMuseum.ordered("Depannemaeker, Pierre Joseph, active 1885.") == "Pierre Joseph Depannemaeker")
+        #expect(HarvestMuseum.ordered("Dickson, R. W.") == "R. W. Dickson")
+        #expect(HarvestMuseum.ordered("Hoola, Berthe van Nooten.") == "Berthe van Nooten Hoola")
+        #expect(HarvestMuseum.ordered("John Curtis") == "John Curtis")
+        #expect(HarvestMuseum.ordered("1885 Society") == "1885 Society")
+        #expect(HarvestMuseum.ordered("") == "")
+    }
+
     /// Le musée demande d'attendre : on attend au moins ce délai, et une trop longue attente
     /// remet la suite à la prochaine fois.
     @Test func theDelayAskedByAMuseumIsRespected() async throws {
@@ -213,7 +223,7 @@ private func harvester(_ museum: FakeMuseum, _ folder: URL, version: Int = 1, li
         }
         for m in plan.museums {
             for lot in m.lots {
-                let address = lot.replacingOccurrences(of: "{n}", with: "10").replacingOccurrences(of: "{offset}", with: "0")
+                let address = lot.replacingOccurrences(of: "{n}", with: "10").replacingOccurrences(of: "{offset}", with: "0").replacingOccurrences(of: "{page}", with: "1")
                     .replacingOccurrences(of: "{apres}", with: "0")
                 #expect(URL(string: address)?.scheme == "https", "\(m.key) : \(address)")
                 #expect(!address.contains("{"), "\(m.key) : \(address)")

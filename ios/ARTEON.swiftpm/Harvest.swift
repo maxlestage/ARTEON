@@ -22,7 +22,7 @@ struct HarvestMuseum: Sendable {
     var site: String
     var color: String
     var licence: String
-    /// Les adresses à parcourir ({n}, {offset} et {apres} restent à remplir).
+    /// Les adresses à parcourir ({n}, {offset}, {page} et {apres} restent à remplir).
     var lots: [String]
     /// Les œuvres par page ; `nil` : une seule page par lot.
     var perPage: Int?
@@ -34,10 +34,13 @@ struct HarvestMuseum: Sendable {
     var required: [String]
     var equals: [String: String]
     var artistCut: String?
+    /// Le musée écrit « Goya, Francisco, 1746-1828. » : à remettre dans l'ordre.
+    var artistReversed: Bool
     var types: [String: String]
     var thumbnail: String
     var thumbnailSwap: [String]
     var large: String?
+    var largeSwap: [String]
     var link: String?
     var pause: Double
     var timeout: Double
@@ -80,10 +83,12 @@ struct HarvestMuseum: Sendable {
         required = json["exige"] as? [String] ?? []
         equals = json["egal"] as? [String: String] ?? [:]
         artistCut = json["artiste_jusqua"] as? String
+        artistReversed = json["artiste_inverse"] as? Bool ?? false
         types = json["types"] as? [String: String] ?? [:]
         thumbnail = text("vignette")
         thumbnailSwap = json["vignette_remplace"] as? [String] ?? []
         large = json["grande"] as? String
+        largeSwap = json["grande_remplace"] as? [String] ?? []
         link = json["lien"] as? String
         pause = number("pause") ?? 1
         timeout = number("delai") ?? 30
@@ -214,6 +219,7 @@ extension HarvestMuseum {
               equals.allSatisfy({ v($0.key) == $0.value }) else { return nil }
         var artist = LiveWorks.withoutTags(v("artiste"))
         if let artistCut, let cut = artist.range(of: artistCut) { artist = String(artist[..<cut.lowerBound]) }
+        if artistReversed { artist = Self.ordered(artist) }
         var (birth, death) = (LiveWorks.year(v("ne")), LiveWorks.year(v("mort")))
         if birth == nil, death == nil { (birth, death) = LiveWorks.life(v("vie")) }
         let year = Self.year(v("annee")) ?? Self.year(v("date"))
@@ -224,6 +230,8 @@ extension HarvestMuseum {
         let title = LiveWorks.withoutTags(v("titre"))
         var thumb = LiveWorks.fill(thumbnail, values)
         if thumbnailSwap.count == 2 { thumb = thumb.replacingOccurrences(of: thumbnailSwap[0], with: thumbnailSwap[1]) }
+        var full = large.map { LiveWorks.fill($0, values) }
+        if largeSwap.count == 2 { full = full?.replacingOccurrences(of: largeSwap[0], with: largeSwap[1]) }
         let clean = Self.identifier(v("id"))
         return CollectionWork(
             id: "\(key)-\(clean)", title: title.isEmpty ? "Sans titre" : String(title.prefix(200)),
@@ -234,10 +242,25 @@ extension HarvestMuseum {
             medium: self.record == nil && !v("technique").isEmpty ? v("technique") : nil,
             category: rules.category(type: known.isEmpty ? "\(type) \(v("classement"))" : known, technique: v("technique"),
                                      title: title, origin: v("origine")),
-            imageURL: self.record == nil ? large.map { LiveWorks.fill($0, values) } : nil,
+            imageURL: self.record == nil ? full : nil,
             museum: key, thumbURL: thumb,
             remoteID: clean == v("id") ? nil : v("id")
         )
+    }
+
+    /// « Goya, Francisco, 1746-1828. » → « Francisco Goya » ; un nom déjà dans l'ordre reste tel quel.
+    static func ordered(_ name: String) -> String {
+        // Les dates (« 1746-1828. », « active 1885 », « approximately 1505- ») et ce qui les suit.
+        let parts = name.components(separatedBy: ", ")
+        let kept = Array(parts.prefix { !$0.contains(where: \.isNumber) })
+        guard let last = kept.first, !last.isEmpty else { return name }
+        // Le point final, sauf celui d'une initiale (« Dickson, R. W. »).
+        func clean(_ text: String) -> String {
+            let word = text.split(separator: " ").last ?? ""
+            return word.count > 2 && word.hasSuffix(".") ? String(text.dropLast()) : text
+        }
+        guard kept.count > 1 else { return clean(last) }
+        return ([clean(kept[1]), last] + kept.dropFirst(2).map(clean)).joined(separator: " ")
     }
 
     /// Un identifiant sans espace ni barre (« KMSB 39 103.4 »), le même que celui du site
@@ -508,6 +531,7 @@ struct Harvester: Sendable {
         let address = museum.lots[state.lot]
             .replacingOccurrences(of: "{n}", with: String(museum.perPage ?? 0))
             .replacingOccurrences(of: "{offset}", with: String(state.offset))
+            .replacingOccurrences(of: "{page}", with: String(state.offset / max(museum.perPage ?? 1, 1) + 1))
             .replacingOccurrences(of: "{apres}", with: state.after)
         guard let url = URL(string: address) else { throw URLError(.badURL) }
         var attempt = 0

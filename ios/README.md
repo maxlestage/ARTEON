@@ -8,7 +8,7 @@ propre serveur** : aucun service d'ARTEON n'est nécessaire.
   l'adresse `arteon://musee/…` ([`LocalServer.swift`](ARTEON.swiftpm/LocalServer.swift)) : il
   s'ouvre sans Internet.
 - **Les œuvres du monde arrivent par Internet, directement des musées**
-  ([`Harvest.swift`](ARTEON.swiftpm/Harvest.swift)) : 82 musées
+  ([`Harvest.swift`](ARTEON.swiftpm/Harvest.swift)) : 83 musées
   dont le Louvre, Orsay, le Rijksmuseum, le Prado, la National Gallery de Londres, l'Ermitage, le
   Met, Chicago, Cleveland et Yale (par leur API ouverte, ou par Wikidata et Wikimedia Commons).
   Leur liste est gardée sur l'appareil, reprend où
