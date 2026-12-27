@@ -40,8 +40,12 @@ Règles, pour chaque tâche :
   GitHub ; reste à mesurer les œuvres reçues, puis à cocher.
 - [ ] Afrique, Inde, Corée, Iran, Turquie : presque rien dans Wikidata (moins de 100 œuvres libres par
   musée) ; chercher les fonds ouverts des musées eux-mêmes.
-- [ ] Annuaire des artistes : ajouter ceux que les nouvelles collections apportent.
-- [ ] Les artistes dont le nom varie d'un musée à l'autre : compléter `outils/monde/alias.json`.
+- [x] Annuaire et noms des artistes (`outils/noms_artistes.py`, d'après les listes Wikidata) : 2 166 formes
+  d'un nom réunies avec l'artiste de l'annuaire (« J. M. W. Turner » et William Turner, « Ilya Repin » et
+  Ilia Répine), soit 23 818 œuvres mieux rangées, et 938 artistes nouveaux (27 décembre 2026).
+- [ ] Relancer `outils/noms_artistes.py` quand les 55 nouvelles listes sont là ; relire les 605 cas laissés
+  de côté (Claude Lorrain, Olga Boznańska…). Plus sûr encore : demander le nom français à Wikidata dans
+  `outils/listes_wikidata.py`.
 
 ## 2. L'application
 

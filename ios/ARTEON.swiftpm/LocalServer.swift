@@ -138,7 +138,7 @@ enum GalleryPath: Equatable {
 /// une réponse douteuse, les listes embarquées servent.
 enum Updates {
     static let source = URL(string: "https://raw.githubusercontent.com/maxlestage/ARTEON/master/outils/monde/")!
-    static let files = ["moisson.json", "sources.json", "sujets.json", "annuaire.json"]
+    static let files = ["moisson.json", "sources.json", "sujets.json", "annuaire.json", "alias.json"]
 
     /// Un dossier par version de l'application : une nouvelle version repart de ses listes.
     static let folder: URL? = {

@@ -210,7 +210,16 @@ func folded(_ s: String) -> String {
 /// page (outils/monde_web.py, cle_nom) et la même table de variantes
 /// (outils/monde/alias.json, vérifiée par les tests).
 enum ArtistKey {
-    static let aliases: [String: String] = [
+    /// Toute la table (`monde/alias.json`, embarquée puis mise à jour) : des milliers de formes
+    /// d'un même nom, « ilya repin » → « ilia repine ». Lue une fois, au premier nom.
+    static let aliases: [String: String] = {
+        guard let data = LocalServer.shared.answer("monde/alias.json")?.data,
+              let table = try? JSONDecoder().decode([String: String].self, from: data) else { return known }
+        return known.merging(table) { $1 }
+    }()
+
+    /// Les plus connues, pour une application compilée sans son musée.
+    static let known: [String: String] = [
         "alphonse marie mucha": "alfons mucha",
         "alphonse mucha": "alfons mucha",
         "ando hiroshige": "utagawa hiroshige",

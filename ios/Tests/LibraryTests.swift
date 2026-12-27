@@ -336,7 +336,10 @@ private func worldFixture() throws -> WorldCollections {
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("outils/monde/alias.json")
     let table = try JSONDecoder().decode([String: String].self, from: Data(contentsOf: url))
-    #expect(table == ArtistKey.aliases)
+    #expect(ArtistKey.known.allSatisfy { table[$0.key] == $0.value })
+    // Jamais de chaîne : une forme mène au nom de l'artiste, pas à une autre forme.
+    #expect(table.allSatisfy { $0.key != $0.value && table[$0.value] == nil })
+    #expect(table["j m w turner"] == "william turner" && table["ilya repin"] == "ilia repine")
     #expect(ArtistKey.of("Rembrandt (Rembrandt van Rijn)") == ArtistKey.of("Rembrandt"))
     #expect(ArtistKey.of("Rembrandt van Rijn") == "rembrandt")
     #expect(ArtistKey.of("Titian") == ArtistKey.of("Titien"))

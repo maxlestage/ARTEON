@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""Les artistes des listes Wikidata (branche « listes », outils/listes_wikidata.py) rapprochés de
+l'annuaire, dont les noms sont en français :
+
+  - un nom qui est une autre forme d'un artiste connu (« J. M. W. Turner », « Ilya Repin ») va dans
+    outils/monde/alias.json : ses œuvres rejoignent les autres, sous un seul artiste ;
+  - un artiste que l'annuaire n'a pas du tout y entre (outils/monde/annuaire.json).
+
+Deux noms ne sont réunis que si les années de naissance ET de mort sont les mêmes, et si le nom de
+famille l'est aussi (un mot rare en commun, ou sa transcription : « Shishkin », « Chichkine »). Un
+rapprochement incertain n'est ni réuni ni ajouté.
+
+  git fetch origin listes && git archive FETCH_HEAD | tar -x -C <dossier>
+  python3 outils/noms_artistes.py <dossier> [--essai]
+
+Bibliothèque standard de Python seulement.
+"""
+
+import difflib
+import json
+import re
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+from monde_web import cle_nom
+
+MONDE = Path(__file__).resolve().parent / "monde"
+PETITS = set("the elder younger the le la les de des du der den van von di da del della ancien aine vieux jeune l d i ii iii iv "
+             "junior senior jr sr fils pere and et y zu ten ter of saint st san master maitre meister meester monogrammist".split())
+SONS = [("tsch", "ch"), ("sch", "ch"), ("tch", "ch"), ("sh", "ch"), ("kh", "h"), ("zh", "j"), ("ph", "f"), ("ou", "u"),
+        ("ck", "k"), ("c", "k"), ("w", "v"), ("y", "i"), ("ß", "ss"), ("ł", "l"), ("ø", "o")]
+# Les surnoms trop différents pour être devinés, avec les mêmes dates (relus un par un).
+SURS = {"domenichino": "le dominiquin", "pietro perugino": "le perugin", "antonio da correggio": "le correge",
+        "henry fuseli": "johann heinrich fussli", "quinten massijs": "quentin metsys"}
+
+
+def son(mot):
+    for avant, apres in SONS:
+        mot = mot.replace(avant, apres)
+    return re.sub(r"(.)\1", r"\1", mot)
+
+
+def proche(a, b):
+    return difflib.SequenceMatcher(None, son(a), son(b)).ratio()
+
+
+def mots(cle):
+    return [m for m in cle.split() if m not in PETITS and len(m) > 2]
+
+
+def siecle(ne, mort):
+    """« 1501–1600 » : un siècle, pas une vie."""
+    return ne % 50 <= 1 and mort % 50 == 0
+
+
+def main():
+    if len(sys.argv) < 2:
+        sys.exit(__doc__)
+    annuaire = json.loads((MONDE / "annuaire.json").read_text(encoding="utf-8"))
+    alias = json.loads((MONDE / "alias.json").read_text(encoding="utf-8"))
+    connus = {cle_nom(a[0]): a for a in annuaire}
+    prenoms = Counter(cle.split()[0] for cle in connus if cle)
+    par_vie, par_mot = defaultdict(list), defaultdict(list)
+    for cle, a in connus.items():
+        if a[1] and a[2]:
+            par_vie[a[1], a[2]].append(cle)
+        for m in set(mots(cle)):
+            par_mot[m].append(cle)
+
+    vus = defaultdict(lambda: [Counter(), Counter(), 0])
+    for fichier in Path(sys.argv[1]).glob("*/*.json"):
+        for o in json.loads(fichier.read_text(encoding="utf-8"))["oeuvres"]:
+            if o[2] and not o[2].startswith("http"):
+                v = vus[cle_nom(o[2])]
+                v[0][o[2]] += 1
+                v[1][o[3], o[4]] += 1
+                v[2] += 1
+
+    reunis, nouveaux, doutes, oeuvres = {}, [], [], 0
+    for cle, (noms, vies, n) in vus.items():
+        if not cle or cle in connus:
+            continue
+        ne, mort = (int(x) if re.fullmatch(r"\d+", x) else None for x in vies.most_common(1)[0][0])
+        if not ne or not mort or siecle(ne, mort) or not mots(cle):
+            continue
+        siens, meme_nom, meme_son, douteux = mots(cle), [], [], False
+        for autre in par_vie[ne, mort]:
+            autres = mots(autre)
+            if not autres:
+                douteux = True
+                continue
+            if any(prenoms[m] < 12 for m in set(siens) & set(autres)):
+                meme_nom.append(autre)
+                continue
+            famille, prenom = proche(siens[-1], autres[-1]), proche(siens[0], autres[0])
+            if famille >= 0.8 and prenom >= 0.6:
+                meme_son.append(autre)
+            elif famille >= 0.6 or prenom >= 0.8:
+                douteux = True
+        choix = meme_nom or meme_son
+        if cle in SURS and SURS[cle] in connus:
+            choix = [SURS[cle]]
+        if len(choix) == 1:
+            reunis[cle] = choix[0]
+            oeuvres += n
+            continue
+        # Le même nom de famille et presque les mêmes dates : sans doute la même personne, mais pas sûr.
+        for m in siens:
+            if prenoms[m] < 12:
+                douteux |= any(abs((connus[k][1] or 9999) - ne) <= 5 or abs((connus[k][2] or 9999) - mort) <= 5 for k in par_mot[m])
+        nom = noms.most_common(1)[0][0]
+        if choix or douteux:
+            doutes.append((n, nom, ne, mort))
+        elif ne < mort <= 1955 and mort - ne < 110 and not re.search(r"\d|\b(after|circle|school|workshop|company|studio)\b", nom, re.I):
+            nouveaux.append([nom, ne, mort, n])
+
+    # Jamais de chaîne : un alias mène toujours à un artiste de l'annuaire.
+    alias.update({k: v for k, v in reunis.items() if k not in alias and k not in alias.values()})
+    # Le nom que la table a déjà choisi (« michel ange ») l'emporte sur celui de l'annuaire.
+    alias.update({v: k for k, v in reunis.items() if k in alias.values()})
+    alias = {k: alias.get(v, v) for k, v in alias.items() if alias.get(v, v) != k}
+    print(f"{len(reunis)} formes réunies ({oeuvres} œuvres), {len(nouveaux)} artistes nouveaux "
+          f"({sum(a[3] for a in nouveaux)} œuvres), {len(doutes)} laissés de côté")
+    if "--essai" in sys.argv:
+        print("réunis :", [(k, v) for k, v in reunis.items() if k not in alias or alias[k] != v][:20])
+        print("nouveaux :", sorted(nouveaux, key=lambda a: -a[3])[:60])
+        print("doutes :", sorted(doutes, reverse=True)[:60])
+        return
+    (MONDE / "alias.json").write_text(json.dumps(dict(sorted(alias.items())), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    annuaire = sorted(annuaire + nouveaux, key=lambda a: a[0].casefold())
+    (MONDE / "annuaire.json").write_text(json.dumps(annuaire, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

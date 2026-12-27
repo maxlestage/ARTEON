@@ -55,7 +55,7 @@ for langue in en es de it pt; do
 done
 # Les listes que l'application lit pour interroger elle-même les musées et Wikidata.
 mkdir -p "$out/monde"
-cp outils/monde/annuaire.json outils/monde/sujets.json outils/monde/sources.json "$out/monde/"
+cp outils/monde/annuaire.json outils/monde/alias.json outils/monde/sujets.json outils/monde/sources.json "$out/monde/"
 python3 outils/moisson.py "$out/monde/moisson.json"
 
 # Tout est-il là ? Chaque œuvre a son image, chaque exposition sa galerie et ses données.
@@ -74,7 +74,7 @@ for ex in c["exhibitions"]:
         works += 1
         if not os.path.isfile(os.path.join(out, w["image"])):
             missing.append(w["image"])
-for f in ("pkg/arteon.js", "pkg/arteon_bg.wasm", "style.css", "monde/annuaire.json", "monde/sujets.json",
+for f in ("pkg/arteon.js", "pkg/arteon_bg.wasm", "style.css", "monde/annuaire.json", "monde/alias.json", "monde/sujets.json",
           "monde/sources.json", "monde/moisson.json", *(f"{l}/catalogue.json" for l in ("en", "es", "de", "it", "pt"))):
     if not os.path.isfile(os.path.join(out, f)):
         missing.append(f)
