@@ -34,6 +34,14 @@ SONS = [("tsch", "ch"), ("sch", "ch"), ("tch", "ch"), ("sh", "ch"), ("kh", "h"),
 # Les surnoms trop différents pour être devinés, avec les mêmes dates (relus un par un).
 SURS = {"domenichino": "le dominiquin", "pietro perugino": "le perugin", "antonio da correggio": "le correge",
         "henry fuseli": "johann heinrich fussli", "quinten massijs": "quentin metsys"}
+# Mêmes dates et un mot en commun, mais deux personnes (relus un par un).
+AUTRES = {("aldin veranus brown", "grafton tyler brown"), ("thomas walter wilson", "laurence wilson"),
+          ("frank eugene smith", "william thomas smith"), ("willem lodewijk andrea", "lodewijk hendrik arends"),
+          ("rosa jenik", "mario carl rosa"), ("eustace alfred reynolds ball", "henry reynolds steer"),
+          ("th storm van s gravesande lammers van toorenburg", "carel nicolaas storm van s gravesande"),
+          ("benjamin dean wyatt", "john dean paul"), ("jonathan scott hartley", "thomas scott elgood"),
+          ("lionel de la laurencie", "lionel walden"), ("franz xaver eissner", "franz xaver bobleter"),
+          ("giovanni battista bonacina", "giovanni battista galestruzzi")}
 
 
 def son(mot):
@@ -90,7 +98,8 @@ def main():
             par_mot[m].append(cle)
 
     vus = defaultdict(lambda: [Counter(), Counter(), 0])
-    for fichier in Path(sys.argv[1]).glob("*/*.json"):
+    # Toutes les listes : celles de Wikidata, celles en données ouvertes, le Met et le Rijksmuseum.
+    for fichier in Path(sys.argv[1]).rglob("[0-9]*.json"):
         for o in json.loads(fichier.read_text(encoding="utf-8"))["oeuvres"]:
             if o[2] and not o[2].startswith("http"):
                 v = vus[cle_nom(o[2])]
@@ -107,6 +116,8 @@ def main():
             continue
         siens, meme_nom, meme_son, douteux = mots(cle), [], [], False
         for autre in par_vie[ne, mort]:
+            if (cle, autre) in AUTRES:
+                continue
             autres = mots(autre)
             if not autres:
                 douteux = True
@@ -136,14 +147,14 @@ def main():
         nom = noms.most_common(1)[0][0]
         if choix or douteux:
             doutes.append((n, nom, ne, mort))
-        elif ne < mort <= 1955 and mort - ne < 110 and not re.search(r"\d|\b(after|circle|school|workshop|company|studio)\b", nom, re.I):
+        elif mort <= 1955 and 15 < mort - ne < 110 and nom[0].isupper() and not re.search(r"\d|\((?-i:[a-zà-ÿ])|\b(after|circle|school|workshop|company|studio)\b", nom, re.I):
             nouveaux.append([nom, ne, mort, n])
 
     # Jamais de chaîne : un alias mène toujours à un artiste de l'annuaire.
     alias.update({k: v for k, v in reunis.items() if k not in alias and k not in alias.values()})
     # Le nom que la table a déjà choisi (« michel ange ») l'emporte sur celui de l'annuaire.
     alias.update({v: k for k, v in reunis.items() if k in alias.values()})
-    alias = {k: alias.get(v, v) for k, v in alias.items() if alias.get(v, v) != k}
+    alias = {k: alias.get(v, v) for k, v in alias.items() if alias.get(v, v) != k and (k, v) not in AUTRES}
     print(f"{len(reunis)} formes réunies ({oeuvres} œuvres), {len(nouveaux)} artistes nouveaux "
           f"({sum(a[3] for a in nouveaux)} œuvres), {len(doutes)} laissés de côté")
     if "--essai" in sys.argv:

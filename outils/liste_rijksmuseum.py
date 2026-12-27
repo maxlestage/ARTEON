@@ -34,7 +34,7 @@ from pathlib import Path
 from listes_wikidata import AGENT, DERNIERE_ANNEE, DERNIERE_MORT, contenu, ecrire
 
 SERVICE = "https://data.rijksmuseum.nl/oai?verb=ListRecords&"
-PLAFOND = 60_000
+PLAFOND = 120_000
 SEMAINE = 6 * 86400
 PAUSE = 0.5
 SCRIPT = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()[:12]

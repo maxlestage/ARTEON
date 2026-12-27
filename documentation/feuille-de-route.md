@@ -28,11 +28,10 @@ Règles, pour chaque tâche :
   Gallery (Londres), Offices, Ermitage, Vienne, Yale… : environ 112 000 œuvres (27 décembre 2026).
 - [x] Wellcome Collection (Londres), par son API ouverte : 21 730 peintures, dessins et estampes d'avant
   1931, moisson complète mesurée (27 décembre 2026).
-- [ ] Rijksmuseum : ses 850 431 fiches ouvertes sont récoltées par GitHub (`.github/workflows/rijksmuseum.yml`,
-  `outils/liste_rijksmuseum.py`). L'application lit déjà ce qui est arrivé (`rijks` dans `moisson.json`) : au
-  plus 60 000 estampes, dessins, photographies et objets, chaque artiste compris, à côté des tableaux de
-  Wikidata et sans les répéter ; types néerlandais traduits. Reste la fin de la récolte, puis relever le
-  plafond quand la mémoire de l'application aura baissé.
+- [x] Rijksmuseum : ses 850 814 fiches ouvertes sont toutes lues par GitHub (`.github/workflows/rijksmuseum.yml`,
+  `outils/liste_rijksmuseum.py`), 655 236 œuvres sûrement libres. L'application en montre au plus 120 000 (`rijks`
+  dans `moisson.json`) : estampes, dessins, photographies et objets, chaque artiste compris, à côté des tableaux
+  de Wikidata et sans les répéter. Relevé de 60 000 le 27 décembre 2026.
 - [x] Licence privée (27 décembre 2026) : `LICENSE`, le site et l'application. Vérifié pour un usage commercial :
   les musées de `moisson.json` donnent leurs images en CC0 ou domaine public, et aucune image des expositions
   n'est « non commerciale » ; celles en CC BY et CC BY-SA sont créditées.
