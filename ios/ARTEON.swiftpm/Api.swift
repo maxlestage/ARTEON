@@ -1,11 +1,10 @@
-// Tout passe par l'API : l'application ne garde rien sur l'appareil.
+// L'application est son propre serveur : elle ne dépend d'aucun service d'ARTEON.
 //
-// - Le musée (catalogue, images, galeries 3D) et les collections du monde viennent du site
-//   ARTEON (des fichiers JSON et des images, servis par GitHub Pages).
-// - Toutes les œuvres d'un artiste viennent de l'API Paquets (`/api/artiste?nom=…`, le
-//   serveur ARTEON, src/api.rs), en direct des musées ; si le serveur ne répond pas,
-//   l'application interroge les musées elle-même, avec le même moteur générique et la même
-//   description des musées (outils/monde/sources.json, lue sur le site).
+// - Le musée (catalogue, images, galeries 3D) est embarqué : LocalServer.swift.
+// - Les collections du monde sont récupérées chez les musées et gardées : Harvest.swift.
+// - Toutes les œuvres d'un artiste ou d'un sujet, et les images des musées, sont demandées ici,
+//   directement aux musées et à Wikidata. Les musées sont décrits dans
+//   outils/monde/sources.json, embarqué avec le musée.
 //
 // Une seule session réseau, éphémère : ni cache sur le disque, ni cookies gardés. Rien que
 // Foundation : ce fichier se teste aussi sous Linux.
@@ -20,10 +19,12 @@ struct Json: @unchecked Sendable {
     let value: Any
 }
 
-enum Api {
-    /// Le serveur Paquets d'ARTEON (Heroku).
-    static let server = URL(string: "https://arteon-a0yh.onrender.com/")!
+/// Une réponse refusée par un musée (404, 429, 500…).
+struct HTTPFailure: Error {
+    var status: Int
+}
 
+enum Api {
     /// La session de toute l'application : en mémoire seulement.
     static let session: URLSession = {
         let configuration = URLSessionConfiguration.ephemeral
@@ -36,9 +37,11 @@ enum Api {
         return URLSession(configuration: configuration)
     }()
 
-    /// Les octets d'une adresse (une erreur si le serveur ne répond pas 200) : de la mémoire
+    /// Les octets d'une adresse (une erreur si le musée ne répond pas 200) : de la mémoire
     /// de la visite (SQLite, effacée en quittant) si l'adresse a déjà été demandée.
     static func data(_ url: URL, headers: [String: String] = [:], timeout: TimeInterval = 20) async throws -> Data {
+        // Le musée embarqué : le serveur de l'application.
+        if url.scheme == LocalServer.scheme { return try await museum(url.path) }
         #if canImport(SQLite3)
         if let kept = await SessionStore.shared.get(url.absoluteString) { return kept }
         #endif
@@ -55,25 +58,30 @@ enum Api {
         return data
     }
 
-    private static func network(_ url: URL, headers: [String: String], timeout: TimeInterval) async throws -> Data {
+    /// Une demande au réseau, sans rien garder. `background` : un travail de fond, que le mode
+    /// « Données réduites » de l'appareil arrête.
+    static func network(_ url: URL, headers: [String: String], timeout: TimeInterval, background: Bool = false) async throws -> Data {
         var request = URLRequest(url: url)
         request.timeoutInterval = timeout
+        #if canImport(Darwin)
+        if background { request.allowsConstrainedNetworkAccess = false }
+        #endif
         for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
         if url.host?.hasSuffix("artic.edu") == true {
             request.setValue("ARTEON/3.0 (application iOS)", forHTTPHeaderField: "AIC-User-Agent")
         }
         let (data, response) = try await session.data(for: request)
         if let http = response as? HTTPURLResponse, http.statusCode != 200 {
-            throw URLError(.badServerResponse)
+            throw HTTPFailure(status: http.statusCode)
         }
         return data
     }
 
-    /// Un fichier du site (`catalogue.json`, `monde/donnees/liste.json`). Une minute au plus :
-    /// le site est sur Heroku, dont le serveur s'endort sans visite et met jusqu'à une
-    /// trentaine de secondes à se réveiller.
-    static func site(_ path: String) async throws -> Data {
-        try await data(Site.url(path), timeout: 60)
+    /// Un fichier du musée embarqué (`catalogue.json`, `monde/annuaire.json`), lu hors du fil
+    /// d'affichage.
+    static func museum(_ path: String) async throws -> Data {
+        guard let answer = LocalServer.shared.answer(path) else { throw URLError(.fileDoesNotExist) }
+        return answer.data
     }
 }
 
@@ -107,134 +115,40 @@ struct DirectoryArtist: Sendable, Equatable {
     }
 }
 
-// MARK: - Les collections du monde, lues sur le site
+// MARK: - Les descriptions des musées, lues une fois
 
-extension WorldCollections {
-    /// Les adresses des musées des collections.
-    static let museumSites = [
-        "chicago": "https://www.artic.edu", "cleveland": "https://www.clevelandart.org",
-        "met": "https://www.metmuseum.org", "washington": "https://www.nga.gov",
-        "smithsonian": "https://www.si.edu", "smk": "https://open.smk.dk",
-        "mia": "https://collections.artsmia.org",
-    ]
+/// Les fichiers du musée embarqué que plusieurs pages lisent : la description des musées
+/// interrogés pour un artiste (`monde/sources.json`) et celle de la moisson
+/// (`monde/moisson.json`), décodées une fois.
+actor MuseumMemo {
+    static let shared = MuseumMemo()
 
-    /// Les collections telles que le site les publie : `monde/donnees/index.json` (les
-    /// musées, les identifiants) et `liste.json` (une ligne par œuvre : titre, artiste,
-    /// date, année, catégorie, musée, proportions, et l'adresse de la vignette quand elle
-    /// est chez le musée). Le détail de chaque œuvre se lit à la demande (`CollectionDetails`).
-    static func fromSite(index: Data, list: Data) throws -> WorldCollections {
-        guard let ix = try JSONSerialization.jsonObject(with: index) as? [String: Any],
-              let rows = try JSONSerialization.jsonObject(with: list) as? [[Any]],
-              let ids = ix["ids"] as? [String],
-              let museumsInfo = ix["musees"] as? [[String: Any]]
-        else { throw CatalogueError.unreadable }
-        let museums = museumsInfo.map { m in
-            let key = m["cle"] as? String ?? ""
-            return CollectionMuseum(
-                key: key, name: m["nom"] as? String ?? key, city: m["ville"] as? String ?? "",
-                site: museumSites[key] ?? "", color: m["couleur"] as? String ?? "#1d3f8f",
-                licence: m["licence"] as? String ?? "", count: m["oeuvres"] as? Int ?? 0
-            )
-        }
-        var works: [CollectionWork] = []
-        works.reserveCapacity(rows.count)
-        for (i, row) in rows.enumerated() where i < ids.count && row.count >= 6 {
-            let museumIndex = (row[5] as? Int) ?? 0
-            let remote = row.count > 7 ? row[7] as? String : nil
-            works.append(CollectionWork(
-                id: ids[i], title: row[0] as? String ?? L("Sans titre", "Untitled", "Sin título"), artist: row[1] as? String ?? "",
-                date: (row[2] as? String).flatMap { $0.isEmpty ? nil : $0 }, year: row[3] as? Int,
-                category: row[4] as? String,
-                ratio: (row[6] as? Double) ?? (row[6] as? Int).map(Double.init),
-                museum: museums.indices.contains(museumIndex) ? museums[museumIndex].key : "",
-                thumbURL: remote ?? Site.url("monde/v/\(ids[i]).webp").absoluteString,
-                position: i
-            ))
-        }
-        return WorldCollections(version: 1, date: ix["date"] as? String ?? "", museums: museums, works: works,
-                                perFile: ix["parFichier"] as? Int ?? 1000)
-    }
-}
-
-/// Le détail d'une œuvre des collections (vie de l'artiste, technique, mesures, origine,
-/// texte du musée, image en grand, page) : lu sur le site à la demande, par fichiers de
-/// mille œuvres, et gardé en mémoire le temps de la visite.
-actor CollectionDetails {
-    static let shared = CollectionDetails()
-
-    private var parts: [Int: Task<Json, Never>] = [:]
-
-    func complete(_ work: CollectionWork, perFile: Int) async -> CollectionWork {
-        guard let position = work.position, perFile > 0 else { return work }
-        let part = position / perFile
-        let task = parts[part] ?? Task {
-            let name = String(format: "monde/donnees/fiches-%03d.json", part)
-            guard let data = try? await Api.site(name),
-                  let list = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]]
-            else { return Json(value: [[String: Any]]()) }
-            return Json(value: list)
-        }
-        parts[part] = task
-        let list = (await task.value).value as? [[String: Any]] ?? []
-        if list.isEmpty { parts[part] = nil }
-        guard list.indices.contains(position % perFile) else { return work }
-        let f = list[position % perFile]
-        var w = work
-        w.life = f["v"] as? String ?? w.life
-        w.medium = f["m"] as? String ?? w.medium
-        w.dimensions = f["s"] as? String ?? w.dimensions
-        w.origin = f["o"] as? String ?? w.origin
-        w.text = f["x"] as? String ?? w.text
-        w.imageURL = f["u"] as? String ?? w.imageURL
-        w.page = f["w"] as? String ?? w.page
-        w.gallery = f["g"] as? String ?? w.gallery
-        return w
-    }
-}
-
-// MARK: - Les fichiers du site lus une fois par visite
-
-/// Deux fichiers du site que chaque page d'artiste relisait : l'index de l'API statique
-/// (`api/index.json`, plus de 4 Mo, des dizaines de milliers de noms) et la description des
-/// musées (`monde/sources.json`). Ils sont demandés une fois et décodés une fois ; deux
-/// demandes en même temps (le catalogue et les noms des musées d'une même page) n'en font
-/// qu'une. Un échec n'est pas gardé : la demande suivante réessaie.
-actor SiteMemo {
-    static let shared = SiteMemo()
-
-    private var index: Task<LiveWorks.StaticIndex?, Never>?
     private var sourcesTask: Task<Json?, Never>?
-
-    func staticIndex() async -> LiveWorks.StaticIndex? {
-        let task = index ?? Task {
-            guard let data = try? await Api.site("api/index.json"),
-                  let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-            else { return nil }
-            return LiveWorks.StaticIndex(
-                byName: json["noms"] as? [String: String] ?? [:],
-                byKey: json["cles"] as? [String: String] ?? [:],
-                gz: json["gz"] as? Bool ?? false
-            )
-        }
-        index = task
-        let value = await task.value
-        if value == nil, index == task { index = nil }
-        return value
-    }
+    private var planTask: Task<HarvestPlan?, Never>?
 
     /// La liste `sources` de `monde/sources.json`.
     func sources() async -> Json? {
         let task = sourcesTask ?? Task {
-            guard let data = try? await Api.site("monde/sources.json"),
+            guard let data = try? await Api.museum("monde/sources.json"),
                   let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let list = json["sources"] as? [[String: Any]]
             else { return nil }
             return Json(value: list)
         }
         sourcesTask = task
-        let value = await task.value
-        if value == nil, sourcesTask == task { sourcesTask = nil }
-        return value
+        return await task.value
+    }
+
+    func plan() async -> HarvestPlan? {
+        let task = planTask ?? Task {
+            let embedded = LocalServer.shared.embedded.answer("monde/moisson.json").flatMap { HarvestPlan.parse($0.data) }
+            guard var plan = (try? await Api.museum("monde/moisson.json")).flatMap(HarvestPlan.parse) else { return embedded }
+            // Les règles de catégories ne sont que dans la liste embarquée (outils/moisson.py).
+            if plan.categories.isEmpty, let embedded { plan.categories = embedded.categories }
+            return plan
+        }
+        planTask = task
+        return await task.value
     }
 }
 
@@ -298,13 +212,12 @@ struct SubjectFamily: Hashable, Sendable, Identifiable {
     /// Toutes les catégories confondues : chacune une fois (un sujet peut être dans deux
     /// familles, il garde la première), des plus riches aux moins riches ; à égalité, l'ordre
     /// des familles et des sujets choisis à la main.
-    static func merged(_ families: [SubjectFamily], _ published: [String: PublishedSubject] = [:]) -> [(subject: Subject, family: String)] {
+    static func merged(_ families: [SubjectFamily]) -> [(subject: Subject, family: String)] {
         var seen = Set<String>()
         let all = families.flatMap { family in family.subjects.map { (subject: $0, family: family.name) } }
             .filter { seen.insert($0.subject.key).inserted }
-        let total = { (s: Subject) in published[s.key]?.total ?? s.count }
         return all.enumerated()
-            .sorted { (total($0.element.subject), -$0.offset) > (total($1.element.subject), -$1.offset) }
+            .sorted { ($0.element.subject.count, -$0.offset) > ($1.element.subject.count, -$1.offset) }
             .map(\.element)
     }
 
@@ -334,56 +247,16 @@ struct SubjectFamily: Hashable, Sendable, Identifiable {
     }
 }
 
-/// Ce que le site publie d'un sujet dans sa liste (`api/sujets/index.json`) : le nombre de ses
-/// œuvres et l'image de la plus connue.
-struct PublishedSubject: Sendable, Equatable {
-    var total: Int
-    var image: String
-
-    static func parse(_ data: Data) -> [String: PublishedSubject] {
-        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let subjects = json["sujets"] as? [String: [String: Any]] else { return [:] }
-        return subjects.compactMapValues { subject in
-            (subject["total"] as? Int).map { PublishedSubject(total: $0, image: subject["image"] as? String ?? "") }
-        }
-    }
-}
-
-/// Le catalogue d'un sujet (`api/sujets/<clé>.json.gz`) : ses œuvres, les plus connues d'abord.
-struct SubjectCatalogue: Decodable, Sendable {
-    var total: Int
-    var works: [LiveWork]
-
-    enum CodingKeys: String, CodingKey { case total, works = "oeuvres" }
-}
-
-/// Les sujets, lus sur le site : la liste, ce qui est publié, et les œuvres de chacun
-/// (calculées par l'API, `arteon sujets`, à chaque construction du site).
+/// Les sujets : leur liste est embarquée, les œuvres de chacun viennent de Wikidata.
 enum Subjects {
     static func families() async -> [SubjectFamily] {
-        guard let data = try? await Api.site("monde/sujets.json") else { return [] }
+        guard let data = try? await Api.museum("monde/sujets.json") else { return [] }
         return SubjectFamily.parse(data)
     }
 
-    static func published() async -> [String: PublishedSubject] {
-        guard let data = try? await Api.site("api/sujets/index.json") else { return [:] }
-        return PublishedSubject.parse(data)
-    }
-
-    /// Les œuvres d'un sujet : son catalogue publié avec le site, sinon Wikidata en direct (la
-    /// plupart des milliers de catégories ne sont pas publiées : le site les demande aussi).
+    /// Les œuvres d'un sujet demandées à Wikidata (la même requête que le site).
     static func works(_ key: String) async -> [LiveWork]? {
-        if let raw = try? await Api.site("api/sujets/\(key).json.gz"),
-           let data = LiveWorks.gunzip(raw),
-           let catalogue = try? JSONDecoder().decode(SubjectCatalogue.self, from: data) {
-            return catalogue.works
-        }
-        return await live(key)
-    }
-
-    /// Les œuvres d'un sujet demandées à Wikidata (la même requête que le site et l'API).
-    static func live(_ key: String) async -> [LiveWork]? {
-        guard let data = try? await Api.site("monde/sujets.json") else { return nil }
+        guard let data = try? await Api.museum("monde/sujets.json") else { return nil }
         let families = SubjectFamily.parse(data)
         guard let family = families.first(where: { $0.subjects.contains { $0.key == key } }),
               let subject = family.subjects.first(where: { $0.key == key }) else { return nil }
@@ -423,66 +296,15 @@ enum Subjects {
     }
 }
 
-/// La réponse de l'API (`/api/artiste`), ou celle du moteur de l'application.
-struct LiveCatalogue: Decodable, Sendable {
+/// Toutes les œuvres libres d'un artiste, trouvées dans les musées.
+struct LiveCatalogue: Sendable {
     var name: String
     var total: Int
     var works: [LiveWork]
-    /// `api` (le serveur Paquets) ou `musees` (l'application elle-même).
-    var source: String = "api"
-    /// Les musées qui n'avaient pas répondu quand la réponse a été calculée.
-    var missing: [String]? = nil
-
-    enum CodingKeys: String, CodingKey { case name = "nom", total, works = "oeuvres", missing = "manquants" }
 }
 
 enum LiveWorks {
     static let lastYear = 1930, lastDeath = 1955
-
-    /// Le contenu d'un fichier gzip écrit par l'API statique : un en-tête de 10 octets sans
-    /// champ optionnel, du DEFLATE brut, puis 8 octets de contrôle.
-    static func gunzip(_ data: Data) -> Data? {
-        #if canImport(Darwin)
-        let bytes = [UInt8](data.prefix(4))
-        guard data.count > 18, bytes.count == 4, bytes[0] == 0x1f, bytes[1] == 0x8b, bytes[3] == 0 else { return nil }
-        let body = data.subdata(in: (data.startIndex + 10)..<(data.endIndex - 8))
-        return try? (body as NSData).decompressed(using: .zlib) as Data
-        #else
-        return nil
-        #endif
-    }
-
-    /// Toutes les œuvres libres de l'artiste dans les musées : par l'API ARTEON, sinon
-    /// directement.
-    static func of(_ name: String) async -> LiveCatalogue? {
-        // 1. L'API statique, publiée avec le site : immédiate, sans serveur.
-        if let index = await SiteMemo.shared.staticIndex() {
-            let (byName, byKey, gz) = (index.byName, index.byKey, index.gz)
-            if let file = byName[name] ?? byKey[ArtistKey.of(name)],
-               let raw = try? await Api.site(gz ? "api/\(file).json.gz" : "api/\(file).json"),
-               let data = gz ? gunzip(raw) : raw,
-               var answer = try? JSONDecoder().decode(LiveCatalogue.self, from: data) {
-                answer.source = "statique"
-                // Un musée n'avait pas répondu au calcul : l'application le lui demande, elle.
-                if let missing = answer.missing, !missing.isEmpty, let more = await direct(name, only: Set(missing)) {
-                    let known = Set(answer.works.map(\.id))
-                    answer.works = withoutDuplicates(answer.works + more.works.filter { !known.contains($0.id) },
-                                                     sources: await sources() ?? [])
-                        .sorted { ($0.year ?? .max) < ($1.year ?? .max) }
-                    answer.total = answer.works.count
-                }
-                return answer
-            }
-        }
-        // 2. Le serveur Paquets, 3. les musées eux-mêmes.
-        var parts = URLComponents(url: Api.server.appendingPathComponent("api/artiste"), resolvingAgainstBaseURL: false)
-        parts?.queryItems = [URLQueryItem(name: "nom", value: name)]
-        if let url = parts?.url, let data = try? await Api.data(url, timeout: 12),
-           let answer = try? JSONDecoder().decode(LiveCatalogue.self, from: data) {
-            return answer
-        }
-        return await direct(name)
-    }
 
     /// Les noms des musées décrits (`chicago` → « Art Institute of Chicago »).
     static func museumNames() async -> [String: String] {
@@ -495,7 +317,7 @@ enum LiveWorks {
     // Le moteur générique, comme src/api.rs et outils/monde/direct.js.
 
     private static func sources() async -> [[String: Any]]? {
-        await SiteMemo.shared.sources()?.value as? [[String: Any]]
+        await MuseumMemo.shared.sources()?.value as? [[String: Any]]
     }
 
     static func years(_ text: String) -> [Int] {
@@ -565,8 +387,17 @@ enum LiveWorks {
         return !words.isEmpty && words.allSatisfy { inside.contains($0) } && lastAsked == lastFound
     }
 
-    private static func fill(_ template: String, _ values: [String: String]) -> String {
+    static func fill(_ template: String, _ values: [String: String]) -> String {
         values.reduce(template) { $0.replacingOccurrences(of: "{\($1.key)}", with: $1.value) }
+    }
+
+    /// Une valeur dans une adresse.
+    static func encode(_ text: String) -> String {
+        var allowed = CharacterSet(charactersIn: "-_.~")
+        allowed.formUnion(CharacterSet(charactersIn: "a"..."z"))
+        allowed.formUnion(CharacterSet(charactersIn: "A"..."Z"))
+        allowed.formUnion(CharacterSet(charactersIn: "0"..."9"))
+        return text.addingPercentEncoding(withAllowedCharacters: allowed) ?? text
     }
 
     /// Un titre sans balises HTML ni entités (comme `sans_balises` de src/api.rs).
@@ -577,15 +408,6 @@ enum LiveWorks {
             clean = clean.replacingOccurrences(of: entity, with: sign)
         }
         return clean.split(whereSeparator: { $0 == " " || $0 == "\n" }).joined(separator: " ")
-    }
-
-    /// L'index de l'API statique (`api/index.json`) : le fichier de chaque artiste, par son
-    /// nom ou par sa clé.
-    struct StaticIndex: Sendable {
-        var byName: [String: String]
-        var byKey: [String: String]
-        /// Les catalogues sont publiés compressés (`gz`) : l'application les décompresse.
-        var gz: Bool
     }
 
     /// Sans les doublons (comme `sans_doublons` de src/api.rs) : une œuvre qu'un musée interrogé
@@ -610,24 +432,35 @@ enum LiveWorks {
         }.map(\.0)
     }
 
-    static func direct(_ name: String, only: Set<String>? = nil) async -> LiveCatalogue? {
-        guard let all = await sources() else { return nil }
-        let sources = all.filter { source in only.map { $0.contains(source["cle"] as? String ?? "") } ?? true }
+    /// Toutes les œuvres libres de l'artiste, demandées aux musées tous ensemble. `partial` reçoit
+    /// ce qui est déjà là chaque fois qu'un musée a répondu : le plus lent ne fait pas attendre
+    /// les autres.
+    static func of(_ name: String, partial: (@Sendable (LiveCatalogue) async -> Void)? = nil) async -> LiveCatalogue? {
+        guard let sources = await sources() else { return nil }
         let key = ArtistKey.of(name)
         let names = [name] + ArtistKey.aliases.filter { $0.value == key }.map(\.key)
-        let lists = await withTaskGroup(of: [LiveWork].self) { group in
-            for source in sources {
-                let description = Json(value: source)
+        let descriptions = sources.map(Json.init)
+        return await withTaskGroup(of: [LiveWork].self) { group in
+            for description in descriptions {
                 group.addTask { await ask(description, name: name, names: names) }
             }
-            var all: [[LiveWork]] = []
-            for await list in group { all.append(list) }
-            return all
+            var found: [LiveWork] = []
+            var result = LiveCatalogue(name: name, total: 0, works: [])
+            for await list in group where !list.isEmpty {
+                found += list
+                result = gather(name, found, descriptions)
+                await partial?(result)
+            }
+            return result
         }
+    }
+
+    /// Les réponses des musées réunies : sans doublons, de la plus ancienne à la plus récente.
+    static func gather(_ name: String, _ found: [LiveWork], _ sources: [Json]) -> LiveCatalogue {
         var seen = Set<String>()
-        let works = withoutDuplicates(lists.flatMap { $0 }.filter { seen.insert($0.id).inserted }, sources: all)
-            .sorted { ($0.year ?? .max) < ($1.year ?? .max) }
-        return LiveCatalogue(name: name, total: works.count, works: works, source: "musees")
+        let works = withoutDuplicates(found.filter { seen.insert($0.id).inserted }, sources: sources.compactMap { $0.value as? [String: Any] })
+            .sorted { ($0.year ?? .max, $0.id) < ($1.year ?? .max, $1.id) }
+        return LiveCatalogue(name: name, total: works.count, works: works)
     }
 
     private static func ask(_ description: Json, name: String, names: [String]) async -> [LiveWork] {

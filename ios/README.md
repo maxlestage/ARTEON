@@ -1,18 +1,23 @@
 # ARTEON pour iPad et iPhone, en Swift
 
-L'application native d'ARTEON, écrite entièrement en **Swift 6** et **SwiftUI**. Elle
-**n'embarque rien : tout passe par l'API** ([`ARTEON.swiftpm/Api.swift`](ARTEON.swiftpm/Api.swift)),
-et rien n'est gardé sur l'appareil :
+L'application native d'ARTEON, écrite entièrement en **Swift 6** et **SwiftUI**. **Elle est son
+propre serveur** : aucun service d'ARTEON n'est nécessaire.
 
-- le musée (catalogue, images, galeries 3D) et les collections du monde viennent du site
-  ARTEON (GitHub Pages) ;
-- toutes les œuvres de chaque artiste viennent de l'API Paquets (`/api/artiste?nom=…`,
-  [`src/api.rs`](../src/api.rs)), en direct des musées ; si le serveur ne répond pas,
-  l'application interroge les musées elle-même, avec le même moteur générique et la même
-  description des musées ([`outils/monde/sources.json`](../outils/monde/sources.json)).
-
-Les sections plus bas qui parlent du « musée embarqué » décrivent l'ancienne version :
-`preparer-musee.sh` ne sert plus qu'aux essais.
+- **Le musée est embarqué** (environ 180 Mo) : les catalogues dans les six langues, les images,
+  les galeries 3D, l'annuaire des artistes et les sujets. L'application les sert elle-même, à
+  l'adresse `arteon://musee/…` ([`LocalServer.swift`](ARTEON.swiftpm/LocalServer.swift)) : il
+  s'ouvre sans Internet.
+- **Les œuvres du monde arrivent par Internet, directement des musées**
+  ([`Harvest.swift`](ARTEON.swiftpm/Harvest.swift)) : Chicago, Cleveland, Minneapolis,
+  Copenhague (SMK), le Met, la National Gallery of Art et le Smithsonian American Art Museum. Leur liste est gardée sur l'appareil, reprend où
+  elle en était après une interruption et se refait chaque mois ; les images et les fiches
+  viennent du musée quand on les regarde.
+- **Toutes les œuvres d'un artiste ou d'un sujet** sont demandées en direct aux musées et à
+  Wikidata ([`Api.swift`](ARTEON.swiftpm/Api.swift)), et s'affichent à mesure qu'ils répondent.
+- **Un musée de plus = une entrée, sans code**, dans
+  [`outils/monde/moisson.json`](../outils/monde/moisson.json) (les collections) ou
+  [`sources.json`](../outils/monde/sources.json) (la recherche par artiste). L'application relit
+  ces listes une fois par jour dans le dépôt public (branche `master`) : l'ajout arrive sans la réinstaller.
 
 ## Ce qu'elle fait
 
@@ -33,13 +38,8 @@ Les sections plus bas qui parlent du « musée embarqué » décrivent l'ancienn
   les socles, l'entrée : toucher une salle montre ses œuvres) et l'entrée en 3D. Et un
   musée **original**, le **Grand Musée ARTEON** : un bâtiment imaginaire où toutes les
   expositions sont des pavillons, en six ailes qui suivent le temps.
-- **Collections du monde** : environ **50 000 œuvres du domaine public** choisies dans les
-  collections ouvertes (CC0) de l'Art Institute of Chicago, du Cleveland Museum of Art, du
-  Metropolitan Museum et de la National Gallery of Art de Washington : peintures d'abord,
-  puis sculpture, dessin, photographie, objets… Fiches et vignettes sont dans
-  l'application (on parcourt, on cherche, on met en favori sans Internet) ; l'image en
-  grand se télécharge au premier regard puis reste, et **Tout télécharger** garde d'un
-  coup celles d'un musée, d'une catégorie ou d'un artiste. Par musée, par catégorie, par
+- **Collections du monde** : des centaines de milliers d'œuvres du domaine public, venues
+  directement des collections ouvertes des musées (voir plus haut), par musée, par catégorie, par
   siècle ; dans la recherche, les favoris et les pages d'artistes.
 - **Galerie 3D** : celle du site (WebGL 2, écrite en Rust et compilée en WebAssembly),
   servie par l'application elle-même à l'adresse `arteon://musee/…` : visite guidée ou
@@ -50,15 +50,14 @@ Les sections plus bas qui parlent du « musée embarqué » décrivent l'ancienn
 - **Explorer** : la **chronologie** (siècle par siècle, des météorites au street art), les
   **styles et genres** (près de 190 mouvements, genres, techniques et sujets : pour chacun,
   ses œuvres libres de droits dans les musées du monde, les plus connues d'abord, en
-  mosaïque puis en grand ; `StylesView.swift`, lu sur le site : `monde/sujets.json` et
-  `api/sujets/`), les **thèmes** (la nuit, la mer, le portrait…), les **musées du monde** où
+  mosaïque puis en grand ; `StylesView.swift` : la liste est embarquée, les œuvres viennent de
+  Wikidata), les **thèmes** (la nuit, la mer, le portrait…), les **musées du monde** où
   voir les œuvres en vrai, les **techniques**, une œuvre au hasard, et le jeu
   **« Qui l'a fait ? »** (une œuvre, quatre artistes de la même époque, une série et un record).
 - **Favoris** et **œuvres vues**, avec diaporama ; **recherche** dans tout le musée (œuvres,
   artistes, expositions, thèmes), sans tenir compte des accents, mot par mot
   (« monet nuit »).
-- **Réglages** : la place du musée sur l'appareil, les mises à jour facultatives depuis le
-  site, la vitesse de la voix, l'effacement des favoris et de l'historique, les crédits.
+- **Réglages** : les œuvres récupérées et leur place sur l'appareil, la vitesse de la voix, l'effacement des favoris et de l'historique, les crédits.
 - Le style d'iOS 26 : onglets en barre latérale sur iPad (`TabView` `.sidebarAdaptable`),
   Liquid Glass, mode sombre, Dynamic Type, VoiceOver.
 - **En français, en anglais et en espagnol**, comme le site : voir « Les langues » plus bas.
@@ -73,8 +72,8 @@ toute autre langue donne le français.
 - `AppLanguage.current` (`fr`, `en`, `es`), tirée de `Locale.preferredLanguages` au lancement ;
 - le catalogue de la langue : `catalogue.json`, `en/catalogue.json` ou `es/catalogue.json`
   (les titres, notices et biographies y sont déjà traduits) ;
-- les **pages** du site dans la langue (`Site.page`) : le partage d'une œuvre et la galerie
-  3D (`en/van-gogh/galerie/`) ; les **fichiers** (images, `donnees/`, `monde/`, `api/`) gardent
+- les **pages** du musée dans la langue (`Site.page`) : la galerie
+  3D (`en/van-gogh/galerie/`) ; les **fichiers** (images, `donnees/`, `monde/`) gardent
   leur chemin commun (`Site.url`) ;
 - les textes de l'interface écrits dans les trois langues côte à côte, comme le `t()` du
   site : `L("Favoris", "Favourites", "Favoritos")`, `worksCount(n)` (« 1 œuvre »,
@@ -87,31 +86,22 @@ toute autre langue donne le français.
 
 ## Le musée embarqué
 
-`ARTEON.swiftpm/Musee/` reçoit le site exporté, réduit à ce que lit l'application (environ
-200 Mo) :
+`ARTEON.swiftpm/Musee/` reçoit le site exporté, réduit à ce que lit l'application :
 
 | Fichier | Contenu |
 |---|---|
-| `catalogue.json` | les expositions, les œuvres, les notices, les artistes (`src/catalogue.rs`) |
+| `catalogue.json`, `en/catalogue.json`… | les expositions, les œuvres, les notices, les artistes (`src/catalogue.rs`) |
 | `tableaux/` | les images des œuvres |
 | `donnees/` | les mosaïques et sculptures des galeries 3D, et leurs textes |
-| `pkg/` | les îlots 3D en WebAssembly |
-| `<exposition>/galerie/` | la page de chaque galerie 3D |
-
-Les collections du monde y ont leur dossier, `collections/` : `collections.json` (les
-fiches) et un fichier de vignettes par musée (`vignettes-met.bin`…, les JPEG bout à bout),
-écrits par [`outils/collections_monde.py`](../outils/collections_monde.py) (environ 500 Mo
-pour 50 000 œuvres ; `--total 400` pour un essai).
+| `pkg/`, `style.css` | les îlots 3D en WebAssembly |
+| `<exposition>/galerie/`, `en/<exposition>/galerie/`… | la page de chaque galerie 3D |
+| `monde/` | l'annuaire des artistes, les sujets, les musées à interroger |
 
 Il n'est pas versionné (les images sont déjà dans `public/tableaux/`) :
-[`preparer-musee.sh`](preparer-musee.sh) le remplit (il compile le WebAssembly, exporte le
-site pour la racine et copie ce qu'il faut), et le workflow
-[`ios.yml`](../.github/workflows/ios.yml) le fait avant chaque compilation. Sans lui,
-l'application télécharge le catalogue et les images depuis le site, puis les garde.
-
-Quand le site répond, l'application y cherche les nouveautés (réglable) : une exposition
-publiée après l'application y apparaît, ses images se téléchargent une fois puis restent
-sur l'appareil.
+[`preparer-musee.sh`](preparer-musee.sh) le remplit, et le workflow
+[`musee.yml`](../.github/workflows/musee.yml) le fait avant chaque compilation. **Sans lui,
+l'application ne s'ouvre pas** : elle le dit à l'écran. Une nouvelle exposition arrive avec une
+nouvelle version de l'application.
 
 ## Versions
 
@@ -133,7 +123,7 @@ le compile et le lance sur l'iPad.
    « Download ZIP » du dépôt, lui, ne l'a pas).
 2. Dans l'app Fichiers, toucher le zip pour l'ouvrir, puis toucher **ARTEON.swiftpm** :
    Swift Playgrounds l'ouvre.
-3. Toucher ▶ : ARTEON se lance, entièrement hors ligne.
+3. Toucher ▶ : ARTEON se lance.
 
 ## Sur l'iPhone
 
@@ -161,15 +151,14 @@ xcodegen generate            # ARTEON.xcodeproj
 open ARTEON.xcodeproj        # ou : open ARTEON.swiftpm (le même code)
 ```
 
-Arguments de lancement : `-horsligne` (jamais de réseau), `-site http://localhost:3000/`
-(un autre site pour les mises à jour), `-ouvrir van-gogh`, `-ouvrir van-gogh/tournesols`,
+Arguments de lancement : `-musee <dossier>` (un autre musée embarqué), `-ouvrir van-gogh`, `-ouvrir van-gogh/tournesols`,
 `-ouvrir 3d:van-gogh`, `-ouvrir chronologie`, `-ouvrir jeu`, `-ouvrir musee:Rijksmuseum`,
 `-ouvrir grand-musee`, `-ouvrir collections`, `-ouvrir collection:met`, `-onglet musees`,
 `-onglet artistes`. Une autre langue : `-AppleLanguages "(en)"`, `-AppleLanguages "(es)"`.
 
 ## Tests
 
-Le modèle (`Models.swift`, `Library.swift`, `CatalogueStore.swift`) n'utilise que
+Le modèle (`Models.swift`, `Library.swift`, `LocalServer.swift`, `Harvest.swift`…) n'utilise que
 Foundation : `swift test` dans `ios/` le teste sous Linux comme sur un Mac
 ([`Package.swift`](Package.swift)), et vérifie le vrai musée embarqué quand il a été
 préparé (chaque œuvre a son image, chaque exposition sa galerie, les dates se lisent, le

@@ -87,15 +87,14 @@ final class ImagePipeline: Sendable {
         return image
     }
 
-    /// La vignette d'une œuvre des collections du monde (WebP, sur le site ARTEON ou chez
-    /// le musée).
+    /// La vignette d'une œuvre des collections du monde , chez le musée.
     func collectionThumbnail(_ work: CollectionWork) async -> UIImage? {
         guard let url = work.thumbURL else { return nil }
         return await image(url, maxPixels: 640)
     }
 }
 
-/// L'image d'une œuvre, du musée embarqué (ou du site, pour une nouveauté).
+/// L'image d'une œuvre, du musée embarqué, ou d'un musée du monde.
 struct RemoteImage: View {
     let path: String?
     var contentMode: ContentMode = .fill

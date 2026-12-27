@@ -2,7 +2,7 @@
 
 // Les tests du modèle d'ARTEON sans appareil Apple : `swift test` dans ios/, sous Linux
 // comme sur un Mac. Seuls les fichiers qui n'utilisent que Foundation sont compilés ici
-// (le catalogue, les index, le client de l'API) ; l'application entière se compile avec
+// (le catalogue, les index, le serveur local, la moisson) ; l'application entière se compile avec
 // Xcode (project.yml) ou Swift Playgrounds (ARTEON.swiftpm).
 
 import PackageDescription
@@ -19,7 +19,7 @@ let package = Package(
                 "MainView.swift", "Narrator.swift", "FloorPlanView.swift", "MuseumsView.swift", "CollectionsView.swift", "QuizView.swift", "SearchView.swift",
                 "SettingsView.swift", "SlideshowView.swift", "Theme.swift", "WorkView.swift", "LiveGallery.swift", "StylesView.swift",
             ],
-            sources: ["Models.swift", "Library.swift", "CatalogueStore.swift", "Collections.swift", "Api.swift", "SessionStore.swift", "Language.swift", "Interface.swift"]
+            sources: ["Models.swift", "Library.swift", "CatalogueStore.swift", "Collections.swift", "Api.swift", "LocalServer.swift", "Harvest.swift", "SessionStore.swift", "Language.swift", "Interface.swift"]
         ),
         .testTarget(
             name: "ARTEONTests",

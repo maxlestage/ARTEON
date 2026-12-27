@@ -1,0 +1,550 @@
+// La moisson : l'application récupère elle-même, chez les musées, toutes les œuvres libres de
+// leurs collections ouvertes (des centaines de milliers), sans serveur entre les deux.
+//
+// Le moteur est générique : chaque musée est décrit dans `monde/moisson.json`
+// (outils/monde/moisson.json) ; un musée de plus = une entrée, sans code. Les pages sont
+// demandées l'une après l'autre, chaque œuvre est écrite aussitôt sur l'appareil (une ligne
+// par œuvre), et l'endroit atteint est noté : une moisson interrompue (application quittée,
+// réseau coupé) reprend où elle en était. Finie, elle est refaite au bout d'un mois, l'ancienne
+// restant en place jusqu'à ce que la nouvelle soit complète.
+//
+// Rien que Foundation : ce fichier se teste aussi sous Linux.
+
+import Foundation
+
+// MARK: - La description des musées
+
+/// Un musée à moissonner (une entrée de `moisson.json`).
+struct HarvestMuseum: Sendable {
+    var key: String
+    var name: String
+    var city: String
+    var site: String
+    var color: String
+    var licence: String
+    /// Les adresses à parcourir ({n}, {offset} et {apres} restent à remplir).
+    var lots: [String]
+    /// Les œuvres par page ; `nil` : une seule page par lot.
+    var perPage: Int?
+    /// Le champ dont la dernière valeur donne la page suivante ({apres}).
+    var cursor: String?
+    var list: String?
+    var headers: [String: String]
+    var fields: [String: String]
+    var required: [String]
+    var equals: [String: String]
+    var artistCut: String?
+    var types: [String: String]
+    var thumbnail: String
+    var thumbnailSwap: [String]
+    var large: String?
+    var link: String?
+    var pause: Double
+    var timeout: Double
+    var version: Int
+    var record: Record?
+
+    /// Le détail d'une œuvre, demandé au musée quand on l'ouvre.
+    struct Record: Sendable {
+        var address: String
+        var root: String?
+        var fields: [String: String]
+        var large: String
+    }
+
+    /// Le serveur interrogé : deux musées sur le même serveur passent l'un après l'autre.
+    var host: String {
+        guard let first = lots.first, let start = first.range(of: "://") else { return key }
+        return String(first[start.upperBound...].prefix { $0 != "/" })
+    }
+
+    init?(_ json: [String: Any]) {
+        guard let key = json["cle"] as? String, let templates = json["lots"] as? [String] else { return nil }
+        func text(_ name: String) -> String { json[name] as? String ?? "" }
+        func number(_ name: String) -> Double? { (json[name] as? Double) ?? (json[name] as? Int).map(Double.init) }
+        self.key = key
+        name = json["nom"] as? String ?? key
+        (city, site, color, licence) = (text("ville"), text("site"), text("couleur"), text("licence"))
+        let values = json["valeurs"] as? [String] ?? [""]
+        let query = json["requete"] as? String ?? ""
+        lots = templates.flatMap { template in
+            (template + query).contains("{v}")
+                ? values.map { Self.fill(template, query, $0) }
+                : [Self.fill(template, query, "")]
+        }
+        perPage = json["par_page"] as? Int
+        cursor = json["curseur"] as? String
+        list = json["liste"] as? String
+        headers = json["entetes"] as? [String: String] ?? [:]
+        fields = json["champs"] as? [String: String] ?? [:]
+        required = json["exige"] as? [String] ?? []
+        equals = json["egal"] as? [String: String] ?? [:]
+        artistCut = json["artiste_jusqua"] as? String
+        types = json["types"] as? [String: String] ?? [:]
+        thumbnail = text("vignette")
+        thumbnailSwap = json["vignette_remplace"] as? [String] ?? []
+        large = json["grande"] as? String
+        link = json["lien"] as? String
+        pause = number("pause") ?? 1
+        timeout = number("delai") ?? 30
+        version = json["version"] as? Int ?? 1
+        if let r = json["fiche"] as? [String: Any], let address = r["adresse"] as? String {
+            record = Record(address: address, root: r["racine"] as? String,
+                            fields: r["champs"] as? [String: String] ?? [:], large: r["grande"] as? String ?? "")
+        }
+    }
+
+    private static func fill(_ template: String, _ query: String, _ value: String) -> String {
+        let sparql = LiveWorks.encode(query.replacingOccurrences(of: "{v}", with: value))
+        return template.replacingOccurrences(of: "{v}", with: value)
+            .replacingOccurrences(of: "{sparql}", with: sparql)
+            .replacingOccurrences(of: "[", with: "%5B").replacingOccurrences(of: "]", with: "%5D")
+    }
+}
+
+/// `moisson.json` en entier : les musées et les règles de catégories.
+struct HarvestPlan: Sendable {
+    var museums: [HarvestMuseum]
+    var categories: CategoryRules
+
+    static func parse(_ data: Data) -> HarvestPlan? {
+        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              (json["format"] as? Int ?? 1) <= 1,
+              let list = json["musees"] as? [[String: Any]] else { return nil }
+        return HarvestPlan(museums: list.compactMap(HarvestMuseum.init), categories: CategoryRules(json))
+    }
+
+    func museum(_ key: String) -> HarvestMuseum? { museums.first { $0.key == key } }
+}
+
+/// Les catégories (outils/categories.py) : la grande, d'après ce que dit le musée, puis une
+/// plus fine quand le titre, la technique et l'origine le permettent.
+struct CategoryRules: @unchecked Sendable {
+    // NSRegularExpression ne change plus une fois faite : plusieurs tâches la lisent ensemble.
+    private struct Rule {
+        var name: String
+        var from: Set<String>
+        var title, technique, origin: NSRegularExpression?
+    }
+
+    private let broad: [(name: String, pattern: NSRegularExpression)]
+    private let fine: [Rule]
+    static let other = "Autres objets"
+
+    var isEmpty: Bool { broad.isEmpty }
+
+    init(_ json: [String: Any]) {
+        func pattern(_ value: Any?) -> NSRegularExpression? {
+            (value as? String).flatMap { try? NSRegularExpression(pattern: $0) }
+        }
+        broad = (json["categories"] as? [[String]] ?? []).compactMap { rule in
+            guard rule.count == 2, let p = pattern(rule[1]) else { return nil }
+            return (rule[0], p)
+        }
+        fine = (json["affinage"] as? [[Any]] ?? []).compactMap { rule in
+            guard rule.count == 5, let name = rule[0] as? String, let from = rule[1] as? [String] else { return nil }
+            return Rule(name: name, from: Set(from), title: pattern(rule[2]), technique: pattern(rule[3]), origin: pattern(rule[4]))
+        }
+    }
+
+    func category(type: String, technique: String, title: String, origin: String) -> String {
+        func matches(_ pattern: NSRegularExpression?, _ text: String) -> Bool {
+            guard let pattern, !text.isEmpty else { return false }
+            return pattern.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
+        }
+        let (type, technique, title, origin) = (type.lowercased(), technique.lowercased(), title.lowercased(), origin.lowercased())
+        // Le type d'abord (« Print »), la technique seulement s'il ne dit rien (« ink on paper »).
+        let base = broad.first { matches($0.pattern, type) }?.name
+            ?? broad.first { matches($0.pattern, technique) }?.name ?? Self.other
+        for rule in fine where rule.from.contains(base) {
+            if rule.origin != nil, !matches(rule.origin, origin) { continue }
+            if matches(rule.title, title) || matches(rule.technique, technique) { return rule.name }
+        }
+        return base
+    }
+}
+
+// MARK: - Une page de résultats
+
+extension HarvestMuseum {
+    /// Une page lue : ses œuvres libres, le nombre de fiches reçues (libres ou non) et la
+    /// dernière valeur du curseur.
+    struct Page: Sendable {
+        var works: [CollectionWork]
+        var received: Int
+        var last: String
+    }
+
+    /// Les œuvres d'une réponse ; `nil` si ce n'est pas une réponse du musée.
+    func page(_ data: Data, _ rules: CategoryRules) -> Page? {
+        guard let json = try? JSONSerialization.jsonObject(with: data) else { return nil }
+        let body: Any? = if let list { LiveWorks.path(json, list) } else { json }
+        guard let records = body as? [Any] else { return nil }
+        let last = cursor.flatMap { c in records.last.map { value($0, c) } } ?? ""
+        return Page(works: records.compactMap { work($0, rules) }, received: records.count, last: last)
+    }
+
+    /// La valeur d'un champ : « a.0.b » ; « a|b », b si a est vide ; « a+b », les deux.
+    static func read(_ record: Any, _ spec: String) -> String {
+        for choice in spec.split(separator: "|") {
+            let parts = choice.split(separator: "+").map { LiveWorks.text(LiveWorks.path(record, String($0))) }
+            let text = parts.filter { !$0.isEmpty }.joined(separator: " ")
+            if !text.isEmpty { return text }
+        }
+        return ""
+    }
+
+    private func value(_ record: Any, _ field: String) -> String {
+        fields[field].map { Self.read(record, $0) } ?? ""
+    }
+
+    /// Une année : un nombre (négatif avant notre ère), une date ISO, ou ce que dit le cartel.
+    static func year(_ text: String) -> Int? {
+        let y = Int(text) ?? yearValue(text)
+        guard let y, y != 0, y < 2100 else { return nil }
+        return y
+    }
+
+    /// L'œuvre d'une fiche ; `nil` si elle n'est pas libre, ou sans image.
+    func work(_ record: Any, _ rules: CategoryRules) -> CollectionWork? {
+        var values: [String: String] = [:]
+        for name in fields.keys { values[name] = value(record, name) }
+        func v(_ name: String) -> String { values[name] ?? "" }
+        guard !v("id").isEmpty, required.allSatisfy({ !v($0).isEmpty && v($0) != "false" }),
+              equals.allSatisfy({ v($0.key) == $0.value }) else { return nil }
+        var artist = LiveWorks.withoutTags(v("artiste"))
+        if let artistCut, let cut = artist.range(of: artistCut) { artist = String(artist[..<cut.lowerBound]) }
+        var (birth, death) = (LiveWorks.year(v("ne")), LiveWorks.year(v("mort")))
+        if birth == nil, death == nil { (birth, death) = LiveWorks.life(v("vie")) }
+        let year = Self.year(v("annee")) ?? Self.year(v("date"))
+        let end = Self.year(v("fin")) ?? year
+        guard LiveWorks.isFree(date: v("date"), end: end, death: death, birth: birth) else { return nil }
+        let type = v("type").lowercased()
+        let known = types.filter { type.contains($0.key) }.map(\.value).joined(separator: " ")
+        let title = LiveWorks.withoutTags(v("titre"))
+        var thumb = LiveWorks.fill(thumbnail, values)
+        if thumbnailSwap.count == 2 { thumb = thumb.replacingOccurrences(of: thumbnailSwap[0], with: thumbnailSwap[1]) }
+        let clean = Self.identifier(v("id"))
+        return CollectionWork(
+            id: "\(key)-\(clean)", title: title.isEmpty ? "Sans titre" : String(title.prefix(200)),
+            artist: artist.isEmpty ? "Artiste inconnu" : artist,
+            // Une année seule avant notre ère (« -562 », Wikidata) : le siècle le dit mieux.
+            date: v("date").isEmpty || v("date").hasPrefix("-") ? year.flatMap { $0 < 0 ? centuryLabel($0) : nil } : v("date"), year: year,
+            // La technique n'est gardée que si le musée n'a pas de fiche où la relire.
+            medium: self.record == nil && !v("technique").isEmpty ? v("technique") : nil,
+            category: rules.category(type: known.isEmpty ? "\(type) \(v("classement"))" : known, technique: v("technique"),
+                                     title: title, origin: v("origine")),
+            imageURL: self.record == nil ? large.map { LiveWorks.fill($0, values) } : nil,
+            museum: key, thumbURL: thumb,
+            remoteID: clean == v("id") ? nil : v("id")
+        )
+    }
+
+    /// Un identifiant sans espace ni barre (« KMSB 39 103.4 »), le même que celui du site
+    /// (`identifiant`, outils/collections_monde.py) : les favoris déjà choisis se retrouvent.
+    static func identifier(_ text: String) -> String {
+        text.replacingOccurrences(of: "[^A-Za-z0-9._-]+", with: "-", options: .regularExpression)
+            .trimmingCharacters(in: CharacterSet(charactersIn: "-"))
+    }
+}
+
+// MARK: - Ce qui est gardé sur l'appareil
+
+/// Les œuvres moissonnées, dans un dossier de l'appareil : par musée, un fichier d'une ligne
+/// par œuvre (`met-1.jsonl`) et l'endroit atteint (`met.etat.json`).
+struct HarvestFiles: Sendable {
+    let folder: URL
+
+    /// Où en est la moisson d'un musée.
+    struct State: Codable, Equatable, Sendable {
+        var version = 1
+        /// Le numéro de la moisson en cours, et celui de la dernière complète.
+        var pass = 1
+        var complete: Int?
+        var finished: Date?
+        /// Le lot, le décalage et le curseur de la prochaine page.
+        var lot = 0
+        var offset = 0
+        var after = "0"
+    }
+
+    init(folder: URL) {
+        self.folder = folder
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        #if canImport(Darwin)
+        // Tout se retrouve chez les musées : inutile dans la sauvegarde iCloud de l'appareil.
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        var folder = folder
+        try? folder.setResourceValues(values)
+        #endif
+    }
+
+    /// Le dossier de l'application.
+    static let standard = HarvestFiles(
+        folder: (FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first ?? FileManager.default.temporaryDirectory)
+            .appendingPathComponent("collections", isDirectory: true)
+    )
+
+    private func rows(_ museum: String, _ pass: Int) -> URL { folder.appendingPathComponent("\(museum)-\(pass).jsonl") }
+    private func stateFile(_ museum: String) -> URL { folder.appendingPathComponent("\(museum).etat.json") }
+
+    func state(_ museum: String) -> State? {
+        (try? Data(contentsOf: stateFile(museum))).flatMap { try? JSONDecoder().decode(State.self, from: $0) }
+    }
+
+    func save(_ state: State, _ museum: String) throws {
+        try JSONEncoder().encode(state).write(to: stateFile(museum), options: .atomic)
+    }
+
+    /// Ajoute des œuvres à une moisson.
+    func append(_ works: [CollectionWork], _ museum: String, pass: Int) throws {
+        guard !works.isEmpty else { return }
+        var lines = Data()
+        for w in works {
+            let row: [Any] = [w.id, w.title, w.artist, w.date ?? "", w.year ?? NSNull(), w.category ?? "", w.thumbURL ?? "",
+                              w.imageURL ?? "", w.medium ?? "", w.remoteID ?? ""]
+            lines.append(try JSONSerialization.data(withJSONObject: row, options: .withoutEscapingSlashes))
+            lines.append(0x0A)
+        }
+        let file = rows(museum, pass)
+        if !FileManager.default.fileExists(atPath: file.path) { try Data().write(to: file) }
+        let handle = try FileHandle(forWritingTo: file)
+        defer { try? handle.close() }
+        let end = try handle.seekToEnd()
+        // Une écriture coupée net a pu laisser une ligne inachevée : la suite commence à la ligne.
+        if end > 0 { lines.insert(0x0A, at: 0) }
+        try handle.write(contentsOf: lines)
+    }
+
+    /// Les œuvres d'une moisson. Une ligne illisible (une écriture coupée net) est sautée.
+    func read(_ museum: String, pass: Int) -> [CollectionWork] {
+        guard let data = try? Data(contentsOf: rows(museum, pass), options: .mappedIfSafe) else { return [] }
+        var works: [CollectionWork] = []
+        for line in data.split(separator: 0x0A) {
+            guard let row = try? JSONSerialization.jsonObject(with: Data(line)) as? [Any], row.count >= 10,
+                  let id = row[0] as? String else { continue }
+            func text(_ i: Int) -> String? { (row[i] as? String).flatMap { $0.isEmpty ? nil : $0 } }
+            works.append(CollectionWork(
+                id: id, title: text(1) ?? "Sans titre", artist: text(2) ?? "", date: text(3), year: row[4] as? Int, medium: text(8),
+                category: text(5), imageURL: text(7), museum: museum, thumbURL: text(6), remoteID: text(9)
+            ))
+        }
+        return works
+    }
+
+    /// Les œuvres à montrer pour un musée : la dernière moisson complète, et ce que celle en
+    /// cours y ajoute.
+    func works(_ museum: String) -> [CollectionWork] {
+        guard let state = state(museum) else { return [] }
+        var seen = Set<String>()
+        return Set([state.complete ?? state.pass, state.pass]).sorted()
+            .flatMap { read(museum, pass: $0) }
+            .filter { seen.insert($0.id).inserted }
+    }
+
+    func remove(_ museum: String, pass: Int) {
+        try? FileManager.default.removeItem(at: rows(museum, pass))
+    }
+
+    /// Efface toutes les œuvres gardées.
+    func erase() {
+        for file in (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [] {
+            try? FileManager.default.removeItem(at: file)
+        }
+    }
+
+    /// La place prise, en octets.
+    func size() -> Int64 {
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        return files.reduce(0) { total, file in
+            total + ((try? FileManager.default.attributesOfItem(atPath: file.path)[.size] as? NSNumber)?.int64Value ?? 0)
+        }
+    }
+}
+
+// MARK: - Le moteur
+
+/// Où en est la moisson, pour l'affichage.
+struct HarvestProgress: Sendable, Equatable {
+    /// Les œuvres reçues à cette visite, et par quels musées elles sont finies ou arrêtées.
+    var received = 0
+    var finished: Set<String> = []
+    var stopped: Set<String> = []
+}
+
+/// Parcourt les musées. `run` rend la main quand tous sont finis, ou n'ont plus répondu.
+struct Harvester: Sendable {
+    typealias Fetch = @Sendable (URL, [String: String], TimeInterval) async throws -> Data
+
+    var plan: HarvestPlan
+    var files: HarvestFiles
+    var fetch: Fetch
+    /// L'âge auquel une moisson complète est refaite.
+    var lifetime: TimeInterval = 30 * 24 * 3600
+    /// Les attentes avant de redemander une page refusée, en secondes.
+    var retries: [Double] = [3, 15, 40]
+
+    /// Toutes les œuvres gardées sur l'appareil.
+    func collected() -> WorldCollections {
+        var museums: [CollectionMuseum] = []
+        var works: [CollectionWork] = []
+        for m in plan.museums {
+            let found = files.works(m.key)
+            guard !found.isEmpty else { continue }
+            works += found
+            museums.append(CollectionMuseum(key: m.key, name: m.name, city: m.city, site: m.site, color: m.color,
+                                            licence: m.licence, count: found.count))
+        }
+        return WorldCollections(version: 1, date: "", museums: museums, works: works)
+    }
+
+    /// Reste-t-il quelque chose à demander aux musées ?
+    func isNeeded(now: Date = Date()) -> Bool {
+        plan.museums.contains { !isFresh(files.state($0.key), $0, now) }
+    }
+
+    private func isFresh(_ state: HarvestFiles.State?, _ museum: HarvestMuseum, _ now: Date) -> Bool {
+        guard let state, state.version == museum.version, state.complete == state.pass, let finished = state.finished else { return false }
+        return now.timeIntervalSince(finished) < lifetime
+    }
+
+    /// La moisson : chaque serveur à son rythme, tous en même temps.
+    func run(_ report: @escaping @Sendable (HarvestProgress) async -> Void) async {
+        let hosts = Dictionary(grouping: plan.museums, by: \.host)
+        let (events, continuation) = AsyncStream.makeStream(of: (museum: String, received: Int, done: Bool?).self)
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask {
+                await withTaskGroup(of: Void.self) { workers in
+                    for museums in hosts.values {
+                        workers.addTask {
+                            for museum in museums where !Task.isCancelled {
+                                let done = await harvest(museum) { continuation.yield((museum.key, $0, nil)) }
+                                continuation.yield((museum.key, 0, done))
+                            }
+                        }
+                    }
+                }
+                continuation.finish()
+            }
+            var progress = HarvestProgress()
+            for await event in events {
+                progress.received += event.received
+                if event.done == true { progress.finished.insert(event.museum) }
+                if event.done == false { progress.stopped.insert(event.museum) }
+                await report(progress)
+            }
+        }
+    }
+
+    /// Moissonne un musée, depuis l'endroit atteint. `false` : il n'a plus répondu (ou
+    /// l'application s'arrête) ; la prochaine fois reprendra là.
+    private func harvest(_ museum: HarvestMuseum, _ received: @Sendable (Int) -> Void) async -> Bool {
+        let key = museum.key
+        var state = files.state(key) ?? HarvestFiles.State(version: museum.version)
+        if isFresh(state, museum, Date()) { return true }
+        if state.complete == state.pass || state.version != museum.version {
+            // Une nouvelle moisson : la précédente reste affichée en attendant.
+            if state.complete != state.pass { files.remove(key, pass: state.pass) }
+            state = HarvestFiles.State(version: museum.version, pass: state.pass + 1, complete: state.complete, finished: state.finished)
+        }
+        var known = Set(files.read(key, pass: state.pass).map(\.id))
+        do {
+            while state.lot < museum.lots.count {
+                try Task.checkCancellation()
+                let page = try await page(museum, state)
+                let new = page.works.filter { known.insert($0.id).inserted }
+                try files.append(new, key, pass: state.pass)
+                if let perPage = museum.perPage, page.received >= perPage, museum.cursor == nil || page.last != state.after {
+                    state.offset += page.received
+                    state.after = page.last
+                } else {
+                    (state.lot, state.offset, state.after) = (state.lot + 1, 0, "0")
+                }
+                try files.save(state, key)
+                received(new.count)
+                if state.lot < museum.lots.count { try await Task.sleep(for: .seconds(museum.pause)) }
+            }
+            // Pas une seule œuvre : ce n'était pas une vraie réponse. À refaire la prochaine fois.
+            guard !known.isEmpty else {
+                (state.lot, state.offset, state.after) = (0, 0, "0")
+                try files.save(state, key)
+                return false
+            }
+            if let old = state.complete, known.count * 2 < files.read(key, pass: old).count {
+                // Bien moins d'œuvres qu'avant : le musée a changé sa façon de répondre plutôt que
+                // sa collection. On garde l'ancienne moisson.
+                files.remove(key, pass: state.pass)
+                state.pass = old
+            } else {
+                if let old = state.complete { files.remove(key, pass: old) }
+                state.complete = state.pass
+            }
+            state.finished = Date()
+            try files.save(state, key)
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    /// La page où en est la moisson, redemandée si le musée la refuse.
+    private func page(_ museum: HarvestMuseum, _ state: HarvestFiles.State) async throws -> HarvestMuseum.Page {
+        let address = museum.lots[state.lot]
+            .replacingOccurrences(of: "{n}", with: String(museum.perPage ?? 0))
+            .replacingOccurrences(of: "{offset}", with: String(state.offset))
+            .replacingOccurrences(of: "{apres}", with: state.after)
+        guard let url = URL(string: address) else { throw URLError(.badURL) }
+        var attempt = 0
+        while true {
+            do {
+                let data = try await fetch(url, museum.headers, museum.timeout)
+                guard let page = museum.page(data, plan.categories) else { throw URLError(.cannotParseResponse) }
+                return page
+            } catch {
+                try Task.checkCancellation()
+                guard attempt < retries.count else { throw error }
+                try await Task.sleep(for: .seconds(retries[attempt]))
+                attempt += 1
+            }
+        }
+    }
+}
+
+// MARK: - Le détail d'une œuvre
+
+/// Le détail d'une œuvre des collections (vie de l'artiste, technique, mesures, origine, texte
+/// du musée, image en grand, page) : demandé au musée quand on l'ouvre.
+enum CollectionDetails {
+    static func complete(_ work: CollectionWork, _ museum: HarvestMuseum) async -> CollectionWork {
+        let id = work.remoteID ?? String(work.id.dropFirst(work.museum.count + 1))
+        var w = work
+        w.page = w.page ?? museum.link.map { LiveWorks.fill($0, ["id": LiveWorks.encode(id)]) }
+        guard let record = museum.record,
+              let url = URL(string: LiveWorks.fill(record.address, ["id": LiveWorks.encode(id)])),
+              let data = try? await Api.data(url, headers: museum.headers) else { return w }
+        return apply(data, record, to: w)
+    }
+
+    static func apply(_ data: Data, _ record: HarvestMuseum.Record, to work: CollectionWork) -> CollectionWork {
+        guard let json = try? JSONSerialization.jsonObject(with: data),
+              let root = record.root == nil ? json : LiveWorks.path(json, record.root ?? "") else { return work }
+        var values: [String: String] = [:]
+        for (name, spec) in record.fields { values[name] = HarvestMuseum.read(root, spec) }
+        func value(_ name: String) -> String? {
+            values[name].map(LiveWorks.withoutTags).flatMap { $0.isEmpty ? nil : $0 }
+        }
+        var w = work
+        w.life = value("vie") ?? w.life
+        w.medium = value("technique") ?? w.medium
+        w.dimensions = value("mesures") ?? w.dimensions
+        w.origin = value("origine") ?? w.origin
+        w.text = value("texte") ?? w.text
+        w.gallery = value("salle") ?? w.gallery
+        w.page = value("page") ?? w.page
+        // L'image en grand, si la fiche en donne une.
+        let needed = record.large.contains("{image}") ? "image" : "id"
+        if value(needed) != nil { w.imageURL = LiveWorks.fill(record.large, values) }
+        return w
+    }
+}

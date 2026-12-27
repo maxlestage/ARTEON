@@ -355,8 +355,8 @@ struct ArtistView: View {
     }
 }
 
-/// Toutes les autres œuvres libres de l'artiste, en direct des musées : par l'API ARTEON
-/// (le serveur Paquets), ou directement chez les musées s'il ne répond pas. Rien n'est gardé.
+/// Toutes les autres œuvres libres de l'artiste, demandées directement aux musées ; elles
+/// s'affichent à mesure que chacun répond.
 struct LiveWorksSection: View {
     let name: String
     /// Les œuvres déjà montrées (les collections du monde), pour ne pas les répéter.
@@ -372,7 +372,7 @@ struct LiveWorksSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if loading {
+            if loading, result?.works.isEmpty != false {
                 HStack(spacing: 10) {
                     ProgressView()
                     Text(L("Recherche de ses autres œuvres dans les musées…", "Looking for their other works in the museums…", "Buscando sus otras obras en los museos…"))
@@ -392,11 +392,13 @@ struct LiveWorksSection: View {
                     Text(L("Domaine public (artiste mort en 1955 ou avant, œuvre d'avant 1931)",
                            "Public domain (artist died in 1955 or earlier, work from before 1931)",
                            "Dominio público (artista fallecido en 1955 o antes, obra anterior a 1931)")
-                         + " · " + (result.source == "musees"
-                            ? L("directement chez les musées", "directly from the museums", "directamente de los museos")
-                            : L("par l'API ARTEON", "through the ARTEON API", "a través de la API de ARTEON")))
+                         + " · " + L("directement chez les musées", "directly from the museums", "directamente de los museos"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    if loading {
+                        ProgressView(L("D'autres musées répondent encore…", "Other museums are still answering…", "Otros museos siguen respondiendo…"))
+                            .font(.caption)
+                    }
                     Picker(L("Affichage", "View", "Vista"), selection: $mosaic) {
                         Text(L("Mosaïque", "Mosaic", "Mosaico")).tag(true)
                         Text(L("Avec les titres", "With titles", "Con los títulos")).tag(false)
@@ -443,7 +445,10 @@ struct LiveWorksSection: View {
         .task(id: name) {
             loading = true
             async let names = LiveWorks.museumNames()
-            result = await LiveWorks.of(name)
+            result = nil
+            result = await LiveWorks.of(name) { partial in
+                await MainActor.run { if !Task.isCancelled { result = partial } }
+            }
             museums = await names
             loading = false
         }

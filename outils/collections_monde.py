@@ -53,6 +53,8 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+from categories import CATEGORIES
+
 try:
     from PIL import Image
 except ImportError:  # pragma: no cover
@@ -164,24 +166,6 @@ def propre(texte, limite=None):
         texte = coupe[:fin + 1] if fin > limite // 2 else coupe.rstrip() + "…"
     return texte
 
-
-CATEGORIES = [
-    ("Peinture", r"painting|paintings|tempera|oil on|fresco|icon"),
-    ("Dessin", r"drawing|watercolor|watercolour|pastel|sketch|graphite|chalk"),
-    ("Estampe", r"\bprint|etching|engraving|woodcut|lithograph|woodblock|aquatint|mezzotint|ukiyo"),
-    ("Photographie", r"photograph|daguerreotype|albumen|gelatin silver|ambrotype|tintype|cyanotype"),
-    ("Sculpture", r"sculpture|statue|statuette|relief|bust|figure|figurine"),
-    ("Céramique", r"ceramic|porcelain|pottery|earthenware|stoneware|faience|vase|terracotta|ceramics"),
-    ("Textile et costume", r"textile|costume|dress|fabric|embroider|tapestr|lace|kimono|garment|carpet|rug"),
-    ("Mobilier", r"furniture|woodwork|chair|cabinet|table|desk"),
-    ("Verre", r"glass"),
-    ("Bijoux", r"jewel|ring|necklace|brooch|earring|pendant"),
-    ("Armes et armures", r"arms|armor|armour|sword|helmet|weapon|dagger"),
-    ("Livres et manuscrits", r"book|manuscript|folio|volume|codex|illuminat|calligraph"),
-    ("Monnaies et médailles", r"coin|medal|plaquette"),
-    ("Instruments de musique", r"musical|instrument"),
-    ("Orfèvrerie et métal", r"metalwork|silver|gold|bronze|metal|enamel"),
-]
 
 POIDS = {
     "Peinture": 100, "Sculpture": 60, "Dessin": 45, "Livres et manuscrits": 40,

@@ -1,0 +1,420 @@
+{
+ "_": "Les collections que l'application récupère elle-même, musée par musée, sans serveur (ios/ARTEON.swiftpm/Harvest.swift). Un musée de plus = une entrée, sans code. lots : les adresses à parcourir, l'une après l'autre, avec {n} (par_page), {offset} (0, n, 2n…), {apres} (la dernière valeur du champ « curseur ») et {v} (chaque valeur de « valeurs » : un lot par valeur). {sparql} : la « requete », encodée. par_page absent : une seule page par lot. pause : les secondes entre deux pages. champs : où lire chaque valeur (« a.0.b », et « a|b » : b si a est vide, « a+b » : les deux). exige, egal, artiste_jusqua, vignette, lien : comme dans sources.json. vignette_remplace : un texte de l'adresse de la vignette, à remplacer par un autre. types : les mots du musée pour ses types d'objets, et leur équivalent anglais (pour la catégorie). grande : l'image en grand, si la fiche ne la donne pas. fiche : l'adresse du détail d'une œuvre ({id}), lue quand on l'ouvre. version : à augmenter quand on change la façon d'interroger un musée (il est alors redemandé). Règle commune : domaine public en Europe comme aux États-Unis (artiste mort en 1955 ou avant, œuvre d'avant 1931). Les règles de catégories sont ajoutées par outils/moisson.py. format : à augmenter seulement si une ancienne version de l'application ne saurait plus lire ce fichier (elle garde alors le sien).",
+ "format": 1,
+ "musees": [
+  {
+   "cle": "chicago",
+   "nom": "Art Institute of Chicago",
+   "ville": "Chicago, États-Unis",
+   "site": "https://www.artic.edu",
+   "couleur": "#b5121b",
+   "licence": "Images et données CC0 ; textes de présentation CC BY 4.0 (Art Institute of Chicago)",
+   "lots": [
+    "https://api.artic.edu/api/v1/artworks/search?query[bool][must][0][term][is_public_domain]=true&query[bool][must][1][exists][field]=image_id&query[bool][must][2][range][id][gt]={apres}&query[bool][must][3][term][artwork_type_id]=1&sort[id]=asc&fields=id,title,artist_title,artist_display,date_display,date_start,date_end,medium_display,artwork_type_title,classification_title,place_of_origin,image_id&limit={n}",
+    "https://api.artic.edu/api/v1/artworks/search?query[bool][must][0][term][is_public_domain]=true&query[bool][must][1][exists][field]=image_id&query[bool][must][2][range][id][gt]={apres}&sort[id]=asc&fields=id,title,artist_title,artist_display,date_display,date_start,date_end,medium_display,artwork_type_title,classification_title,place_of_origin,image_id&limit={n}"
+   ],
+   "par_page": 100,
+   "curseur": "id",
+   "pause": 1,
+   "liste": "data",
+   "entetes": {
+    "AIC-User-Agent": "ARTEON/3.0 (application iOS)"
+   },
+   "champs": {
+    "id": "id",
+    "titre": "title",
+    "artiste": "artist_title",
+    "vie": "artist_display",
+    "date": "date_display",
+    "annee": "date_start",
+    "fin": "date_end",
+    "technique": "medium_display",
+    "type": "artwork_type_title",
+    "classement": "classification_title",
+    "origine": "place_of_origin",
+    "image": "image_id"
+   },
+   "exige": [
+    "image"
+   ],
+   "vignette": "https://www.artic.edu/iiif/2/{image}/full/400,/0/default.jpg",
+   "lien": "https://www.artic.edu/artworks/{id}",
+   "fiche": {
+    "adresse": "https://api.artic.edu/api/v1/artworks/{id}?fields=id,artist_display,medium_display,dimensions,place_of_origin,description,short_description,gallery_title,image_id",
+    "racine": "data",
+    "champs": {
+     "vie": "artist_display",
+     "technique": "medium_display",
+     "mesures": "dimensions",
+     "origine": "place_of_origin",
+     "texte": "description|short_description",
+     "salle": "gallery_title",
+     "image": "image_id"
+    },
+    "grande": "https://www.artic.edu/iiif/2/{image}/full/843,/0/default.jpg"
+   }
+  },
+  {
+   "cle": "cleveland",
+   "nom": "Cleveland Museum of Art",
+   "ville": "Cleveland, États-Unis",
+   "site": "https://www.clevelandart.org",
+   "couleur": "#1f5c4a",
+   "licence": "Images et données CC0 (Cleveland Museum of Art Open Access)",
+   "lots": [
+    "https://openaccess-api.clevelandart.org/api/artworks/?cc0=1&has_image=1&type=Painting&limit={n}&skip={offset}&fields=id,title,creators,culture,creation_date,creation_date_earliest,creation_date_latest,type,technique,images,url",
+    "https://openaccess-api.clevelandart.org/api/artworks/?cc0=1&has_image=1&limit={n}&skip={offset}&fields=id,title,creators,culture,creation_date,creation_date_earliest,creation_date_latest,type,technique,images,url"
+   ],
+   "par_page": 500,
+   "delai": 60,
+   "pause": 0.5,
+   "liste": "data",
+   "champs": {
+    "id": "id",
+    "titre": "title",
+    "artiste": "creators.0.description",
+    "ne": "creators.0.birth_year",
+    "mort": "creators.0.death_year",
+    "date": "creation_date",
+    "annee": "creation_date_earliest",
+    "fin": "creation_date_latest",
+    "technique": "technique",
+    "type": "type",
+    "origine": "culture.0",
+    "image": "images.web.url"
+   },
+   "artiste_jusqua": " (",
+   "exige": [
+    "image"
+   ],
+   "vignette": "{image}",
+   "fiche": {
+    "adresse": "https://openaccess-api.clevelandart.org/api/artworks/{id}",
+    "racine": "data",
+    "champs": {
+     "vie": "creators.0.description",
+     "technique": "technique",
+     "mesures": "measurements",
+     "origine": "culture.0",
+     "texte": "description|did_you_know",
+     "salle": "current_location",
+     "image": "images.web.url",
+     "page": "url"
+    },
+    "grande": "{image}"
+   }
+  },
+  {
+   "cle": "mia",
+   "nom": "Minneapolis Institute of Art",
+   "ville": "Minneapolis, États-Unis",
+   "site": "https://collections.artsmia.org",
+   "couleur": "#4a2c6b",
+   "licence": "Images du domaine public (Minneapolis Institute of Art)",
+   "lots": [
+    "https://search.artsmia.org/image:valid%20AND%20rights_type:%22Public%20Domain%22%20AND%20id:{v}?size={n}&from={offset}"
+   ],
+   "valeurs": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10*",
+    "11*",
+    "12*",
+    "13*",
+    "14*",
+    "15*",
+    "16*",
+    "17*",
+    "18*",
+    "19*",
+    "2*",
+    "3*",
+    "4*",
+    "5*",
+    "6*",
+    "7*",
+    "8*",
+    "9*"
+   ],
+   "par_page": 500,
+   "pause": 0.5,
+   "liste": "hits.hits",
+   "champs": {
+    "id": "_source.id",
+    "titre": "_source.title",
+    "artiste": "_source.artist|_source.culture",
+    "vie": "_source.life_date",
+    "date": "_source.dated",
+    "annee": "_source.dated",
+    "technique": "_source.medium",
+    "type": "_source.classification",
+    "origine": "_source.country",
+    "image": "_source.image",
+    "droits": "_source.rights_type"
+   },
+   "exige": [
+    "image"
+   ],
+   "egal": {
+    "image": "valid",
+    "droits": "Public Domain"
+   },
+   "vignette": "https://1.api.artsmia.org/400/{id}.jpg",
+   "lien": "https://collections.artsmia.org/art/{id}",
+   "fiche": {
+    "adresse": "https://search.artsmia.org/id/{id}",
+    "champs": {
+     "vie": "life_date",
+     "technique": "medium",
+     "mesures": "dimension",
+     "origine": "country",
+     "texte": "text|description",
+     "salle": "room",
+     "id": "id"
+    },
+    "grande": "https://1.api.artsmia.org/800/{id}.jpg"
+   },
+   "artiste_jusqua": ";"
+  },
+  {
+   "cle": "smk",
+   "nom": "SMK – Statens Museum for Kunst",
+   "ville": "Copenhague, Danemark",
+   "site": "https://open.smk.dk",
+   "couleur": "#7a1f3d",
+   "licence": "Images et données du domaine public (SMK Open)",
+   "lots": [
+    "https://api.smk.dk/api/v1/art/search/?keys=*&filters=%5Bhas_image:true%5D,%5Bpublic_domain:true%5D&offset={offset}&rows={n}"
+   ],
+   "par_page": 500,
+   "delai": 60,
+   "pause": 1,
+   "liste": "items",
+   "champs": {
+    "id": "object_number",
+    "titre": "titles.0.title",
+    "artiste": "production.0.creator_forename+production.0.creator_surname|production.0.creator",
+    "ne": "production.0.creator_date_of_birth",
+    "mort": "production.0.creator_date_of_death",
+    "date": "production_date.0.period",
+    "annee": "production_date.0.start",
+    "fin": "production_date.0.end",
+    "technique": "techniques.0",
+    "type": "object_names.0.name",
+    "image": "image_thumbnail",
+    "public": "public_domain"
+   },
+   "exige": [
+    "image",
+    "public"
+   ],
+   "vignette": "{image}",
+   "lien": "https://open.smk.dk/artwork/image/{id}",
+   "fiche": {
+    "adresse": "https://api.smk.dk/api/v1/art?object_number={id}",
+    "racine": "items.0",
+    "champs": {
+     "technique": "techniques.0",
+     "mesures": "dimensions.0.value",
+     "image": "image_thumbnail",
+     "page": "frontend_url",
+     "salle": "current_location_name"
+    },
+    "grande": "{image}"
+   },
+   "vignette_remplace": [
+    "!1024,",
+    "!400,"
+   ],
+   "types": {
+    "maleri": "painting",
+    "tegning": "drawing",
+    "akvarel": "watercolor",
+    "grafik": "print",
+    "træsnit": "woodcut",
+    "kobberstik": "engraving",
+    "radering": "etching",
+    "litografi": "lithograph",
+    "fotografi": "photograph",
+    "skulptur": "sculpture",
+    "statue": "statue",
+    "buste": "bust",
+    "relief": "relief",
+    "keramik": "ceramic",
+    "pastel": "pastel",
+    "miniature": "painting",
+    "gouache": "watercolor"
+   }
+  },
+  {
+   "cle": "met",
+   "nom": "Metropolitan Museum of Art",
+   "ville": "New York, États-Unis",
+   "site": "https://www.metmuseum.org",
+   "couleur": "#c8102e",
+   "licence": "Images et données CC0 (The Met Open Access)",
+   "lots": [
+    "https://query-main.wikidata.org/sparql?format=json&query={sparql}"
+   ],
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ],
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P3634 ?id . FILTER(STRENDS(?id, \"{v}\")) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } } GROUP BY ?id",
+   "lien": "https://www.metmuseum.org/art/collection/search/{id}",
+   "liste": "results.bindings",
+   "delai": 60,
+   "pause": 3,
+   "entetes": {
+    "Accept": "application/sparql-results+json"
+   },
+   "champs": {
+    "id": "id.value",
+    "titre": "titre.value",
+    "image": "image.value",
+    "annee": "annee.value",
+    "fin": "fin.value",
+    "ne": "ne.value",
+    "mort": "mort.value",
+    "type": "type.value",
+    "technique": "technique.value",
+    "artiste": "nom.value",
+    "date": "annee.value"
+   },
+   "exige": [
+    "id",
+    "image"
+   ],
+   "vignette": "{image}?width=250",
+   "grande": "{image}?width=1280",
+   "fiche": {
+    "adresse": "https://collectionapi.metmuseum.org/public/collection/v1/objects/{id}",
+    "champs": {
+     "vie": "artistDisplayBio",
+     "technique": "medium",
+     "mesures": "dimensions",
+     "origine": "culture|country",
+     "salle": "GalleryNumber",
+     "image": "primaryImage",
+     "page": "objectURL"
+    },
+    "grande": "{image}"
+   }
+  },
+  {
+   "cle": "washington",
+   "nom": "National Gallery of Art",
+   "ville": "Washington, États-Unis",
+   "site": "https://www.nga.gov",
+   "couleur": "#2b4a7a",
+   "licence": "Images et données CC0 (National Gallery of Art Open Access)",
+   "lots": [
+    "https://query-main.wikidata.org/sparql?format=json&query={sparql}"
+   ],
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ],
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P4683 ?id . FILTER(STRENDS(?id, \"{v}\")) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } } GROUP BY ?id",
+   "lien": "https://www.nga.gov/artworks/{id}",
+   "liste": "results.bindings",
+   "delai": 60,
+   "pause": 3,
+   "entetes": {
+    "Accept": "application/sparql-results+json"
+   },
+   "champs": {
+    "id": "id.value",
+    "titre": "titre.value",
+    "image": "image.value",
+    "annee": "annee.value",
+    "fin": "fin.value",
+    "ne": "ne.value",
+    "mort": "mort.value",
+    "type": "type.value",
+    "technique": "technique.value",
+    "artiste": "nom.value",
+    "date": "annee.value"
+   },
+   "exige": [
+    "id",
+    "image"
+   ],
+   "vignette": "{image}?width=250",
+   "grande": "{image}?width=1280"
+  },
+  {
+   "cle": "smithsonian",
+   "nom": "Smithsonian American Art Museum",
+   "ville": "Washington, États-Unis",
+   "site": "https://americanart.si.edu",
+   "couleur": "#0f6e8c",
+   "licence": "Œuvres du domaine public (Wikimedia Commons)",
+   "lots": [
+    "https://query-main.wikidata.org/sparql?format=json&query={sparql}"
+   ],
+   "valeurs": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ],
+   "requete": "PREFIX wdt: <http://www.wikidata.org/prop/direct/> PREFIX wd: <http://www.wikidata.org/entity/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?id (SAMPLE(?t) AS ?titre) (SAMPLE(?img) AS ?image) (MIN(YEAR(?d)) AS ?annee) (MAX(YEAR(?d)) AS ?fin) (SAMPLE(?al) AS ?nom) (MIN(YEAR(?n)) AS ?ne) (MAX(YEAR(?m)) AS ?mort) (SAMPLE(?tl) AS ?type) (SAMPLE(?ml) AS ?technique) WHERE { ?o wdt:P195 wd:Q1192305 . FILTER(STRENDS(STR(?o), \"{v}\")) BIND(STRAFTER(STR(?o), \"entity/\") AS ?id) ?o wdt:P18 ?i . BIND(REPLACE(STR(?i), \"^http:\", \"https:\") AS ?img) OPTIONAL { ?o wdt:P571 ?d } OPTIONAL { ?o wdt:P170 ?a . OPTIONAL { ?a rdfs:label ?al FILTER(LANG(?al) IN (\"en\", \"mul\")) } OPTIONAL { ?a wdt:P569 ?n } OPTIONAL { ?a wdt:P570 ?m } } OPTIONAL { ?o rdfs:label ?t FILTER(LANG(?t) IN (\"en\", \"mul\")) } OPTIONAL { ?o wdt:P31 ?ty . ?ty rdfs:label ?tl FILTER(LANG(?tl) = \"en\") } OPTIONAL { ?o wdt:P186 ?mat . ?mat rdfs:label ?ml FILTER(LANG(?ml) = \"en\") } } GROUP BY ?id",
+   "lien": "https://www.wikidata.org/wiki/{id}",
+   "liste": "results.bindings",
+   "delai": 60,
+   "pause": 3,
+   "entetes": {
+    "Accept": "application/sparql-results+json"
+   },
+   "champs": {
+    "id": "id.value",
+    "titre": "titre.value",
+    "image": "image.value",
+    "annee": "annee.value",
+    "fin": "fin.value",
+    "ne": "ne.value",
+    "mort": "mort.value",
+    "type": "type.value",
+    "technique": "technique.value",
+    "artiste": "nom.value",
+    "date": "annee.value"
+   },
+   "exige": [
+    "id",
+    "image"
+   ],
+   "vignette": "{image}?width=250",
+   "grande": "{image}?width=1280"
+  }
+ ]
+}

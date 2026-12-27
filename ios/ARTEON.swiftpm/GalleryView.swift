@@ -2,9 +2,9 @@ import SwiftUI
 import WebKit
 
 /// La galerie 3D de l'exposition (WebGL 2, écrite en Rust), en plein écran : visite
-/// guidée ou libre, plan, notices ; ouverte devant une œuvre si `work`. Elle vient du site
-/// ARTEON, comme tout le reste (la page dans la langue de l'application : `en/…/galerie/`) :
-/// rien n'est gardé sur l'appareil.
+/// guidée ou libre, plan, notices ; ouverte devant une œuvre si `work`. La page, son
+/// WebAssembly et ses données sont embarqués et servis par l'application elle-même, à
+/// l'adresse `arteon://musee/…` (LocalServer.swift) : elle s'ouvre sans Internet.
 struct GalleryView: View {
     let exhibition: Exhibition
     let work: String?
@@ -106,8 +106,12 @@ struct GalleryWebView: UIViewRepresentable {
             // Les liens vers d'autres sites (sources, crédits) s'ouvrent dans Safari.
             if let url = action.request.url, let scheme = url.scheme,
                scheme == "http" || scheme == "https",
-               action.navigationType == .linkActivated, url.host != Site.base.host {
+               action.navigationType == .linkActivated {
                 Task { await UIApplication.shared.open(url) }
+                return .cancel
+            }
+            // Une page du site qui n'est pas embarquée (les fiches des œuvres) : l'application a les siennes.
+            if let url = action.request.url, url.scheme == LocalServer.scheme, LocalServer.shared.file(url.path) == nil {
                 return .cancel
             }
             return .allow
@@ -142,6 +146,7 @@ struct GalleryWebView: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.allowsInlineMediaPlayback = true
+        configuration.setURLSchemeHandler(MuseumSchemeHandler(), forURLScheme: LocalServer.scheme)
         // Rien n'est gardé : ni cache, ni stockage du site sur l'appareil.
         configuration.websiteDataStore = .nonPersistent()
         configuration.userContentController.addUserScript(
@@ -169,5 +174,37 @@ struct GalleryWebView: UIViewRepresentable {
         guard context.coordinator.loaded != reload else { return }
         context.coordinator.loaded = reload
         view.load(URLRequest(url: url))
+    }
+}
+
+/// Répond aux demandes `arteon://musee/…` de la galerie avec les fichiers du musée embarqué.
+@MainActor
+final class MuseumSchemeHandler: NSObject, WKURLSchemeHandler {
+    /// Les demandes en cours : WebKit interdit de répondre à une demande arrêtée.
+    private var running: [ObjectIdentifier: Task<Void, Never>] = [:]
+
+    func webView(_ webView: WKWebView, start urlSchemeTask: any WKURLSchemeTask) {
+        let id = ObjectIdentifier(urlSchemeTask)
+        guard let url = urlSchemeTask.request.url else {
+            urlSchemeTask.didFailWithError(URLError(.badURL))
+            return
+        }
+        running[id] = Task {
+            // Lu hors du fil d'affichage (les données d'une exposition font plusieurs mégaoctets).
+            let answer = await Task.detached(priority: .userInitiated) { LocalServer.shared.answer(url.path) }.value
+            guard !Task.isCancelled, running.removeValue(forKey: id) != nil else { return }
+            let data = answer?.data ?? Data()
+            let headers = ["Content-Type": answer?.type ?? "text/plain", "Content-Length": String(data.count),
+                           "Access-Control-Allow-Origin": "*"]
+            guard let response = HTTPURLResponse(url: url, statusCode: answer == nil ? 404 : 200, httpVersion: "HTTP/1.1", headerFields: headers)
+            else { return }
+            urlSchemeTask.didReceive(response)
+            urlSchemeTask.didReceive(data)
+            urlSchemeTask.didFinish()
+        }
+    }
+
+    func webView(_ webView: WKWebView, stop urlSchemeTask: any WKURLSchemeTask) {
+        running.removeValue(forKey: ObjectIdentifier(urlSchemeTask))?.cancel()
     }
 }

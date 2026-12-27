@@ -41,8 +41,8 @@ let package = Package(
         .executableTarget(
             name: "AppModule",
             path: ".",
-            // Rien n'est embarqué : tout passe par l'API (Api.swift).
-            exclude: ["Musee"]
+            // Le musée embarqué, servi par l'application elle-même (LocalServer.swift).
+            resources: [.copy("Musee")]
         )
     ],
     swiftLanguageModes: [.v6]

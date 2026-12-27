@@ -1,0 +1,47 @@
+# Le musée embarqué de l'application iOS (ios/preparer-musee.sh) : les catalogues, les images
+# et les galeries 3D, compilés et exportés sous Linux, puis passés aux jobs du Mac dans
+# l'artefact « musee » (un fichier tar). Appelé par ios.yml et captures-iphone.yml.
+name: Musée embarqué
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  musee:
+    name: Le musée embarqué
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Installer wasm-bindgen
+        run: |
+          version=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"$/\1/p')
+          curl -sSfL --retry 3 "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${version}/wasm-bindgen-${version}-x86_64-unknown-linux-musl.tar.gz" \
+            | tar -xz --strip-components=1 -C "$HOME/.cargo/bin"
+
+      - name: Préparer le musée
+        run: ios/preparer-musee.sh
+
+      # Un seul fichier : des milliers de petits fichiers s'envoient bien plus lentement.
+      - name: Empaqueter
+        run: tar -cf "$RUNNER_TEMP/musee.tar" -C ios/ARTEON.swiftpm Musee
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: musee
+          path: ${{ runner.temp }}/musee.tar
+          retention-days: 1
+          compression-level: 1

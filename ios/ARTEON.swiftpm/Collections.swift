@@ -1,8 +1,7 @@
-// Les collections du monde : des dizaines de milliers d'œuvres du domaine public, choisies
-// dans les collections ouvertes de grands musées (outils/collections_monde.py). Tout vient
-// du site ARTEON (Api.swift) : la liste, les vignettes, le détail de chaque œuvre ; l'image
-// en grand vient du musée. Rien n'est gardé sur l'appareil. Rien que Foundation : ce
-// fichier se teste aussi sous Linux.
+// Les collections du monde : des centaines de milliers d'œuvres du domaine public,
+// dans les collections ouvertes de grands musées. L'application les récupère elle-même
+// (Harvest.swift) et garde leur liste ; les images et le détail de chaque œuvre viennent du
+// musée quand on les regarde. Rien que Foundation : ce fichier se teste aussi sous Linux.
 
 import Foundation
 
@@ -57,10 +56,10 @@ struct CollectionWork: Decodable, Hashable, Sendable, Identifiable {
     var large: [Int]?
     /// Le musée (`met`).
     var museum: String
-    /// L'adresse de sa vignette (sur le site ARTEON, ou chez le musée).
+    /// L'adresse de sa vignette, chez le musée.
     var thumbURL: String? = nil
-    /// Sa place dans la liste du site (pour lire son détail).
-    var position: Int? = nil
+    /// Son identifiant chez le musée, quand `id` n'a pas pu le garder tel quel.
+    var remoteID: String? = nil
 
     enum CodingKeys: String, CodingKey {
         case id = "i", title = "t", artist = "a", life = "v", date = "d", year = "y", medium = "m"
@@ -83,8 +82,6 @@ struct WorldCollections: Decodable, Sendable {
     var date: String
     var museums: [CollectionMuseum]
     var works: [CollectionWork]
-    /// Le nombre de fiches par fichier de détail sur le site (`fiches-NNN.json`).
-    var perFile: Int = 1000
 
     /// Les favoris des collections : `monde/<identifiant>`.
     static let favoritePrefix = "monde"

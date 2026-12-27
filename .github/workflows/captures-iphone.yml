@@ -1,5 +1,5 @@
-# Les captures d'écran de l'application sur iPhone, à part. L'application n'embarque rien :
-# tout passe par l'API (le site ARTEON et le serveur Paquets).
+# Les captures d'écran de l'application sur iPhone, à part : le musée est
+# embarqué (musee.yml), les œuvres du monde viennent directement des musées.
 #
 # Actions → Captures iPhone → Run workflow.
 
@@ -21,8 +21,12 @@ env:
   IOS: "27.2"
 
 jobs:
+  musee:
+    uses: ./.github/workflows/musee.yml
+
   iphone:
     name: Captures sur iPhone
+    needs: musee
     runs-on: xcode-27
     timeout-minutes: 90
     defaults:
@@ -30,6 +34,14 @@ jobs:
         working-directory: ios
     steps:
       - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: musee
+          path: ${{ runner.temp }}
+
+      - name: Le musée embarqué
+        run: tar -xf "$RUNNER_TEMP/musee.tar" -C ARTEON.swiftpm
 
       - name: Xcode, XcodeGen, compilation pour le simulateur
         run: |

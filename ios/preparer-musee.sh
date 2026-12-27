@@ -7,6 +7,8 @@
 #   donnees/                les mosaïques et sculptures des galeries 3D, leurs textes
 #   pkg/                    les îlots 3D compilés en WebAssembly
 #   <exposition>/galerie/   la page de chaque galerie 3D
+#   <langue>/…              le catalogue et les galeries dans les autres langues
+#   monde/                  l'annuaire des artistes, les sujets, les musées interrogés
 #
 # Usage (depuis n'importe où) :
 #   ios/preparer-musee.sh            compile le WebAssembly, exporte le site, copie
@@ -41,14 +43,20 @@ fi
 mkdir -p "$out"
 find "$out" -mindepth 1 -maxdepth 1 ! -name LISEZMOI.md -exec rm -rf {} +
 
-cp "$dist/catalogue.json" "$out/"
+cp "$dist/catalogue.json" "$dist/style.css" "$out/"
 cp -R "$dist/tableaux" "$dist/donnees" "$dist/pkg" "$out/"
 [ -d "$dist/icons" ] && cp -R "$dist/icons" "$out/"
-for page in "$dist"/*/galerie/index.html; do
-  slug=$(basename "$(dirname "$(dirname "$page")")")
-  mkdir -p "$out/$slug/galerie"
-  cp "$page" "$out/$slug/galerie/index.html"
+(cd "$dist" && find . -path '*/galerie/index.html' -print) | while read -r page; do
+  mkdir -p "$out/$(dirname "$page")"
+  cp "$dist/$page" "$out/$page"
 done
+for langue in en es de it pt; do
+  cp "$dist/$langue/catalogue.json" "$out/$langue/"
+done
+# Les listes que l'application lit pour interroger elle-même les musées et Wikidata.
+mkdir -p "$out/monde"
+cp outils/monde/annuaire.json outils/monde/sujets.json outils/monde/sources.json "$out/monde/"
+python3 outils/moisson.py "$out/monde/moisson.json"
 
 # Tout est-il là ? Chaque œuvre a son image, chaque exposition sa galerie et ses données.
 python3 - "$out" <<'PY'
@@ -58,14 +66,16 @@ c = json.load(open(os.path.join(out, "catalogue.json")))
 missing = []
 works = 0
 for ex in c["exhibitions"]:
-    for f in (f'{ex["gallery"]}/index.html', f'donnees/{ex["slug"]}.bin'):
+    pages = [f'{langue}{ex["gallery"]}/index.html' for langue in ("", "en/", "es/", "de/", "it/", "pt/")]
+    for f in (*pages, f'donnees/{ex["slug"]}.bin'):
         if not os.path.isfile(os.path.join(out, f)):
             missing.append(f)
     for w in ex["works"]:
         works += 1
         if not os.path.isfile(os.path.join(out, w["image"])):
             missing.append(w["image"])
-for f in ("pkg/arteon.js", "pkg/arteon_bg.wasm"):
+for f in ("pkg/arteon.js", "pkg/arteon_bg.wasm", "style.css", "monde/annuaire.json", "monde/sujets.json",
+          "monde/sources.json", "monde/moisson.json", *(f"{l}/catalogue.json" for l in ("en", "es", "de", "it", "pt"))):
     if not os.path.isfile(os.path.join(out, f)):
         missing.append(f)
 if missing:

@@ -295,14 +295,12 @@ Explorer → « Styles et genres » : toutes les catégories de Wikidata qui ont
 ## L'application iPad et iPhone (Swift)
 
 [`ios/`](ios/) est l'application native d'ARTEON en **Swift 6 et SwiftUI** (iOS 26 et
-plus, compilée avec Xcode 27.2). Elle **n'embarque rien : tout passe par l'API**, et rien
-n'est gardé sur l'appareil (images en mémoire le temps de la visite seulement). Le musée,
-ses images, ses galeries 3D et les **collections du monde** viennent du site ARTEON ; toutes
-les œuvres de chaque artiste viennent de l'**API Paquets** (`/api/artiste?nom=…`, le
-serveur ARTEON, [`src/api.rs`](src/api.rs)), en direct des musées, ou des musées eux-mêmes
-si le serveur ne répond pas. Les musées interrogés sont décrits une seule fois, pour l'API,
-le site et l'application, dans [`outils/monde/sources.json`](outils/monde/sources.json)
-(un musée de plus = une entrée, sans code). L'application montre aussi les vrais musées
+plus, compilée avec Xcode 27.2). Elle **est son propre serveur** : le musée (catalogues, images,
+galeries 3D) est dans l'application, et les œuvres du monde — des centaines de milliers —
+arrivent par Internet, **directement des musées**, sans le site ni l'API d'ARTEON. Les musées sont
+décrits, sans code, dans [`outils/monde/moisson.json`](outils/monde/moisson.json) (les
+collections entières) et [`outils/monde/sources.json`](outils/monde/sources.json) (la recherche
+par artiste). L'application montre aussi les vrais musées
 reproduits avec le plan de chaque bâtiment, le Grand Musée ARTEON, les artistes de A à Z
 avec leur catalogue complet, la chronologie, les thèmes, le jeu « Qui l'a fait ? »,
 l'audioguide, le diaporama, l'œuvre du jour, la recherche, les favoris et l'historique.
@@ -334,7 +332,7 @@ Tout se fait depuis le navigateur du téléphone, avec le [buildpack emk/rust](h
 
 ## Publier sur GitHub Pages
 
-> **Le musée est en ligne sur Heroku** (`https://arteon-a0yh.onrender.com/`), que l'application iOS lit aussi. Ce qui ne tient pas dans une application Heroku (500 Mo au plus) — les collections du monde (`/monde/`), Explorer, Musées et les catalogues complets des artistes (`/api/…`), près d'un gigaoctet — est fait chaque lundi par le workflow [`nuage.yml`](.github/workflows/nuage.yml) et rangé sur **Nuage**, le stockage d'ARTEON sur Heroku (sous `site/…`) ; le serveur les y lit quand on les demande, à leur adresse habituelle ([`src/nuage.rs`](src/nuage.rs), avec la variable `NUAGE_TOKEN` de l'application Heroku). Le workflow n'a besoin d'aucun secret : il présente au serveur le jeton d'identité que GitHub signe pour la construction, et le serveur, après vérification, obtient lui-même de Nuage les liens d'envoi ([`src/relais.rs`](src/relais.rs)). Le dépôt peut donc être privé : GitHub Pages n'est plus nécessaire. Le workflow `pages.yml` compile, teste et exporte le site à chaque push, sans le publier ; pour publier de nouveau sur Pages (dépôt public, ou compte payant), mettre la variable du dépôt `PUBLIER_PAGES` à `1`.
+> **Le musée est en ligne sur Heroku** (`https://arteon-a0yh.onrender.com/`). Ce qui ne tient pas dans une application Heroku (500 Mo au plus) — les collections du monde (`/monde/`), Explorer, Musées et les catalogues complets des artistes (`/api/…`), près d'un gigaoctet — est fait chaque lundi par le workflow [`nuage.yml`](.github/workflows/nuage.yml) et rangé sur **Nuage**, le stockage d'ARTEON sur Heroku (sous `site/…`) ; le serveur les y lit quand on les demande, à leur adresse habituelle ([`src/nuage.rs`](src/nuage.rs), avec la variable `NUAGE_TOKEN` de l'application Heroku). Le workflow n'a besoin d'aucun secret : il présente au serveur le jeton d'identité que GitHub signe pour la construction, et le serveur, après vérification, obtient lui-même de Nuage les liens d'envoi ([`src/relais.rs`](src/relais.rs)). Le dépôt peut donc être privé : GitHub Pages n'est plus nécessaire. Le workflow `pages.yml` compile, teste et exporte le site à chaque push, sans le publier ; pour publier de nouveau sur Pages (dépôt public, ou compte payant), mettre la variable du dépôt `PUBLIER_PAGES` à `1`.
 
 Le site est publié par le workflow `.github/workflows/pages.yml` à chaque push sur la branche par défaut (`master`), ou à la main depuis l'onglet **Actions** (« Run workflow »). Sur les autres branches et les pull requests, il compile, teste, exporte et vérifie le site sans le déployer.
 

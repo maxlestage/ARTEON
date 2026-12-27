@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Les collections du monde : des dizaines de milliers d'œuvres du domaine public, par
-/// musée, par catégorie, par siècle ; tout vient du site ARTEON, rien n'est gardé.
+/// Les collections du monde : des centaines de milliers d'œuvres du domaine public, par
+/// musée, par catégorie, par siècle ; l'application les récupère elle-même chez les musées.
 struct CollectionsView: View {
     @Environment(CatalogueStore.self) private var store
     @State private var query = ""
@@ -14,7 +14,7 @@ struct CollectionsView: View {
                 ContentUnavailableView {
                     Label(L("Les collections n'ont pas répondu", "The collections did not respond", "Las colecciones no han respondido"), systemImage: "wifi.exclamationmark")
                 } description: {
-                    Text(L("Tout passe par l'API ARTEON : il faut Internet.", "Everything comes from the ARTEON API: an Internet connection is needed.", "Todo pasa por la API de ARTEON: hace falta Internet."))
+                    Text(L("Les œuvres viennent directement des musées : il faut Internet la première fois.", "The works come directly from the museums: an Internet connection is needed the first time.", "Las obras vienen directamente de los museos: hace falta Internet la primera vez."))
                 } actions: {
                     Button(L("Réessayer", "Try again", "Reintentar"), systemImage: "arrow.clockwise") {
                         Task { await store.loadCollections() }
@@ -22,10 +22,11 @@ struct CollectionsView: View {
                     .buttonStyle(.glassProminent)
                 }
             } else {
-                ProgressView(L("Ouverture des collections…", "Opening the collections…", "Abriendo las colecciones…"))
+                ProgressView(L("Les premières œuvres arrivent des musées…", "The first works are arriving from the museums…", "Las primeras obras llegan de los museos…"))
                     .task { await store.loadCollections() }
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(uiColor: .systemGroupedBackground))
         .navigationTitle(L("Collections du monde", "World collections", "Colecciones del mundo"))
     }
@@ -44,11 +45,12 @@ struct CollectionsView: View {
                 .padding()
             } else {
                 VStack(alignment: .leading, spacing: 24) {
-                    Text(L("\(index.count.formatted()) œuvres du domaine public, choisies dans les collections ouvertes de \(index.collections.museums.count) grands musées. Tout vient du site ARTEON ; l'image en grand vient du musée. Rien n'est gardé sur l'appareil.",
-                           "\(index.count.formatted()) public-domain works, chosen from the open collections of \(index.collections.museums.count) major museums. Everything comes from the ARTEON website; the large image comes from the museum. Nothing is kept on the device.",
-                           "\(index.count.formatted()) obras de dominio público, elegidas en las colecciones abiertas de \(index.collections.museums.count) grandes museos. Todo viene del sitio ARTEON; la imagen grande viene del museo. Nada se guarda en el dispositivo."))
+                    Text(L("\(index.count.formatted()) œuvres du domaine public, venues directement des collections ouvertes de \(index.collections.museums.count) grands musées. L'application garde leur liste ; les images viennent du musée.",
+                           "\(index.count.formatted()) public-domain works, straight from the open collections of \(index.collections.museums.count) major museums. The app keeps their list; the images come from the museum.",
+                           "\(index.count.formatted()) obras de dominio público, llegadas directamente de las colecciones abiertas de \(index.collections.museums.count) grandes museos. La aplicación guarda su lista; las imágenes vienen del museo."))
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: 760, alignment: .leading)
+                    HarvestStatus()
 
                     section(L("Les musées", "The museums", "Los museos")) {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 260, maximum: 420), spacing: 14)], spacing: 14) {
@@ -115,6 +117,25 @@ struct CollectionsView: View {
     }
 }
 
+/// Où en est la récupération des œuvres chez les musées, pendant qu'elle dure.
+struct HarvestStatus: View {
+    @Environment(CatalogueStore.self) private var store
+
+    var body: some View {
+        if store.loadingCollections {
+            HStack(spacing: 10) {
+                ProgressView()
+                Text(L("De nouvelles œuvres arrivent des musées : \(store.harvested.formatted())",
+                       "New works are arriving from the museums: \(store.harvested.formatted())",
+                       "Llegan nuevas obras de los museos: \(store.harvested.formatted())"))
+                    .monospacedDigit()
+            }
+            .font(.callout)
+            .foregroundStyle(.secondary)
+        }
+    }
+}
+
 /// La carte d'un musée des collections : quatre vignettes et son nom.
 struct CollectionMuseumCard: View {
     let index: CollectionIndex
@@ -147,7 +168,7 @@ struct CollectionMuseumCard: View {
     }
 }
 
-/// La vignette d'une œuvre des collections, demandée au site ARTEON (ou au musée).
+/// La vignette d'une œuvre des collections, demandée au musée.
 struct CollectionThumb: View {
     let work: CollectionWork
     var contentMode: ContentMode = .fill

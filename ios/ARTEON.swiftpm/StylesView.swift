@@ -10,7 +10,6 @@ import SwiftUI
 /// recherche.
 struct StylesView: View {
     @State private var families: [SubjectFamily] = []
-    @State private var published: [String: PublishedSubject] = [:]
     @State private var loading = true
     @State private var search = ""
     /// Le bouton choisi : `nil`, toutes les catégories confondues ; sinon la clé d'une famille.
@@ -75,7 +74,7 @@ struct StylesView: View {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 10)], spacing: 10) {
                         ForEach(items, id: \.subject.key) { item in
                             NavigationLink(value: Route.subject(key: item.subject.key, name: item.subject.name, family: item.family)) {
-                                SubjectTile(subject: item.subject, published: published[item.subject.key])
+                                SubjectTile(subject: item.subject)
                             }
                             .buttonStyle(.plain)
                         }
@@ -95,10 +94,8 @@ struct StylesView: View {
         .navigationTitle(L("Styles et genres", "Styles and genres", "Estilos y géneros"))
         .searchable(text: $search, prompt: L("Un style, un genre, un sujet, un musée", "A style, a genre, a subject, a museum", "Un estilo, un género, un tema, un museo"))
         .task {
-            async let ready = Subjects.published()
             families = await Subjects.families()
-            published = await ready
-            everything = SubjectFamily.merged(families, published)
+            everything = SubjectFamily.merged(families)
             loading = false
         }
     }
@@ -126,11 +123,10 @@ struct StylesView: View {
 /// La tuile d'un sujet : son œuvre la plus connue derrière son nom.
 struct SubjectTile: View {
     let subject: Subject
-    let published: PublishedSubject?
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            RemoteImage(path: published?.image.isEmpty == false ? published?.image : subject.image, tint: Color(white: 0.2), maxPixels: 480)
+            RemoteImage(path: subject.image, tint: Color(white: 0.2), maxPixels: 480)
                 .frame(height: 120)
                 .frame(maxWidth: .infinity)
                 .clipped()
@@ -140,8 +136,8 @@ struct SubjectTile: View {
                     .font(.subheadline.bold())
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
-                if let total = published.map(\.total) ?? (subject.count > 0 ? subject.count : nil), total > 0 {
-                    Text(worksCount(total))
+                if subject.count > 0 {
+                    Text(worksCount(subject.count))
                         .font(.caption)
                         .opacity(0.9)
                 }

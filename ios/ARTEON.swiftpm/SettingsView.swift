@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Les réglages et l'à-propos : d'où vient le musée (l'API), l'audioguide, les choix du
+/// Les réglages et l'à-propos : d'où viennent les œuvres, l'audioguide, les choix du
 /// visiteur, les crédits.
 struct SettingsView: View {
     let catalogue: Catalogue
@@ -11,9 +11,9 @@ struct SettingsView: View {
     @AppStorage("apparence") private var appearance = "auto"
     @AppStorage(AppLanguage.preferenceKey) private var language = "auto"
     @State private var visitSize: Int64 = 0
+    @State private var collectionsSize: Int64 = 0
 
     var body: some View {
-        @Bindable var store = store
         @Bindable var narrator = narrator
         Form {
             Section {
@@ -58,22 +58,24 @@ struct SettingsView: View {
             }
 
             Section {
-                LabeledContent(L("Site", "Website", "Sitio"), value: Site.base.host ?? "")
-                LabeledContent(L("API Paquets", "Paquets API", "API Paquets"), value: Api.server.host ?? "")
-                Button {
-                    Task { await store.update() }
-                } label: {
-                    HStack {
-                        Label(L("Recharger le musée", "Reload the museum", "Recargar el museo"), systemImage: "arrow.triangle.2.circlepath")
-                        Spacer()
-                        if store.updating { ProgressView() }
-                    }
+                if store.loadingCollections {
+                    HarvestStatus()
+                } else {
+                    LabeledContent(L("Œuvres récupérées", "Works collected", "Obras recuperadas"), value: store.harvested.formatted())
                 }
-                .disabled(store.updating)
-                if let error = store.lastUpdateError {
-                    Text(L("Le site n'a pas répondu.", "The website did not respond.", "El sitio no ha respondido.") + " (\(error))")
+                if !store.harvest.stopped.isEmpty, !store.loadingCollections {
+                    Text(L("Certains musées n'ont pas répondu : la suite reprendra au même endroit.",
+                           "Some museums did not respond: the rest will resume from the same place.",
+                           "Algunos museos no han respondido: el resto continuará en el mismo punto."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    Button(L("Continuer", "Continue", "Continuar"), systemImage: "arrow.clockwise") {
+                        Task { await store.loadCollections() }
+                    }
+                }
+                LabeledContent(L("Place des collections", "Space used by the collections", "Espacio de las colecciones"), value: collectionsSize.formatted(.byteCount(style: .file)))
+                Button(L("Tout récupérer de nouveau", "Collect everything again", "Recuperar todo de nuevo"), role: .destructive) {
+                    Task { await store.restartCollections() }
                 }
                 LabeledContent(L("Mémoire de la visite", "Visit memory", "Memoria de la visita"), value: visitSize.formatted(.byteCount(style: .file)))
                 Button(L("Effacer la mémoire de la visite", "Clear the visit memory", "Borrar la memoria de la visita"), role: .destructive) {
@@ -83,11 +85,11 @@ struct SettingsView: View {
                     }
                 }
             } header: {
-                Text(L("L'API ARTEON", "The ARTEON API", "La API de ARTEON"))
+                Text(L("Les œuvres du monde", "The works of the world", "Las obras del mundo"))
             } footer: {
-                Text(L("Tout passe par l'API : le musée, ses images, les galeries 3D et les collections viennent du site ARTEON, et toutes les œuvres de chaque artiste de l'API Paquets, en direct des musées. Pendant la visite, une copie compressée (SQLite) évite de tout redemander ; elle est effacée quand on quitte ARTEON.",
-                       "Everything comes from the API: the museum, its images, the 3D galleries and the collections come from the ARTEON website, and all the works of each artist from the Paquets API, live from the museums. During the visit, a compressed copy (SQLite) avoids asking for everything again; it is erased when you leave ARTEON.",
-                       "Todo pasa por la API: el museo, sus imágenes, las galerías 3D y las colecciones vienen del sitio ARTEON, y todas las obras de cada artista de la API Paquets, en directo desde los museos. Durante la visita, una copia comprimida (SQLite) evita volver a pedirlo todo; se borra al salir de ARTEON."))
+                Text(L("ARTEON n'a besoin d'aucun serveur : l'application est le sien. Les expositions et leurs galeries 3D sont dans l'application ; les œuvres du monde et leurs images arrivent par Internet, directement des musées. Leur liste reste sur l'appareil et se met à jour chaque mois ; la récupération s'arrête en mode Données réduites.",
+                       "ARTEON needs no server: the app is its own. The exhibitions and their 3D galleries are in the app; the works of the world and their images arrive over the Internet, directly from the museums. Their list stays on the device and is updated every month; collecting pauses in Low Data Mode.",
+                       "ARTEON no necesita ningún servidor: la aplicación es el suyo. Las exposiciones y sus galerías 3D están en la aplicación; las obras del mundo y sus imágenes llegan por Internet, directamente de los museos. Su lista queda en el dispositivo y se actualiza cada mes; la recuperación se detiene en el modo de datos reducidos."))
             }
 
             Section {
@@ -129,9 +131,9 @@ struct SettingsView: View {
                        "The works on display are in the public domain: their artists died in 1955 or earlier, and they date from before 1931. Works still under copyright are never reproduced, only described. Reproductions: the museums' open collections (CC0) and Wikimedia Commons, with the author and licence of each freely licensed photograph; a mosaic made from a CC BY-SA photograph is shared under the same terms. 3D sculptures: Smithsonian Open Access (CC0).",
                        "Las obras expuestas son de dominio público: sus artistas murieron en 1955 o antes, y son anteriores a 1931. Las obras aún protegidas nunca se reproducen, solo se cuentan. Reproducciones: las colecciones abiertas de los museos (CC0) y Wikimedia Commons, con el autor y la licencia de cada fotografía con licencia libre; un mosaico hecho a partir de una fotografía CC BY-SA se comparte en las mismas condiciones. Esculturas en 3D: Smithsonian Open Access (CC0)."))
                     .font(.callout)
-                Text(L("ARTEON est un projet indépendant : les musées réels qui inspirent ses bâtiments n'y sont pas associés et ne l'ont pas approuvé. L'application n'a ni publicité, ni traceur, ni compte, et ne garde rien du musée sur l'appareil.",
-                       "ARTEON is an independent project: the real museums that inspire its buildings are not associated with it and have not endorsed it. The app has no ads, no trackers and no account, and keeps nothing of the museum on the device.",
-                       "ARTEON es un proyecto independiente: los museos reales que inspiran sus edificios no están asociados a él ni lo han aprobado. La aplicación no tiene publicidad, ni rastreadores, ni cuenta, y no guarda nada del museo en el dispositivo."))
+                Text(L("ARTEON est un projet indépendant : les musées réels qui inspirent ses bâtiments n'y sont pas associés et ne l'ont pas approuvé. L'application n'a ni publicité, ni traceur, ni compte, et vos choix restent sur l'appareil.",
+                       "ARTEON is an independent project: the real museums that inspire its buildings are not associated with it and have not endorsed it. The app has no ads, no trackers and no account, and your choices stay on the device.",
+                       "ARTEON es un proyecto independiente: los museos reales que inspiran sus edificios no están asociados a él ni lo han aprobado. La aplicación no tiene publicidad, ni rastreadores, ni cuenta, y sus elecciones quedan en el dispositivo."))
                     .font(.callout)
                 Link(destination: URL(string: "https://github.com/maxlestage/ARTEON")!) {
                     Label(L("Le code d'ARTEON (licence MIT)", "ARTEON's source code (MIT licence)", "El código de ARTEON (licencia MIT)"), systemImage: "chevron.left.forwardslash.chevron.right")
@@ -151,7 +153,10 @@ struct SettingsView: View {
             }
         }
         .navigationTitle(L("Réglages", "Settings", "Ajustes"))
-        .task { visitSize = await SessionStore.shared.size() }
+        .task(id: store.loadingCollections) {
+            visitSize = await SessionStore.shared.size()
+            collectionsSize = await Task.detached { HarvestFiles.standard.size() }.value
+        }
         .confirmationDialog(L("Effacer tous les favoris ?", "Clear all favourites?", "¿Borrar todos los favoritos?"), isPresented: $confirmFavorites, titleVisibility: .visible) {
             Button(L("Effacer les \(store.favorites.count) favoris", "Clear \(store.favorites.count) favourites", "Borrar \(store.favorites.count) favoritos"), role: .destructive) { store.clearFavorites() }
         }

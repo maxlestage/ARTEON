@@ -21,22 +21,6 @@ import Testing
         #expect(families[0].subjects[1].es == "Baroque")
         #expect(SubjectFamily.parse(Data("[]".utf8)).isEmpty)
     }
-
-    @Test func publishedSubjectsAreRead() throws {
-        let json = #"{"sujets": {"baroque": {"total": 2476, "image": "https://commons.wikimedia.org/wiki/Special:FilePath/a.jpg?width=250"}, "vide": {"image": null}}}"#
-        let published = PublishedSubject.parse(Data(json.utf8))
-        #expect(published["baroque"]?.total == 2476)
-        #expect(published["baroque"]?.image.hasSuffix("width=250") == true)
-        #expect(published["vide"] == nil)
-    }
-
-    @Test func aSubjectCatalogueGivesEachWorkItsArtist() throws {
-        let json = #"{"cle": "baroque", "total": 1, "musees": {"wikidata": 1}, "manquants": [], "oeuvres": [{"id": "wikidata-http://www.wikidata.org/entity/Q185372", "titre": "La Jeune Fille à la perle", "artiste": "Johannes Vermeer", "date": "1665", "annee": 1665, "technique": "", "musee": "wikidata", "vignette": "https://x/v.jpg", "image": "https://x/g.jpg", "lien": "http://www.wikidata.org/entity/Q185372", "fournisseur": "Mauritshuis", "rang": 60}]}"#
-        let catalogue = try JSONDecoder().decode(SubjectCatalogue.self, from: Data(json.utf8))
-        #expect(catalogue.total == 1)
-        #expect(catalogue.works.first?.artist == "Johannes Vermeer")
-        #expect(catalogue.works.first?.provider == "Mauritshuis")
-    }
 }
 
 /// Les catégories découvertes dans Wikidata, et leurs œuvres demandées en direct.
@@ -84,10 +68,10 @@ import Testing
             Subject(key: "baroque", fr: "Baroque", en: "Baroque", es: "Barroco", count: 50),
             Subject(key: "paysage", fr: "Paysage", en: "Landscape", es: "Paisaje", count: 5),
         ])
-        let tout = SubjectFamily.merged([a, b], ["paysage": PublishedSubject(total: 900, image: "")])
-        // Chacune une fois, des plus riches aux moins riches (les œuvres publiées d'abord) ; à
+        let tout = SubjectFamily.merged([a, b])
+        // Chacune une fois, des plus riches aux moins riches ; à
         // égalité, l'ordre des familles.
-        #expect(tout.map(\.subject.key) == ["paysage", "baroque", "gothique", "portrait"])
-        #expect(tout[1].family == "Styles")
+        #expect(tout.map(\.subject.key) == ["baroque", "gothique", "portrait", "paysage"])
+        #expect(tout[0].family == "Styles")
     }
 }

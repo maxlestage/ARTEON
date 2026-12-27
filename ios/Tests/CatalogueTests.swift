@@ -91,10 +91,10 @@ private func fixture() throws -> Catalogue {
     #expect(!CatalogueStore(defaults: defaults).isFavorite(key))
 }
 
-@Test func lesImagesSeTrouventSurLeSite() {
+@Test func lesImagesSontServiesParLApplication() {
     #expect(
         Site.url("tableaux/van-gogh/tournesols.jpg").absoluteString
-            == "https://arteon-a0yh.onrender.com/tableaux/van-gogh/tournesols.jpg"
+            == "arteon://musee/tableaux/van-gogh/tournesols.jpg"
     )
     #expect(Site.url("catalogue.json").lastPathComponent == "catalogue.json")
 }

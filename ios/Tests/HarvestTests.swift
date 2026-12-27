@@ -1,0 +1,228 @@
+// Le serveur de l'application et la moisson des musées, sans réseau : les réponses des musées
+// sont données par le test.
+
+import Foundation
+import Testing
+
+@testable import ARTEON
+
+private let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+
+private func folder() throws -> URL {
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("arteon-\(UUID().uuidString)", isDirectory: true)
+    try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+    return url
+}
+
+/// La vraie description des musées, telle que le dépôt la publie.
+private func realPlan() throws -> HarvestPlan {
+    try #require(HarvestPlan.parse(Data(contentsOf: root.appendingPathComponent("outils/monde/moisson.json"))))
+}
+
+/// Un musée imaginaire de `count` œuvres, deux par page.
+private func plan(version: Int = 1) throws -> HarvestPlan {
+    let json = """
+    {"musees":[{"cle":"essai","nom":"Essai","lots":["https://essai.org/?n={n}&o={offset}"],"par_page":2,"pause":0,"version":\(version),
+      "champs":{"id":"id","titre":"t","artiste":"a","date":"d","annee":"d","mort":"m","image":"i","type":"k"},
+      "exige":["image"],"vignette":"https://essai.org/{image}.jpg"}],
+     "categories":[["Peinture","painting"],["Estampe","\\\\bprint"]],
+     "affinage":[["Estampe japonaise",["Estampe"],null,"woodblock",null]]}
+    """
+    return try #require(HarvestPlan.parse(Data(json.utf8)))
+}
+
+private struct Refused: Error {}
+
+/// Le musée qui répond : `count` œuvres, et les demandes reçues.
+private actor FakeMuseum {
+    var count: Int
+    var failAt: Int?
+    private(set) var asked: [Int] = []
+
+    init(count: Int, failAt: Int? = nil) {
+        self.count = count
+        self.failAt = failAt
+    }
+
+    func set(count: Int? = nil, failAt: Int?) {
+        self.count = count ?? self.count
+        self.failAt = failAt
+    }
+
+    func answer(_ url: URL) throws -> Data {
+        let offset = Int(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "o" }?.value ?? "") ?? -1
+        asked.append(offset)
+        if let failAt, offset >= failAt { throw Refused() }
+        let works = (offset..<max(offset, min(offset + 2, count))).map {
+            #"{"id":"n \#($0)","t":"Œuvre \#($0)","a":"Monet","d":"1880","m":1926,"i":"img\#($0)","k":"Painting"}"#
+        }
+        return Data("[\(works.joined(separator: ","))]".utf8)
+    }
+}
+
+private func harvester(_ museum: FakeMuseum, _ folder: URL, version: Int = 1, lifetime: TimeInterval = 3600) throws -> Harvester {
+    Harvester(plan: try plan(version: version), files: HarvestFiles(folder: folder),
+              fetch: { url, _, _ in try await museum.answer(url) }, lifetime: lifetime, retries: [])
+}
+
+@Suite struct LocalServerTests {
+    @Test func theAppServesItsOwnMuseum() throws {
+        let museum = try folder(), updates = try folder()
+        defer { for f in [museum, updates] { try? FileManager.default.removeItem(at: f) } }
+        try FileManager.default.createDirectory(at: museum.appendingPathComponent("en/van-gogh/galerie"), withIntermediateDirectories: true)
+        try Data("page".utf8).write(to: museum.appendingPathComponent("en/van-gogh/galerie/index.html"))
+        try Data("ancien".utf8).write(to: museum.appendingPathComponent("a b.json"))
+        var server = LocalServer(root: museum)
+        let page = try #require(server.answer(Site.url("en/van-gogh/galerie/").path))
+        #expect(page.data == Data("page".utf8) && page.type.hasPrefix("text/html"))
+        #expect(server.answer("a b.json")?.type.hasPrefix("application/json") == true)
+        #expect(server.answer("absent.jpg") == nil && server.answer("en/") == nil)
+        // Rien hors du musée.
+        #expect(server.answer("../\(museum.lastPathComponent)/a b.json") == nil)
+        #expect(LocalServer.type(of: "wasm") == "application/wasm" && LocalServer.type(of: "js").hasPrefix("text/javascript"))
+        #expect(LocalServer(root: nil).answer("a b.json") == nil)
+        // Une mise à jour passe avant le fichier embarqué.
+        try Data("nouveau".utf8).write(to: updates.appendingPathComponent("a b.json"))
+        server.updates = updates
+        #expect(server.answer("a b.json")?.data == Data("nouveau".utf8))
+        #expect(server.embedded.answer("a b.json")?.data == Data("ancien".utf8))
+    }
+
+    @Test func updatesAreCheckedAndKeptForADay() async throws {
+        let target = try folder()
+        defer { try? FileManager.default.removeItem(at: target) }
+        let good = try Data(contentsOf: root.appendingPathComponent("outils/monde/moisson.json"))
+        #expect(Updates.isSound(good, "moisson.json", good))
+        #expect(!Updates.isSound(Data("<html>".utf8), "sujets.json", nil))
+        #expect(!Updates.isSound(Data("[]".utf8), "annuaire.json", good))
+        #expect(!Updates.isSound(Data(#"{"format":2,"musees":[{"cle":"a","lots":["b"]}]}"#.utf8), "moisson.json", nil))
+        let asked = FakeMuseum(count: 0)
+        for _ in 0..<2 {
+            await Updates.run(to: target, embedded: LocalServer(root: nil)) { url, _, _ in
+                _ = try await asked.answer(url)
+                return good
+            }
+        }
+        #expect(await asked.asked.count == Updates.files.count)
+        #expect(LocalServer(root: nil, updates: target).answer("monde/moisson.json")?.data == good)
+    }
+}
+
+@Suite struct HarvestTests {
+    @Test func everyWorkOfAMuseumIsCollectedAndKept() async throws {
+        let target = try folder()
+        defer { try? FileManager.default.removeItem(at: target) }
+        let museum = FakeMuseum(count: 5)
+        let h = try harvester(museum, target)
+        #expect(h.isNeeded())
+        await h.run { _ in }
+        let works = h.collected().works
+        #expect(works.map(\.title) == (0..<5).map { "Œuvre \($0)" })
+        #expect(works[1].id == "essai-n-1" && works[1].remoteID == "n 1")
+        #expect(works[1].year == 1880 && works[1].category == "Peinture" && works[1].thumbURL == "https://essai.org/img1.jpg")
+        #expect(h.collected().museums.map(\.count) == [5])
+        // Finie : rien n'est redemandé avant un mois.
+        #expect(!h.isNeeded())
+        await h.run { _ in }
+        #expect(await museum.asked == [0, 2, 4])
+    }
+
+    @Test func anInterruptedHarvestResumes() async throws {
+        let target = try folder()
+        defer { try? FileManager.default.removeItem(at: target) }
+        let museum = FakeMuseum(count: 6, failAt: 4)
+        let h = try harvester(museum, target)
+        await h.run { _ in }
+        #expect(h.collected().works.count == 4 && h.isNeeded())
+        await museum.set(failAt: nil)
+        await h.run { _ in }
+        #expect(h.collected().works.count == 6 && !h.isNeeded())
+        #expect(await museum.asked == [0, 2, 4, 4, 6])
+    }
+
+    @Test func aNewHarvestReplacesTheOldOneOnlyWhenComplete() async throws {
+        let target = try folder()
+        defer { try? FileManager.default.removeItem(at: target) }
+        let museum = FakeMuseum(count: 6)
+        await (try harvester(museum, target)).run { _ in }
+        // Un mois plus tard, le musée s'arrête en route : l'ancienne moisson reste entière.
+        let old = try harvester(museum, target, lifetime: 0)
+        await museum.set(failAt: 2)
+        await old.run { _ in }
+        #expect(old.collected().works.count == 6)
+        // Il ne rend presque plus rien : on garde l'ancienne aussi.
+        await museum.set(count: 1, failAt: nil)
+        await old.run { _ in }
+        #expect(old.collected().works.count == 6)
+        // Une œuvre de plus : la nouvelle la remplace.
+        await museum.set(count: 7, failAt: nil)
+        await old.run { _ in }
+        #expect(old.collected().works.count == 7)
+    }
+
+    @Test func aBrokenLineIsSkipped() throws {
+        let target = try folder()
+        defer { try? FileManager.default.removeItem(at: target) }
+        let files = HarvestFiles(folder: target)
+        let work = CollectionWork(id: "met-1", title: "Un", artist: "Monet", museum: "met")
+        try files.append([work], "met", pass: 1)
+        let file = target.appendingPathComponent("met-1.jsonl")
+        try (Data(contentsOf: file) + Data(#"["met-2","De"#.utf8)).write(to: file)
+        var next = work
+        next.id = "met-3"
+        try files.append([next], "met", pass: 1)
+        #expect(files.read("met", pass: 1).map(\.id) == ["met-1", "met-3"])
+        #expect(files.size() > 0)
+        files.erase()
+        #expect(files.read("met", pass: 1).isEmpty)
+    }
+
+    @Test func theRealMuseumsAreDescribed() throws {
+        let plan = try realPlan()
+        #expect(plan.museums.count >= 7)
+        #expect(Set(plan.museums.map(\.key)).count == plan.museums.count)
+        for m in plan.museums {
+            for lot in m.lots {
+                let address = lot.replacingOccurrences(of: "{n}", with: "10").replacingOccurrences(of: "{offset}", with: "0")
+                    .replacingOccurrences(of: "{apres}", with: "0")
+                #expect(URL(string: address)?.scheme == "https", "\(m.key) : \(address)")
+                #expect(!address.contains("{"), "\(m.key) : \(address)")
+            }
+            #expect(m.fields["id"] != nil && m.fields["titre"] != nil && !m.thumbnail.isEmpty && !m.licence.isEmpty)
+            // L'image en grand vient de la fiche, ou de la moisson.
+            #expect(m.record != nil || m.large != nil, "\(m.key)")
+        }
+        // Un lot par chiffre : 45 000 œuvres du Met en dix demandes.
+        #expect(plan.museum("met")?.lots.count == 10)
+    }
+
+    @Test func aRealAnswerIsReadAndFiltered() throws {
+        let chicago = try #require(try realPlan().museum("chicago"))
+        let rules = try plan().categories
+        let data = Data("""
+        {"data":[
+          {"id":28560,"title":"The Bedroom","artist_title":"Vincent van Gogh","artist_display":"Vincent van Gogh (Dutch, 1853–1890)","date_display":"1889","date_start":1889,"date_end":1889,"artwork_type_title":"Painting","image_id":"abc"},
+          {"id":2,"title":"<em>Vase</em>","artist_title":null,"artist_display":"Greek","date_display":"490-480 BCE","date_start":-490,"date_end":-480,"image_id":"def"},
+          {"id":3,"title":"Trop récente","artist_title":"X","artist_display":"American, 1900–1980","date_display":"1925","date_start":1925,"date_end":1925,"image_id":"ghi"},
+          {"id":4,"title":"Sans image","artist_title":"Y","date_display":"1700","image_id":null}]}
+        """.utf8)
+        let page = try #require(chicago.page(data, rules))
+        #expect(page.received == 4 && page.last == "4")
+        #expect(page.works.map(\.id) == ["chicago-28560", "chicago-2"])
+        #expect(page.works[0].category == "Peinture" && page.works[0].imageURL == nil)
+        #expect(page.works[1].title == "Vase" && page.works[1].artist == "Artiste inconnu" && page.works[1].year == -490)
+        #expect(chicago.page(Data("<html>".utf8), rules) == nil && chicago.page(Data(#"{"erreur":1}"#.utf8), rules) == nil)
+        // Le détail d'une œuvre, avec son image en grand.
+        let record = try #require(chicago.record)
+        let detail = Data(#"{"data":{"medium_display":"Oil on canvas","dimensions":"73 × 92 cm","description":null,"short_description":"<p>His room.</p>","image_id":"abc"}}"#.utf8)
+        let full = CollectionDetails.apply(detail, record, to: page.works[0])
+        #expect(full.medium == "Oil on canvas" && full.text == "His room." && full.imageURL?.contains("/abc/full/843,/") == true)
+    }
+
+    @Test func categoriesAreRefined() throws {
+        let rules = try plan().categories
+        #expect(rules.category(type: "Print", technique: "color woodblock print", title: "La Vague", origin: "Japan") == "Estampe japonaise")
+        #expect(rules.category(type: "Print", technique: "etching", title: "Melencolia", origin: "") == "Estampe")
+        #expect(rules.category(type: "", technique: "", title: "Painting", origin: "") == "Autres objets")
+    }
+}

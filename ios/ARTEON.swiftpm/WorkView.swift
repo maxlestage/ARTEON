@@ -336,8 +336,7 @@ struct OtherWorks: View {
     }
 }
 
-/// Partager une œuvre : sa page sur le site ARTEON (dans la langue de l'application) et son
-/// cartel.
+/// Partager une œuvre : son cartel, et la page de sa reproduction (Wikimedia Commons, un musée).
 struct ShareWorkButton: View {
     let exhibition: Exhibition
     let work: Work
@@ -350,8 +349,11 @@ struct ShareWorkButton: View {
     }
 
     var body: some View {
-        ShareLink(item: Site.page("\(exhibition.slug)/oeuvres/\(work.slug)/"), subject: Text(work.title), message: Text(caption)) {
-            Label(L("Partager", "Share", "Compartir"), systemImage: "square.and.arrow.up")
+        let label = Label(L("Partager", "Share", "Compartir"), systemImage: "square.and.arrow.up")
+        if let source = work.credit.flatMap({ URL(string: $0.source) }) {
+            ShareLink(item: source, subject: Text(work.title), message: Text(caption)) { label }
+        } else {
+            ShareLink(item: caption, subject: Text(work.title)) { label }
         }
     }
 }

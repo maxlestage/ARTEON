@@ -1,0 +1,64 @@
+# Feuille de route
+
+La suite d'ARTEON, en petites tâches. **La première case non cochée est la prochaine tâche.** Une
+tâche finie est cochée, avec la date et ce qui a été mesuré ; une tâche bloquée le dit et passe
+à la suivante.
+
+Règles, pour chaque tâche :
+
+- vérifier une source sur de vraies réponses avant de l'ajouter ; rien n'est inventé ;
+- domaine public seulement (artiste mort en 1955 au plus tard, œuvre d'avant 1931), licence et page
+  du musée gardées pour chaque œuvre ;
+- respecter les limites de chaque API (`pause` dans `moisson.json`) ;
+- ne casser ni les expositions ni le fonctionnement hors ligne ; `swift test` dans `ios/` et, si
+  du Rust change, `cargo test`, avant d'envoyer ;
+- aucune IA dans le produit.
+
+## 1. Plus d'œuvres et d'artistes
+
+- [ ] SMK (Copenhague) : `api.smk.dk` ne répondait pas depuis la machine de développement ;
+  vérifier l'entrée de `moisson.json` sur de vraies réponses.
+- [ ] Smithsonian American Art Museum : vérifier que les 10 lots de la requête Wikidata aboutissent.
+- [ ] Rijksmuseum (Amsterdam), par Wikidata ou son API ouverte : compter, puis ajouter.
+- [ ] Musée d'Orsay et Louvre, par Wikidata : compter, puis ajouter.
+- [ ] Musées de Paris et Nationalmuseum (Stockholm), par Wikidata : compter, puis ajouter.
+- [ ] National Gallery (Londres), Prado, Belvedere, Mauritshuis, Offices, par Wikidata.
+- [ ] Musées d'Asie, d'Afrique et d'Amérique latine : chercher les fonds ouverts, avec une image
+  libre, et ajouter les plus riches.
+- [ ] Annuaire des artistes : ajouter ceux que les nouvelles collections apportent.
+- [ ] Les artistes dont le nom varie d'un musée à l'autre : compléter `outils/monde/alias.json`.
+
+## 2. L'application
+
+- [ ] L'aile des œuvres liées dans la galerie 3D (`monde/donnees/expo-….json`) : l'application
+  la compose elle-même avec les œuvres récupérées.
+- [ ] Les expositions éphémères de la semaine, composées dans l'application.
+- [ ] La mémoire et la fluidité avec plusieurs centaines de milliers d'œuvres, sur un vrai iPad.
+
+## 3. ARTEON 2.0 (Rust, wgpu ; Web, iOS, VR)
+
+Le moteur actuel (`src/`, un seul crate) reste en service et sert de référence. Un crate n'est
+créé que lorsqu'il a un premier usage réel, dans cet ordre :
+
+| Ordre | Crate | Rôle | Dépend de |
+|---|---|---|---|
+| 1 | `arteon-core` | identifiants stables, œuvres, artistes, expositions, sources et licences | — |
+| 2 | `arteon-catalogue` | catalogue versionné, lecture des `exposition.toml` actuels | core |
+| 3 | `arteon-scene` | salles, murs, accrochage, parcours, collisions, sans affichage | core |
+| 4 | `arteon-render` | rendu wgpu et shaders WGSL | scene |
+| 5 | `arteon-web` | le client Web (WebAssembly) | render, catalogue |
+| 6 | `arteon-ios` | le pont vers SwiftUI | render, catalogue |
+| 7 | `arteon-xr` | la réalité virtuelle | render |
+
+- [ ] Audit : ce que fait chaque fichier de `src/` et le crate qui le recevra
+  (`documentation/architecture.md`).
+- [ ] Transformer le dépôt en espace de travail Cargo, sans déplacer le moteur actuel.
+- [ ] `arteon-core` : les types et leurs tests.
+- [ ] `arteon-catalogue` : lire toutes les expositions de `expositions/` et comparer le résultat
+  au catalogue actuel.
+- [ ] `arteon-scene` : la salle d'une exposition, comparée à `src/gallery.rs`.
+- [ ] `arteon-render` : une salle et ses tableaux avec wgpu, dans le navigateur.
+- [ ] Alpha : une exposition, trois plateformes, un seul moteur.
+- [ ] Flutter : relever ce qui n'existe que dans `flutter/`, le reprendre, puis retirer le dossier.
+
+Ensuite : Studio, atlas et chronologie du monde, communauté, éducation et conservation.

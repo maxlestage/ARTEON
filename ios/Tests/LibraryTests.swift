@@ -1,5 +1,5 @@
 // Les index du musée (artistes, chronologie, thèmes, collections), le jeu, l'audioguide et
-// le client de l'API. Sous Linux comme sur le simulateur.
+// le client des musées. Sous Linux comme sur le simulateur.
 
 import Foundation
 import Testing
@@ -13,18 +13,12 @@ private func fixture() throws -> Catalogue {
     return try Catalogue.decode(Data(contentsOf: url))
 }
 
-/// Le vrai catalogue, tel que l'API le sert (le site ARTEON), quand le réseau répond.
-private let live: Catalogue? = {
-    #if os(Linux)
-    // Le réseau de Foundation sous Linux plante parfois à la sortie des tests : ces
-    // vérifications tournent sur le Mac (xcodebuild test).
-    return nil
-    #else
-    guard let data = try? Data(contentsOf: URL(string: "https://arteon-a0yh.onrender.com/catalogue.json")!)
-    else { return nil }
-    return try? Catalogue.decode(data)
-    #endif
-}()
+/// Le musée embarqué, quand ios/preparer-musee.sh l'a rempli (la CI le fait).
+private let embedded = LocalServer(
+    root: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("ARTEON.swiftpm/Musee")
+)
+private let live: Catalogue? = embedded.answer("catalogue.json").flatMap { try? Catalogue.decode($0.data) }
 
 @Test func lesDatesDesCartelsSeLisent() {
     #expect(yearValue("1888") == 1888)
@@ -177,9 +171,9 @@ private let live: Catalogue? = {
     #expect(CatalogueStore(defaults: defaults).quizBest == 7)
 }
 
-/// Le vrai musée, tel que l'API le sert : les index couvrent tout.
+/// Le vrai musée embarqué : les index couvrent tout.
 @Test(.enabled(if: live != nil))
-func leVraiMuseeEnLigneEstComplet() throws {
+func leVraiMuseeEmbarqueEstComplet() throws {
     let c = try #require(live)
     #expect(c.exhibitions.count >= 50)
     #expect(c.workCount >= 500)
@@ -197,18 +191,10 @@ func leVraiMuseeEnLigneEstComplet() throws {
     #expect(c.search("nuit etoilee").contains { $0.1.slug == "nuit-etoilee" })
 }
 
-/// Les catalogues traduits du site (`en/catalogue.json`, `es/catalogue.json`), quand le
-/// réseau répond et qu'ils sont publiés.
-private let translated: [Catalogue] = {
-    #if os(Linux)
-    return []
-    #else
-    return AppLanguage.allCases.filter { $0 != .fr }.compactMap { language in
-        guard let data = try? Data(contentsOf: Site.url(language.catalogueFile)) else { return nil }
-        return try? Catalogue.decode(data)
-    }
-    #endif
-}()
+/// Les catalogues traduits du musée embarqué.
+private let translated: [Catalogue] = AppLanguage.allCases.filter { $0 != .fr }.compactMap { language in
+    embedded.answer(language.catalogueFile).flatMap { try? Catalogue.decode($0.data) }
+}
 
 @Test(.enabled(if: !translated.isEmpty))
 func lesCataloguesTraduitsSeLisent() throws {
@@ -288,32 +274,6 @@ private func worldFixture() throws -> WorldCollections {
     #expect(index.picks(5, day: 3).map(\.id) == index.picks(5, day: 3).map(\.id))
     #expect(first.key.exhibition == WorldCollections.favoritePrefix)
     #expect(c.works.allSatisfy { $0.imageURL?.hasPrefix("https://") == true })
-}
-
-/// Les collections telles que le site les publie : l'index, la liste, les vignettes.
-@Test func lesCollectionsDuSiteSeLisent() throws {
-    let index = Data("""
-    {"date":"2026-11-18","total":3,"parFichier":1000,
-     "musees":[{"cle":"chicago","nom":"Art Institute of Chicago","ville":"Chicago","couleur":"#b5121b","licence":"CC0","oeuvres":2},
-               {"cle":"met","nom":"Metropolitan Museum","ville":"New York","couleur":"#e4002b","licence":"CC0","oeuvres":1}],
-     "ids":["chicago-1","chicago-2","met-3"]}
-    """.utf8)
-    let list = Data("""
-    [["Les Iris","Vincent van Gogh","1889",1889,"Peinture",0,0.8],
-     ["Nymphéas","Claude Monet","",null,"Peinture",0,1.2],
-     ["La Vague","Katsushika Hokusai","vers 1831",1831,"Estampe",1,0.7,"https://images.metmuseum.org/v.jpg"]]
-    """.utf8)
-    let c = try WorldCollections.fromSite(index: index, list: list)
-    #expect(c.museums.map(\.key) == ["chicago", "met"])
-    #expect(c.museums.first?.site == "https://www.artic.edu")
-    #expect(c.works.count == 3)
-    #expect(c.works[0].thumbURL?.hasSuffix("monde/v/chicago-1.webp") == true)
-    #expect(c.works[2].thumbURL == "https://images.metmuseum.org/v.jpg")
-    #expect(c.works[1].date == nil && c.works[1].year == nil)
-    #expect(c.works[2].museum == "met" && c.works[2].position == 2)
-    let ix = CollectionIndex(c)
-    #expect(ix.works(.artist("Claude Monet")).count == 1)
-    #expect(ix.works(.search("vague")).first?.id == "met-3")
 }
 
 /// Le moteur générique des œuvres en direct : la règle du domaine public et les noms.

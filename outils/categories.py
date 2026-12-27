@@ -17,6 +17,26 @@ ios/ARTEON.swiftpm/Language.swift : une catégorie de plus ici s'ajoute là auss
 """
 
 import re
+
+# Les grandes catégories, d'après ce que dit le musée (type, technique) : la première qui convient.
+CATEGORIES = [
+    ("Peinture", r"painting|paintings|tempera|oil on|fresco|icon"),
+    ("Dessin", r"drawing|watercolor|watercolour|pastel|sketch|graphite|chalk"),
+    ("Estampe", r"\bprint|etching|engraving|woodcut|lithograph|woodblock|aquatint|mezzotint|ukiyo"),
+    ("Photographie", r"photograph|daguerreotype|albumen|gelatin silver|ambrotype|tintype|cyanotype"),
+    ("Sculpture", r"sculpture|statue|statuette|relief|bust|figure|figurine"),
+    ("Céramique", r"ceramic|porcelain|pottery|earthenware|stoneware|faience|vase|terracotta|ceramics"),
+    ("Textile et costume", r"textile|costume|dress|fabric|embroider|tapestr|lace|kimono|garment|carpet|rug"),
+    ("Mobilier", r"furniture|woodwork|chair|cabinet|table|desk"),
+    ("Verre", r"glass"),
+    ("Bijoux", r"jewel|ring|necklace|brooch|earring|pendant"),
+    ("Armes et armures", r"arms|armor|armour|sword|helmet|weapon|dagger"),
+    ("Livres et manuscrits", r"book|manuscript|folio|volume|codex|illuminat|calligraph"),
+    ("Monnaies et médailles", r"coin|medal|plaquette"),
+    ("Instruments de musique", r"musical|instrument"),
+    ("Orfèvrerie et métal", r"metalwork|silver|gold|bronze|metal|enamel"),
+]
+
 # Chaque règle : (nom, catégories d'origine, motif sur le titre, motif sur la technique, motif
 # sur l'origine). Une règle s'applique si l'œuvre est dans une des catégories d'origine, si son
 # origine convient (quand la règle en demande une), et si son titre ou sa technique convient.

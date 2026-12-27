@@ -25,7 +25,7 @@ import Testing
     #expect(AppLanguage.fr.catalogueFile == "catalogue.json")
     #expect(AppLanguage.en.catalogueFile == "en/catalogue.json")
     #expect(AppLanguage.es.catalogueFile == "es/catalogue.json")
-    let base = "https://arteon-a0yh.onrender.com/"
+    let base = "arteon://musee/"
     #expect(Site.page("van-gogh/galerie/", in: .fr).absoluteString == base + "van-gogh/galerie/")
     #expect(Site.page("van-gogh/galerie/", in: .en).absoluteString == base + "en/van-gogh/galerie/")
     #expect(Site.page("van-gogh/oeuvres/tournesols/", in: .es).absoluteString == base + "es/van-gogh/oeuvres/tournesols/")

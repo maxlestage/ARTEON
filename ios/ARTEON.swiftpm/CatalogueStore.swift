@@ -1,6 +1,6 @@
-// D'où vient le catalogue : tout passe par l'API (le site ARTEON et le serveur Paquets,
-// Api.swift), à chaque ouverture : rien du musée n'est gardé sur l'appareil. Seuls les
-// choix du visiteur y restent : favoris, œuvres vues, réglages, score du jeu.
+// Le musée de l'application : le catalogue embarqué (LocalServer.swift), les collections du
+// monde que l'application récupère elle-même chez les musées (Harvest.swift), et les choix du
+// visiteur : favoris, œuvres vues, réglages, score du jeu. Aucun serveur d'ARTEON.
 
 import Foundation
 import Observation
@@ -8,30 +8,14 @@ import Observation
 import FoundationNetworking
 #endif
 
-/// L'adresse du site, pour les mises à jour : l'application Heroku, ou une autre donnée au
-/// lancement par `-site https://…/` ou par la clé `ARTEONSite` de l'Info.plist.
+/// Les adresses du musée embarqué, servies par l'application elle-même.
 enum Site {
-    static let base: URL = {
-        let args = ProcessInfo.processInfo.arguments
-        if let i = args.firstIndex(of: "-site"), i + 1 < args.count,
-           let url = URL(string: args[i + 1]) {
-            return url
-        }
-        if let text = Bundle.main.object(forInfoDictionaryKey: "ARTEONSite") as? String,
-           let url = URL(string: text) {
-            return url
-        }
-        // Le site et le serveur Paquets sont la même application Heroku.
-        return Api.server
-    }()
+    static let base = URL(string: "\(LocalServer.scheme)://musee/")!
 
-    /// L'adresse complète d'un chemin du site (`tableaux/van-gogh/iris.jpg`).
+    /// L'adresse complète d'un chemin du musée (`tableaux/van-gogh/iris.jpg`).
     static func url(_ path: String) -> URL {
         URL(string: path, relativeTo: base)?.absoluteURL ?? base
     }
-
-    /// Tout passe par l'API : l'application est toujours en ligne.
-    static let neverOnline = false
 }
 
 @MainActor
@@ -43,31 +27,13 @@ final class CatalogueStore {
         case failed(String)
     }
 
-    /// D'où vient le catalogue affiché.
-    enum Source: Equatable {
-        /// Pas encore ouvert.
-        case bundled
-        /// L'API, à l'instant.
-        case online
-        /// (plus utilisé : rien n'est gardé sur l'appareil)
-        case saved
-    }
-
     private(set) var phase: Phase = .loading
-    private(set) var source: Source = .bundled
     private(set) var index: MuseumIndex?
     /// Les collections du monde (des dizaines de milliers d'œuvres), lues après le musée.
     private(set) var collections: CollectionIndex?
     private(set) var favorites: [WorkKey] = []
     /// Les œuvres regardées, la plus récente d'abord.
     private(set) var history: [WorkKey] = []
-    private(set) var updating = false
-    private(set) var lastUpdateError: String?
-
-    /// Chercher les nouveautés sur le site au lancement.
-    var updatesEnabled: Bool {
-        didSet { defaults.set(updatesEnabled, forKey: Keys.updates) }
-    }
     /// Le meilleur score du jeu.
     var quizBest: Int {
         didSet { defaults.set(quizBest, forKey: Keys.quizBest) }
@@ -78,7 +44,6 @@ final class CatalogueStore {
     private enum Keys {
         static let favorites = "favoris"
         static let history = "historique"
-        static let updates = "majEnLigne"
         static let quizBest = "meilleurScore"
     }
 
@@ -86,7 +51,6 @@ final class CatalogueStore {
         self.defaults = defaults
         favorites = (defaults.stringArray(forKey: Keys.favorites) ?? []).compactMap(WorkKey.init)
         history = (defaults.stringArray(forKey: Keys.history) ?? []).compactMap(WorkKey.init)
-        updatesEnabled = true
         quizBest = defaults.integer(forKey: Keys.quizBest)
     }
 
@@ -94,71 +58,110 @@ final class CatalogueStore {
         if case .ready(let c) = phase { c } else { nil }
     }
 
-    /// Rien du musée n'est gardé sur l'appareil.
-    var isBundled: Bool { false }
-
-    /// Ouvre le musée : le catalogue, demandé au site à chaque ouverture.
+    /// Ouvre le musée embarqué, puis les collections du monde.
     func load() async {
         if catalogue == nil {
             phase = .loading
-            await update()
-        }
-        if collections == nil {
-            // Les collections du monde (3,6 Mo) : un peu après, pour laisser le réseau aux
-            // images de l'accueil. Une page qui en a besoin plus tôt les demande elle-même.
-            Task {
-                try? await Task.sleep(for: .seconds(1.5))
-                await loadCollections()
+            do {
+                let catalogue = try await Self.decode(try await Api.museum(AppLanguage.current.catalogueFile))
+                index = await Task.detached(priority: .userInitiated) { MuseumIndex(catalogue) }.value
+                phase = .ready(catalogue)
+            } catch {
+                phase = .failed(L("Le musée embarqué est absent ou illisible : réinstallez ARTEON.",
+                                  "The built-in museum is missing or unreadable: please reinstall ARTEON.",
+                                  "El museo integrado falta o no se puede leer: vuelva a instalar ARTEON.") + " (\(error.localizedDescription))")
+                return
             }
         }
-        if catalogue == nil {
-            let message = L("ARTEON a besoin d'Internet : tout passe par l'API, rien n'est gardé sur l'appareil.",
-                            "ARTEON needs the Internet: everything comes from the API, nothing is kept on the device.",
-                            "ARTEON necesita Internet: todo pasa por la API, nada se guarda en el dispositivo.")
-            phase = .failed(lastUpdateError.map { "\(message) (\($0))" } ?? message)
-        }
+        await loadCollections()
     }
 
-    /// Demande le catalogue au site, dans la langue de l'application (`catalogue.json`,
-    /// `en/catalogue.json`, `es/catalogue.json`) ; garde l'actuel si le site ne répond pas.
-    func update() async {
-        guard !updating else { return }
-        updating = true
-        defer { updating = false }
-        do {
-            let data = try await Api.site(AppLanguage.current.catalogueFile)
-            let c = try await Self.decode(data)
-            await show(c, from: .online)
-            lastUpdateError = nil
-        } catch {
-            lastUpdateError = error.localizedDescription
-        }
-    }
+    // MARK: Les collections du monde
 
-    private func show(_ catalogue: Catalogue, from source: Source) async {
-        let index = await Task.detached(priority: .userInitiated) { MuseumIndex(catalogue) }.value
-        self.index = index
-        self.source = source
-        phase = .ready(catalogue)
-    }
+    /// Les collections sont-elles en train d'arriver, ou les musées n'ont-ils pas répondu ?
+    private(set) var loadingCollections = false
+    private(set) var collectionsError = false
+    /// Les œuvres gardées sur l'appareil, au fil de la moisson, et où en est chaque musée.
+    private(set) var harvested = 0
+    private(set) var harvest = HarvestProgress()
+    private var harvesting: Task<Void, Never>?
 
-    /// Les collections du monde, demandées au site (en arrière-plan : la liste est longue).
+    /// Les collections gardées sur l'appareil tout de suite, puis la suite de la moisson chez
+    /// les musées, en arrière-plan. Sans effet si elle est déjà en cours.
     func loadCollections() async {
-        guard collections == nil, !loadingCollections else { return }
-        loadingCollections = true
-        defer { loadingCollections = false }
-        // Les deux fichiers ensemble, pas l'un après l'autre.
-        async let indexFile = try? Api.site("monde/donnees/index.json")
-        async let listFile = try? Api.site("monde/donnees/liste.json")
-        guard let index = await indexFile, let list = await listFile
-        else { collectionsError = true; return }
-        collectionsError = false
-        collections = await Task.detached(priority: .utility) {
-            (try? WorldCollections.fromSite(index: index, list: list)).map(CollectionIndex.init)
-        }.value
+        guard harvesting == nil else { return }
+        let task = Task {
+            await runHarvest()
+            harvesting = nil
+        }
+        harvesting = task
+        await task.value
     }
 
-    /// L'annuaire de tous les artistes (des dizaines de milliers), demandé au site.
+    /// Arrête la moisson et attend qu'elle n'écrive plus ; elle reprendra au même endroit.
+    func stopCollections() async {
+        guard let harvesting else { return }
+        harvesting.cancel()
+        await harvesting.value
+    }
+
+    private func runHarvest() async {
+        await Updates.run()
+        guard let plan = await MuseumMemo.shared.plan() else { collectionsError = true; return }
+        let harvester = Harvester(plan: plan, files: .standard) { url, headers, timeout in
+            try await Api.network(url, headers: headers, timeout: timeout, background: true)
+        }
+        loadingCollections = true
+        collectionsError = false
+        harvest = HarvestProgress()
+        if collections == nil { await showCollections(harvester) }
+        if harvester.isNeeded() {
+            let start = harvested
+            var shown = harvested
+            // Seul le dernier état compte : ceux arrivés pendant qu'un index se fait sont sautés.
+            let (states, continuation) = AsyncStream.makeStream(of: HarvestProgress.self, bufferingPolicy: .bufferingNewest(1))
+            let work = Task.detached(priority: .utility) {
+                await harvester.run { continuation.yield($0) }
+                continuation.finish()
+            }
+            for await progress in states {
+                harvest = progress
+                harvested = start + progress.received
+                // L'index est refait quand la collection a grandi d'un tiers : souvent au début,
+                // rarement ensuite (il prend une seconde ou deux pour des centaines de milliers d'œuvres).
+                if harvested >= max(400, shown * 4 / 3) {
+                    shown = harvested
+                    await showCollections(harvester)
+                }
+            }
+            if Task.isCancelled { work.cancel() }
+            await work.value
+            if !Task.isCancelled { await showCollections(harvester) }
+        }
+        loadingCollections = false
+        collectionsError = collections == nil
+    }
+
+    private func showCollections(_ harvester: Harvester) async {
+        let index = await Task.detached(priority: .utility) { () -> CollectionIndex? in
+            let collections = harvester.collected()
+            return collections.works.isEmpty ? nil : CollectionIndex(collections)
+        }.value
+        guard !Task.isCancelled else { return }
+        collections = index
+        harvested = max(harvested, index?.count ?? 0)
+    }
+
+    /// Efface les œuvres gardées sur l'appareil et recommence la moisson.
+    func restartCollections() async {
+        await stopCollections()
+        await Task.detached { HarvestFiles.standard.erase() }.value
+        collections = nil
+        harvested = 0
+        await loadCollections()
+    }
+
+    /// L'annuaire de tous les artistes (des dizaines de milliers), embarqué avec le musée.
     private(set) var directory: [String: DirectoryArtist] = [:]
     private var loadingDirectory = false
 
@@ -166,19 +169,16 @@ final class CatalogueStore {
         guard directory.isEmpty, !loadingDirectory else { return }
         loadingDirectory = true
         defer { loadingDirectory = false }
-        guard let data = try? await Api.site("monde/annuaire.json") else { return }
+        guard let data = try? await Api.museum("monde/annuaire.json") else { return }
         directory = await Task.detached(priority: .utility) {
             Dictionary(DirectoryArtist.parse(data).map { ($0.key, $0) }, uniquingKeysWith: { a, b in a.works >= b.works ? a : b })
         }.value
     }
 
-    /// Les collections sont-elles en train d'arriver, ou le site n'a-t-il pas répondu ?
-    private(set) var loadingCollections = false
-    private(set) var collectionsError = false
-
     /// Le détail d'une œuvre des collections (technique, texte, image en grand…).
     func details(_ work: CollectionWork) async -> CollectionWork {
-        await CollectionDetails.shared.complete(work, perFile: collections?.collections.perFile ?? 1000)
+        guard let museum = await MuseumMemo.shared.plan()?.museum(work.museum) else { return work }
+        return await CollectionDetails.complete(work, museum)
     }
 
     // MARK: Favoris
@@ -221,8 +221,8 @@ final class CatalogueStore {
     }
 }
 
-/// Les octets des images : demandés au site (ou au musée), gardés en mémoire le temps de
-/// la visite seulement. Rien n'est écrit sur l'appareil.
+/// Les octets des images : lus dans le musée embarqué, ou demandés au musée qui conserve
+/// l'œuvre et gardés le temps de la visite.
 actor ImageStore {
     static let shared = ImageStore()
 
@@ -239,11 +239,13 @@ actor ImageStore {
     /// autres (et Wikimedia en refusait une partie).
     private let turns = Turns(limit: 8)
 
-    /// Les octets d'une image du site (`tableaux/van-gogh/iris.jpg`) ou d'une adresse complète.
+    /// Les octets d'une image du musée embarqué (`tableaux/van-gogh/iris.jpg`) ou d'une adresse complète.
     /// `nil` aussi quand la tâche est annulée avant son tour (l'image a quitté l'écran).
     func data(for path: String) async -> Data? {
         let absolute = path.hasPrefix("https://") || path.hasPrefix("http://")
         let url = absolute ? (URL(string: path) ?? Site.url(path)) : Site.url(path)
+        // Le musée embarqué répond tout de suite, sans prendre le tour d'un téléchargement.
+        if url.scheme == LocalServer.scheme { return try? await Api.data(url) }
         if let data = memory.object(forKey: url as NSURL) { return data as Data }
         if let task = running[url] { return await task.value }
         guard await turns.enter() else { return nil }

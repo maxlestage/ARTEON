@@ -1,5 +1,5 @@
-// La mémoire de la visite : tout ce que l'application reçoit de l'API (le catalogue, les
-// collections, le catalogue de chaque artiste, les images) est gardé pendant la visite dans
+// La mémoire de la visite : tout ce que l'application reçoit des musées (le catalogue de chaque
+// artiste, les fiches, les images) est gardé pendant la visite dans
 // une base SQLite, compressé (LZFSE), pour ne pas le redemander. La base est dans le
 // dossier temporaire de l'application et elle est effacée quand on quitte ARTEON (et, par
 // précaution, à chaque ouverture) : rien ne reste sur l'appareil d'une visite à l'autre.

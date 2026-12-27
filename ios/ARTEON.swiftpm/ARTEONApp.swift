@@ -1,5 +1,5 @@
-// ARTEON sur iPad et iPhone : le musée virtuel en SwiftUI. Tout passe par l'API (le site
-// ARTEON et le serveur Paquets) : rien du musée n'est gardé sur l'appareil. Les expositions, les œuvres et leurs
+// ARTEON sur iPad et iPhone : le musée virtuel en SwiftUI. L'application est son propre
+// serveur : le musée est embarqué, les œuvres du monde viennent directement des musées. Les expositions, les œuvres et leurs
 // notices, les artistes, la chronologie, les thèmes, le jeu, l'audioguide, le
 // diaporama, la recherche, les favoris, les images en grand et les galeries 3D.
 
@@ -40,12 +40,21 @@ struct ARTEONApp: App {
             // les favoris et l'historique restent (ils sont gardés dans les préférences).
             narrator.stop()
             AppLanguage.choose(preference: choice)
-            store = CatalogueStore()
+            let previous = store
+            Task {
+                // Une seule moisson à la fois écrit sur l'appareil.
+                await previous.stopCollections()
+                store = CatalogueStore()
+            }
         }
         .onChange(of: scenePhase) { _, phase in
             // On quitte ARTEON : la mémoire de la visite (SQLite) est effacée.
             if phase == .background {
                 Task { await SessionStore.shared.purge() }
+            }
+            // On y revient : la moisson interrompue par iOS reprend où elle en était.
+            if phase == .active, store.catalogue != nil {
+                Task { await store.loadCollections() }
             }
         }
     }
