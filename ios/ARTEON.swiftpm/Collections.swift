@@ -111,8 +111,6 @@ enum CollectionFilter: Hashable, Sendable {
     case all
 }
 
-/// Les index des collections, calculés une fois (en arrière-plan) : par musée, par
-/// catégorie, par siècle, par artiste, et le texte de recherche de chaque œuvre.
 /// Ce qui rattache une œuvre du monde à une exposition, au-delà de ses artistes
 /// (outils/monde/liens_expositions.json, les règles du site) : les armures n'ont pas d'auteur.
 struct WingRule: @unchecked Sendable {
@@ -177,6 +175,28 @@ struct WingRule: @unchecked Sendable {
     }
 }
 
+/// Une exposition éphémère : douze œuvres des collections du monde, pour une semaine.
+struct WeeklyShow: Hashable, Sendable, Identifiable {
+    enum Kind: Hashable, Sendable { case museum, artist, category }
+    var kind: Kind
+    var title: String
+    /// Tout le musée, l'artiste ou le genre dont elle est tirée.
+    var filter: CollectionFilter
+    var works: [CollectionWork]
+
+    var id: CollectionFilter { filter }
+
+    /// Le rang de la semaine d'un jour, et son dernier jour : elles commencent le lundi.
+    static func week(of date: Date, calendar: Calendar = .current) -> (number: Int, end: Date) {
+        let days = Int(((date.timeIntervalSince1970 + Double(calendar.timeZone.secondsFromGMT(for: date))) / 86_400).rounded(.down))
+        // Le 1er janvier 1970 était un jeudi.
+        let number = Int((Double(days + 3) / 7).rounded(.down))
+        return (number, calendar.date(byAdding: .day, value: number * 7 + 3 - days, to: date) ?? date)
+    }
+}
+
+/// Les index des collections, calculés une fois (en arrière-plan) : par musée, par
+/// catégorie, par siècle, par artiste, et le texte de recherche de chaque œuvre.
 struct CollectionIndex: Sendable {
     let collections: WorldCollections
     private let positions: [String: Int]
@@ -356,6 +376,45 @@ struct CollectionIndex: Sendable {
         case .artist(let name): displayArtist(name)
         case .search(let query): Lquote(query)
         }
+    }
+
+    /// Les expositions éphémères d'une semaine : deux musées, un artiste et un genre, douze œuvres
+    /// chacun. Chaque choix ne dépend que de la semaine et du nom tiré : une œuvre qui arrive
+    /// pendant la récolte ne rebat pas les cartes.
+    func weeklyShows(week: Int) -> [WeeklyShow] {
+        func rank(_ text: String) -> UInt64 {
+            var hash: UInt64 = 0xCBF2_9CE4_8422_2325
+            for byte in text.utf8 { hash = (hash ^ UInt64(byte)) &* 0x100_0000_01B3 }
+            var rng = SplitMix64(seed: hash &+ UInt64(truncatingIfNeeded: week) &* 0x9E37_79B9_7F4A_7C15)
+            return rng.next()
+        }
+        let unknown = ArtistKey.of("Artiste inconnu")
+        /// Douze œuvres avec image et titre, deux au plus d'un même artiste s'il y en a plusieurs.
+        func hang(_ works: [CollectionWork], perArtist: Int) -> [CollectionWork] {
+            let ranked = works.filter { $0.thumbURL != nil && $0.title != "Sans titre" }
+                .map { (rank: rank($0.id), work: $0) }.sorted { ($0.rank, $0.work.id) < ($1.rank, $1.work.id) }
+            var (hung, artists, titles): ([CollectionWork], [String: Int], Set<String>) = ([], [:], [])
+            for (_, work) in ranked where hung.count < 12 {
+                let artist = ArtistKey.of(work.artist)
+                guard artist == unknown || artists[artist, default: 0] < perArtist, titles.insert(folded(work.title)).inserted else { continue }
+                artists[artist, default: 0] += 1
+                hung.append(work)
+            }
+            return hung.count == 12 ? hung.sorted { ($0.year ?? .max, $0.id) < ($1.year ?? .max, $1.id) } : []
+        }
+        func draw(_ kind: WeeklyShow.Kind, _ filters: [(name: String, filter: CollectionFilter)], _ count: Int) -> [WeeklyShow] {
+            var shows: [WeeklyShow] = []
+            for (_, filter) in filters.map({ (rank($0.name), $0.filter) }).sorted(by: { $0.0 < $1.0 }) where shows.count < count {
+                let works = hang(works(filter), perArtist: kind == .artist ? 12 : 2)
+                if !works.isEmpty { shows.append(WeeklyShow(kind: kind, title: title(filter), filter: filter, works: works)) }
+            }
+            return shows
+        }
+        let museums = collections.museums.filter { $0.count >= 40 }.map { (name: $0.key, filter: CollectionFilter.museum($0.key)) }
+        let artists = byArtist.filter { $0.value.count >= 20 && artistKeys.contains($0.key) }
+            .map { (name: $0.key, filter: CollectionFilter.artist(collections.works[$0.value[0]].artist)) }
+        let genres = categories.filter { $0.count >= 100 && $0.name != "Autres objets" }.map { (name: $0.name, filter: CollectionFilter.category($0.name)) }
+        return draw(.museum, museums, 2) + draw(.artist, artists, 1) + draw(.category, genres, 1)
     }
 
     /// Des œuvres au hasard, les mêmes toute la journée.

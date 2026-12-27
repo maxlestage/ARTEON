@@ -31,6 +31,9 @@ final class CatalogueStore {
     private(set) var index: MuseumIndex?
     /// Les collections du monde (des dizaines de milliers d'œuvres), lues après le musée.
     private(set) var collections: CollectionIndex?
+    /// Les expositions éphémères de la semaine, composées avec ces collections, et leur dernier jour.
+    private(set) var weekly: [WeeklyShow] = []
+    private(set) var weekEnd = Date()
     private(set) var favorites: [WorkKey] = []
     /// Les œuvres regardées, la plus récente d'abord.
     private(set) var history: [WorkKey] = []
@@ -147,12 +150,16 @@ final class CatalogueStore {
     }
 
     private func showCollections(_ harvester: Harvester) async {
-        let index = await Task.detached(priority: .utility) { () -> CollectionIndex? in
+        let week = WeeklyShow.week(of: Date())
+        let (index, shows) = await Task.detached(priority: .utility) { () -> (CollectionIndex?, [WeeklyShow]) in
             let collections = harvester.collected()
-            return collections.works.isEmpty ? nil : CollectionIndex(collections)
+            guard !collections.works.isEmpty else { return (nil, []) }
+            let index = CollectionIndex(collections)
+            return (index, index.weeklyShows(week: week.number))
         }.value
         guard !Task.isCancelled else { return }
         collections = index
+        (weekly, weekEnd) = (shows, week.end)
         harvested = max(harvested, index?.count ?? 0)
     }
 

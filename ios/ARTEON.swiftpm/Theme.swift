@@ -36,6 +36,8 @@ enum Route: Hashable {
     case settings
     case building(String)
     case grandMuseum
+    /// Une exposition éphémère, avec ses œuvres : elle reste entière si la semaine change.
+    case weekly(WeeklyShow)
     case artists
     case worldCollections
     case collection(CollectionFilter)

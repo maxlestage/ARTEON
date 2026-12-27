@@ -62,7 +62,9 @@ Règles, pour chaque tâche :
 - [x] Les œuvres paraissent au fil de leur arrivée : l'écran suit toutes les trente secondes, une liste pas
   encore publiée est redemandée à l'ouverture suivante sans retenir les autres musées, et les listes de
   Wikidata sont relues chaque semaine (27 décembre 2026).
-- [ ] Les expositions éphémères de la semaine, composées dans l'application.
+- [x] Les expositions éphémères de la semaine, composées dans l'application, sans réseau : deux musées, un
+  artiste et un genre, douze œuvres chacun, du lundi au dimanche (0,09 s de calcul sur 310 587 œuvres,
+  27 décembre 2026) ; à revoir sur un iPad.
 - [ ] La mémoire : 321 417 œuvres prennent 105 Mo sur le disque et 345 Mo de mémoire une fois relues
   (mesuré sous Linux) ; mesurer sur un vrai iPad, puis réduire si besoin.
 

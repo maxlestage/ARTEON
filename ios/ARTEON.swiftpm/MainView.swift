@@ -190,6 +190,8 @@ struct RouteView: View {
             BuildingView(catalogue: catalogue, name: name)
         case .grandMuseum:
             GrandMuseumView(catalogue: catalogue)
+        case .weekly(let show):
+            WeeklyShowView(show: show)
         }
     }
 

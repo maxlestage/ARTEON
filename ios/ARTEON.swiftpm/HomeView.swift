@@ -60,6 +60,10 @@ struct HomeView: View {
                 ])
                 .padding(.horizontal)
 
+                if !store.weekly.isEmpty {
+                    WeeklyShowsRow(shows: store.weekly, end: store.weekEnd)
+                }
+
                 let recent = catalogue.works(Array(store.history.prefix(12)))
                 if !recent.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {

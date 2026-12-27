@@ -323,6 +323,50 @@ private func worldFixture() throws -> WorldCollections {
     #expect(rows.count == 30 && rows[0] == ["essai-29", "Œuvre 29", shown.artist, "1871"])
 }
 
+/// Les expositions éphémères : douze œuvres, les mêmes toute la semaine, d'autres la suivante.
+@Test func lesExpositionsEphemeresDurentUneSemaine() throws {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = try #require(TimeZone(identifier: "Europe/Paris"))
+    func day(_ d: Int, _ hour: Int) throws -> Date {
+        try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: d, hour: hour)))
+    }
+    // Du lundi 21 à minuit au dimanche 27 à 23 h.
+    let week = WeeklyShow.week(of: try day(21, 0), calendar: calendar)
+    #expect(WeeklyShow.week(of: try day(27, 23), calendar: calendar).number == week.number)
+    #expect(WeeklyShow.week(of: try day(28, 0), calendar: calendar).number == week.number + 1)
+    #expect(calendar.component(.day, from: week.end) == 27)
+
+    let fixture = try worldFixture()
+    let model = try #require(fixture.works.first)
+    func works(_ museum: String, _ count: Int) -> [CollectionWork] {
+        (0..<count).map { i in
+            var w = model
+            w.id = "\(museum)-\(i)"; w.museum = museum; w.title = i % 9 == 0 ? "Sans titre" : "Œuvre \(i)"; w.artist = "Artiste \(museum) \(i % 7)"
+            w.year = 1500 + i; w.category = i % 2 == 0 ? "Peinture" : "Estampe"; w.thumbURL = "https://exemple.org/\(i).jpg"
+            return w
+        }
+    }
+    func index(_ sizes: [Int]) -> CollectionIndex {
+        CollectionIndex(WorldCollections(version: 1, date: "", museums: sizes.indices.map { i in
+            var m = fixture.museums[0]
+            m.key = "m\(i)"; m.count = sizes[i]
+            return m
+        }, works: sizes.indices.flatMap { works("m\($0)", sizes[$0]) }))
+    }
+    let world = index([150, 150, 150, 12])
+    let shows = world.weeklyShows(week: week.number)
+    #expect(shows.map(\.kind) == [.museum, .museum, .artist, .category])
+    #expect(shows == world.weeklyShows(week: week.number))
+    #expect((1...4).contains { world.weeklyShows(week: week.number + $0) != shows })
+    for show in shows {
+        #expect(show.works.count == 12 && Set(show.works.map(\.title)).count == 12)
+        #expect(show.works.map { $0.year ?? 0 } == show.works.compactMap(\.year).sorted())
+        #expect(!show.works.contains { $0.title == "Sans titre" } && show.filter != .museum("m3"))
+        if show.kind != .artist { #expect(Dictionary(grouping: show.works, by: \.artist).values.allSatisfy { $0.count <= 2 }) }
+    }
+    #expect(index([12]).weeklyShows(week: 1).isEmpty)
+}
+
 /// Le moteur générique des œuvres en direct : la règle du domaine public et les noms.
 @Test func lesOeuvresEnDirectSuiventLaRegle() {
     #expect(LiveWorks.years("1606-07-15T00:00:00Z") == [1606])

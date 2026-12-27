@@ -596,3 +596,94 @@ struct CollectionZoom: View {
         .preferredColorScheme(.dark)
     }
 }
+
+// MARK: - Les expositions éphémères
+
+extension WeeklyShow {
+    var kicker: String {
+        switch kind {
+        case .museum: L("Un musée, douze œuvres", "One museum, twelve works", "Un museo, doce obras")
+        case .artist: L("Un artiste, douze œuvres", "One artist, twelve works", "Un artista, doce obras")
+        case .category: L("Un genre, douze œuvres", "One genre, twelve works", "Un género, doce obras")
+        }
+    }
+}
+
+/// Les expositions éphémères de la semaine, sur une ligne qui défile.
+struct WeeklyShowsRow: View {
+    let shows: [WeeklyShow]
+    let end: Date
+
+    var body: some View {
+        let day = end.formatted(.dateTime.day().month(.wide).locale(AppLanguage.current.locale))
+        VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                SectionTitle(L("Cette semaine seulement", "This week only", "Solo esta semana"))
+                Text(L("Des expositions éphémères, jusqu'au \(day)", "Pop-up exhibitions, until \(day)", "Exposiciones efímeras, hasta el \(day)"))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal)
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(spacing: 14) {
+                    ForEach(shows) { show in
+                        NavigationLink(value: Route.weekly(show)) { WeeklyShowCard(show: show) }
+                            .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal)
+            }
+            .scrollClipDisabled()
+        }
+    }
+}
+
+/// La carte d'une exposition éphémère : trois de ses œuvres, son nom dessous.
+struct WeeklyShowCard: View {
+    let show: WeeklyShow
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 2) {
+                ForEach([0, 5, 11].filter { $0 < show.works.count }, id: \.self) { CollectionThumb(work: show.works[$0]) }
+            }
+            .frame(height: 150)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(show.kicker)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Text(show.title)
+                    .font(.system(.headline, design: .serif))
+                    .lineLimit(2)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, minHeight: 78, alignment: .topLeading)
+        }
+        .frame(width: 290)
+        .card()
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Une exposition éphémère : ses douze œuvres, de la plus ancienne à la plus récente.
+struct WeeklyShowView: View {
+    let show: WeeklyShow
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text(show.kicker)
+                    .font(.headline)
+                    .foregroundStyle(.secondary)
+                CollectionGrid(works: show.works)
+                NavigationLink(value: Route.collection(show.filter)) {
+                    Label(L("Voir toutes les œuvres", "See all the works", "Ver todas las obras"), systemImage: "square.grid.2x2")
+                }
+                .buttonStyle(.glass)
+            }
+            .padding()
+        }
+        .background(Color(uiColor: .systemGroupedBackground))
+        .navigationTitle(show.title)
+    }
+}
