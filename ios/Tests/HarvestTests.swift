@@ -140,6 +140,13 @@ private func harvester(_ museum: FakeMuseum, _ folder: URL, version: Int = 1, li
         #expect(await museum.asked == [0, 2, 4, 4, 6])
     }
 
+    @Test func theYearOfAFullDateIsNotItsDay() {
+        #expect(HarvestMuseum.year("1 April 1830") == 1830)
+        #expect(HarvestMuseum.year("[between 1800 and 1899?]") == 1800)
+        #expect(HarvestMuseum.year("1st century") == 50)
+        #expect(HarvestMuseum.year("-562") == -562)
+    }
+
     @Test func namesWrittenBackwardsAreTurned() {
         #expect(HarvestMuseum.ordered("Scheidl, Franz Anton von, 1731-1801.") == "Franz Anton von Scheidl")
         #expect(HarvestMuseum.ordered("Depannemaeker, Pierre Joseph, active 1885.") == "Pierre Joseph Depannemaeker")

@@ -21,8 +21,8 @@ Règles, pour chaque tâche :
 - [x] Smithsonian American Art Museum : les 10 lots aboutissent (5 375 œuvres, 27 décembre 2026).
 - [x] 28 musées d'Europe et des États-Unis par Wikidata : Louvre, Orsay, Rijksmuseum, Prado, National
   Gallery (Londres), Offices, Ermitage, Vienne, Yale… : environ 112 000 œuvres (27 décembre 2026).
-- [ ] Wellcome Collection (Londres), par son API ouverte : 21 846 peintures, dessins et estampes d'avant
-  1931 comptés ; la moisson complète est en cours de vérification.
+- [x] Wellcome Collection (Londres), par son API ouverte : 21 730 peintures, dessins et estampes d'avant
+  1931, moisson complète mesurée (27 décembre 2026).
 - [ ] Rijksmuseum : son API ouverte compte 391 867 estampes, 49 155 dessins et 122 702 photographies avec
   image, mais la recherche ne donne que des identifiants et la moisson (OAI-PMH) répond en XML, par
   petites pages. Trop pour un téléphone : trouver un choix raisonnable, et lire le XML.

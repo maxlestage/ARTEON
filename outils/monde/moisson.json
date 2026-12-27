@@ -1,5 +1,5 @@
 {
- "_": "Les collections que l'application récupère elle-même, musée par musée, sans serveur (ios/ARTEON.swiftpm/Harvest.swift). Un musée de plus = une entrée, sans code. lots : les adresses à parcourir, l'une après l'autre, avec {n} (par_page), {offset} (0, n, 2n…), {page} (1, 2, 3…), {apres} (la dernière valeur du champ « curseur ») et {v} (chaque valeur de « valeurs » : un lot par valeur). {sparql} : la « requete », encodée. par_page absent : une seule page par lot. pause : les secondes entre deux pages. champs : où lire chaque valeur (« a.0.b », et « a|b » : b si a est vide, « a+b » : les deux). exige, egal, artiste_jusqua, vignette, lien : comme dans sources.json. vignette_remplace : un texte de l'adresse de la vignette, à remplacer par un autre. artiste_inverse : le musée écrit « Nom, Prénom, dates ». grande_remplace : comme vignette_remplace, pour la grande image. types : les mots du musée pour ses types d'objets, et leur équivalent anglais (pour la catégorie). grande : l'image en grand, si la fiche ne la donne pas. fiche : l'adresse du détail d'une œuvre ({id}), lue quand on l'ouvre. version : à augmenter quand on change la façon d'interroger un musée (il est alors redemandé). Règle commune : domaine public en Europe comme aux États-Unis (artiste mort en 1955 ou avant, œuvre d'avant 1931). Les règles de catégories sont ajoutées par outils/moisson.py. format : à augmenter seulement si une ancienne version de l'application ne saurait plus lire ce fichier (elle garde alors le sien).",
+ "_": "Les collections que l'application récupère elle-même, musée par musée, sans serveur (ios/ARTEON.swiftpm/Harvest.swift). Un musée de plus = une entrée, sans code. lots : les adresses à parcourir, l'une après l'autre, avec {n} (par_page), {offset} (0, n, 2n…), {page} (1, 2, 3…), {apres} (la dernière valeur du champ « curseur ») et {v} (chaque valeur de « valeurs » : un lot par valeur). {sparql} : la « requete », encodée. par_page absent : une seule page par lot. pause : les secondes entre deux pages. champs : où lire chaque valeur (« a.0.b », et « a|b » : b si a est vide, « a+b » : les deux). exige, egal, artiste_jusqua, vignette, lien : comme dans sources.json. vignette_remplace : des textes de l'adresse de la vignette, chacun suivi de son remplaçant. artiste_inverse : le musée écrit « Nom, Prénom, dates ». grande_remplace : comme vignette_remplace, pour la grande image. types : les mots du musée pour ses types d'objets, et leur équivalent anglais (pour la catégorie). grande : l'image en grand, si la fiche ne la donne pas. fiche : l'adresse du détail d'une œuvre ({id}), lue quand on l'ouvre. version : à augmenter quand on change la façon d'interroger un musée (il est alors redemandé). Règle commune : domaine public en Europe comme aux États-Unis (artiste mort en 1955 ou avant, œuvre d'avant 1931). Les règles de catégories sont ajoutées par outils/moisson.py. format : à augmenter seulement si une ancienne version de l'application ne saurait plus lire ce fichier (elle garde alors le sien).",
  "format": 1,
  "musees": [
   {
@@ -454,12 +454,20 @@
    "artiste_inverse": true,
    "vignette": "{image}",
    "vignette_remplace": [
+    "/thumbs/",
+    "/image/",
     "/full/300,/",
+    "/full/!400,400/",
+    "/full/!200,200/",
     "/full/!400,400/"
    ],
    "grande": "{image}",
    "grande_remplace": [
+    "/thumbs/",
+    "/image/",
     "/full/300,/",
+    "/full/!1280,1280/",
+    "/full/!200,200/",
     "/full/!1280,1280/"
    ],
    "lien": "https://wellcomecollection.org/works/{id}"

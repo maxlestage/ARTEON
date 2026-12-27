@@ -205,7 +205,9 @@ extension HarvestMuseum {
 
     /// Une année : un nombre (négatif avant notre ère), une date ISO, ou ce que dit le cartel.
     static func year(_ text: String) -> Int? {
-        let y = Int(text) ?? yearValue(text)
+        var y = Int(text) ?? yearValue(text)
+        // « 1 April 1830 » : le premier nombre est le jour.
+        if let day = y, (1...31).contains(day), let year = LiveWorks.years(text).first { y = year }
         guard let y, y != 0, y < 2100 else { return nil }
         return y
     }
@@ -229,9 +231,8 @@ extension HarvestMuseum {
         let known = types.filter { type.contains($0.key) }.map(\.value).joined(separator: " ")
         let title = LiveWorks.withoutTags(v("titre"))
         var thumb = LiveWorks.fill(thumbnail, values)
-        if thumbnailSwap.count == 2 { thumb = thumb.replacingOccurrences(of: thumbnailSwap[0], with: thumbnailSwap[1]) }
-        var full = large.map { LiveWorks.fill($0, values) }
-        if largeSwap.count == 2 { full = full?.replacingOccurrences(of: largeSwap[0], with: largeSwap[1]) }
+        thumb = Self.swapped(thumb, thumbnailSwap)
+        let full = large.map { Self.swapped(LiveWorks.fill($0, values), largeSwap) }
         let clean = Self.identifier(v("id"))
         return CollectionWork(
             id: "\(key)-\(clean)", title: title.isEmpty ? "Sans titre" : String(title.prefix(200)),
@@ -246,6 +247,11 @@ extension HarvestMuseum {
             museum: key, thumbURL: thumb,
             remoteID: clean == v("id") ? nil : v("id")
         )
+    }
+
+    /// Une adresse dont des textes sont remplacés : [ancien, nouveau, ancien, nouveau…].
+    private static func swapped(_ address: String, _ texts: [String]) -> String {
+        stride(from: 0, to: texts.count - 1, by: 2).reduce(address) { $0.replacingOccurrences(of: texts[$1], with: texts[$1 + 1]) }
     }
 
     /// « Goya, Francisco, 1746-1828. » → « Francisco Goya » ; un nom déjà dans l'ordre reste tel quel.
