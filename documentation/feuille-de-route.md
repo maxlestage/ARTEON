@@ -33,7 +33,15 @@ Règles, pour chaque tâche :
   image. L'application en lira 60 000, chaque artiste compris. Reste, une fois la liste publiée : remplacer le
   `rijksmuseum` de Wikidata par `rijks` dans `moisson.json`, traduire les types néerlandais, mesurer ; puis
   relever le plafond quand la mémoire de l'application aura baissé.
-- [ ] Musées de Paris (Petit Palais, Carnavalet…) et Louvre : même recherche dans leurs données ouvertes.
+- [ ] Musées de Paris : leur API demande une clé gratuite (vérifié le 27 décembre 2026) ; bloqué sans elle.
+- [x] Louvre : son site exclut les robots de ses images, donc rien n'y est récolté ; l'application garde
+  les œuvres du Louvre venues de Wikimedia Commons (27 décembre 2026).
+- [ ] Trois musées du Smithsonian en données ouvertes CC0 (`outils/listes_ouvertes.py`) : art asiatique
+  (4 703 œuvres), art africain (111), Cooper Hewitt (19 827 choisies sur 52 209), lues par le code de
+  l'application en 5 s (27 décembre 2026). Reste à voir leurs listes publiées par GitHub.
+- [ ] Walters (Baltimore), catalogue CC0 en CSV (github.com/WaltersArtMuseum/api-thewalters-org) : 20 940
+  œuvres avec image, dont des manuscrits islamiques et éthiopiens. Les vignettes font 1 Ko, trop floues :
+  trouver une taille moyenne, et ajouter sans doubler les tableaux déjà venus de Wikidata.
 - [x] 47 musées de plus par Wikidata (Munich, Tate, British Museum, Taipei, Tokyo, São Paulo,
   Wellington…) : 53 573 œuvres mesurées, 27 décembre 2026. En tout, environ 375 000 œuvres de 81
   musées, sans compter le SMK.

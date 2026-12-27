@@ -18,6 +18,7 @@ Rend 3 quand il reste à récolter. Bibliothèque standard de Python seulement.
 """
 
 import gzip
+import hashlib
 import json
 import re
 import sys
@@ -34,6 +35,7 @@ SERVICE = "https://data.rijksmuseum.nl/oai?verb=ListRecords&"
 PLAFOND = 60_000
 SEMAINE = 6 * 86400
 PAUSE = 0.5
+SCRIPT = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()[:12]
 N = {
     "oai": "http://www.openarchives.org/OAI/2.0/", "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
     "edm": "http://www.europeana.eu/schemas/edm/", "ore": "http://www.openarchives.org/ore/terms/",
@@ -153,10 +155,12 @@ def lire(dossier):
 def garder(sortie, oeuvres, etat):
     dossier = sortie / "_rijks"
     dossier.mkdir(parents=True, exist_ok=True)
+    etat["script"] = SCRIPT
     brut = "".join(json.dumps(oeuvres[k], ensure_ascii=False, separators=(",", ":")) + "\n" for k in sorted(oeuvres, key=int))
     (dossier / "brut.jsonl.gz").write_bytes(gzip.compress(brut.encode(), 9, mtime=0))
     (dossier / "etat.json").write_text(json.dumps(etat, indent=1) + "\n", encoding="utf-8")
-    choix = choisir(list(oeuvres.values()))
+    # La date telle qu'on l'affiche : « 1851–1902 », et non « 1851 ».
+    choix = [[*o, "–".join(dict.fromkeys(a for a in o[5:7] if a))] for o in choisir(list(oeuvres.values()))]
     if choix:
         (sortie / "rijks" / "etat.json").unlink(missing_ok=True)
         ecrire(sortie / "rijks", choix)
@@ -175,6 +179,9 @@ def main():
     fichier = sortie / "_rijks" / "etat.json"
     etat = json.loads(fichier.read_text(encoding="utf-8")) if fichier.exists() else {}
     if etat.get("fini") and debut - etat["fini"] < SEMAINE:
+        # Le choix a changé de forme : refait sur ce qui est gardé, sans rien redemander.
+        if etat.get("script") != SCRIPT and (oeuvres := lire(sortie / "_rijks")):
+            garder(sortie, oeuvres, etat)
         print("à jour")
         return
     oeuvres = lire(sortie / "_rijks")

@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Les œuvres de musées qui publient toutes leurs fiches en données ouvertes, sans clé, préparées
+par .github/workflows/listes.yml avec les listes Wikidata.
+
+  python3 outils/listes_ouvertes.py <dossier> [musée…]
+
+Dans <dossier>/ouvertes : <musée>/<décalage>.json, que lit l'application, et etat.json (date, nombre
+d'œuvres, empreinte). Une liste de moins de RECENTE jours n'est pas refaite, sauf si ce script a changé.
+
+Smithsonian Open Access (https://www.si.edu/openaccess, CC0) : 256 fichiers par musée, une fiche par
+ligne. Ne sont gardées que les œuvres dont l'image est CC0, d'avant 1931, dont tous les auteurs connus
+sont morts en 1955 ou avant ; une œuvre anonyme sans date est écartée. Bibliothèque standard de
+Python seulement.
+"""
+
+import hashlib
+import json
+import re
+import sys
+import time
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from liste_rijksmuseum import choisir
+from listes_wikidata import AGENT, DERNIERE_ANNEE, DERNIERE_MORT, contenu, ecrire
+
+RECENTE = 5
+SMITHSONIAN = "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/metadata/edan/"
+# Le code du musée chez le Smithsonian, et le nombre d'œuvres au plus (la mémoire d'un téléphone).
+MUSEES = {"art-asiatique": ("fsg", 20_000), "art-africain": ("nmafa", 20_000), "cooper-hewitt": ("chndm", 20_000)}
+AUTEURS = re.compile(r"artist|author|calligrapher|designer|engraver|etcher|maker|painter|photographer|potter|sculptor", re.I)
+INCERTAIN = re.compile(r"attributed|after |possibly|probably|style of|school|workshop|follower|circle|manner|copy|unknown|unidentified|undetermined|anonymous|\bartists?\b|orthodox", re.I)
+
+
+def demander(adresse):
+    for attente in (5, 30, None):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(adresse, headers={"User-Agent": AGENT}), timeout=60) as r:
+                return r.read().decode("utf-8")
+        except OSError:
+            if attente is None:
+                raise
+            time.sleep(attente)
+
+
+def annees(texte):
+    """« 100 BCE-100 CE » → (-100, 100) ; « 12th-13th century » → (1101, 1300) ; sinon (None, None)."""
+    texte = re.sub(r"[–—]", "-", texte).lower()
+    if "century" in texte or "centuries" in texte:
+        siecles = [(int(n), bool(av)) for n, av in re.findall(r"(\d{1,2})(?:st|nd|rd|th)\b(?:[^\d-]*?(b\.?c))?", texte)]
+        if not siecles:
+            return None, None
+        # « 3rd-2nd century BCE » : l'ère, dite à la fin, vaut pour les deux.
+        avant = siecles[-1][1]
+        bornes = [(-100 * n, -100 * n + 99) if avant or av else (100 * n - 99, 100 * n) for n, av in siecles]
+    else:
+        nombres = [(int(n), ere) for n, ere in re.findall(r"(?<![\d.])(\d{1,4})(?!\d|st|nd|rd|th)(?:s)?\s*(b\.?c|c\.?e|a\.?d)?", texte)]
+        nombres = [(n, ere) for n, ere in nombres if n >= 100 or ere or re.search(r"b\.?c", texte)]
+        if not nombres:
+            return None, None
+        derniere = nombres[-1][1]
+        bornes = [(-n, -n) if (ere or derniere).startswith("b") else (n, n) for n, ere in nombres]
+        if re.search(r"\d0s\b", texte) and bornes[-1][0] > 0:
+            bornes.append((bornes[-1][0] + 9, bornes[-1][0] + 9))
+    return min(b[0] for b in bornes), max(b[1] for b in bornes)
+
+
+def personne(texte):
+    """« Kenyon Cox, American, 1856–1919 » → (« Kenyon Cox », « 1856 », « 1919 »)."""
+    vie = re.search(r"(\d{4})\s*[-–—]\s*(?:ca\. |after |before )?(\d{4})", texte)
+    nom = re.split(r"\s*\(|,", texte, maxsplit=1)[0].strip()
+    # « Katsushika Hokusai 葛飾北斎 » : sans les caractères, pour retrouver le même artiste ailleurs.
+    nom = re.sub(r"(?<=[A-Za-zÀ-ÿ.'])\s+[\u3000-\u9fff\uac00-\ud7af\uf900-\ufaff]+$", "", nom)
+    ne = vie[1] if vie else (re.search(r"(?:born|b\.)\s*(\d{4})", texte) or ["", ""])[1]
+    return nom, ne, vie[2] if vie else ""
+
+
+def oeuvre(fiche):
+    c = fiche.get("content", {})
+    base, libre = c.get("descriptiveNonRepeating", {}), c.get("freetext", {})
+    images = [m["idsId"] for m in base.get("online_media", {}).get("media", [])
+              if m.get("type") == "Images" and m.get("usage", {}).get("access") == "CC0" and m.get("idsId")]
+    titre = re.sub(r"<[^>]+>|\s+", " ", base.get("title", {}).get("content", "")).strip()
+    # Sans page à lui, l'identifiant permanent (ark) de l'objet y mène.
+    page = re.search(r"/(?:object|id)/([\w.,-]+)/?$", base.get("record_link") or "") or re.search(r"/ark:/65665/(\w[\w-]+)$", base.get("guid", ""))
+    if not images or not titre or not page or not re.fullmatch(r"[\w.-]+", images[0]):
+        return None
+
+    def dire(champ, etiquettes=""):
+        return [x["content"].strip() for x in libre.get(champ, []) if x.get("content") and re.search(etiquettes, x.get("label", ""), re.I)]
+
+    noms = [x["content"] for x in libre.get("name", []) if x.get("content") and AUTEURS.search(x.get("label", ""))]
+    gens = [personne(n) for n in noms if not INCERTAIN.search(n)]
+    if any(mort and int(mort) > DERNIERE_MORT or not mort and ne and int(ne) > DERNIERE_MORT - 90 for _, ne, mort in map(personne, noms)):
+        return None
+    artiste, ne, mort = gens[0] if gens else ("", "", "")
+    dates = dire("date", r"^date")
+    debut, fin = annees(dates[0]) if dates else (None, None)
+    if fin is not None and fin > DERNIERE_ANNEE or fin is None and not mort:
+        return None
+    technique = re.sub(r"^Medium:\s*|(?<=\w)\s+(?=Technique:)", lambda m: "" if m[0].startswith("M") else " ; ", (dire("physicalDescription", "medium") or [""])[0])
+    types = list(dict.fromkeys(dire("objectType")))
+    return [page[1], titre[:200], artiste, ne, mort, "" if debut is None else str(debut), "" if fin is None else str(fin),
+            ", ".join(types[:3]), technique[:120], images[0], (dire("place") or [""])[0][:80],
+            (dates or [""])[0][:60]]
+
+
+def liste(code, plafond):
+    adresses = demander(f"{SMITHSONIAN}{code}/index.txt").split()
+    oeuvres = {}
+
+    def lire(adresse):
+        return [o for l in demander(adresse).splitlines() if l.strip() and (o := oeuvre(json.loads(l)))]
+
+    with ThreadPoolExecutor(8) as fils:
+        for lignes in fils.map(lire, adresses):
+            oeuvres.update((o[0], o) for o in lignes)
+    lignes = [oeuvres[k] for k in sorted(oeuvres)]
+    if len(lignes) > plafond:
+        # `choisir` range par numéro : le rang sert de numéro.
+        rangs = {str(i): o for i, o in enumerate(lignes)}
+        lignes = [rangs[o[0]] for o in choisir([[k, *o[1:]] for k, o in rangs.items()], plafond)]
+    return lignes, len(oeuvres)
+
+
+def main():
+    if len(sys.argv) < 2:
+        sys.exit(__doc__)
+    sortie = Path(sys.argv[1]) / "ouvertes"
+    sortie.mkdir(parents=True, exist_ok=True)
+    fichier = sortie / "etat.json"
+    etat = json.loads(fichier.read_text(encoding="utf-8")) if fichier.exists() else {}
+    script = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()[:12]
+    rate = 0
+    for cle in sys.argv[2:] or MUSEES:
+        avant = etat.get(cle, {})
+        if avant.get("script") == script and time.time() - avant.get("faite", 0) < RECENTE * 86400:
+            continue
+        try:
+            lignes, trouvees = liste(*MUSEES[cle])
+        except OSError as erreur:
+            print(f"::warning::{cle} : {erreur}", flush=True)
+            rate = 1
+            continue
+        # Une réponse amputée ne remplace pas une bonne liste.
+        if len(lignes) < avant.get("oeuvres", 1) / 2:
+            print(f"::warning::{cle} : {len(lignes)} œuvres, au lieu de {avant.get('oeuvres')}", flush=True)
+            rate = 1
+            continue
+        ecrire(sortie / cle, lignes)
+        etat[cle] = {"date": time.strftime("%Y-%m-%d", time.gmtime()), "oeuvres": len(lignes),
+                     "contenu": contenu(sortie / cle), "script": script, "faite": int(time.time())}
+        fichier.write_text(json.dumps(etat, indent=1) + "\n", encoding="utf-8")
+        print(f"{cle} : {len(lignes)} œuvres, sur {trouvees} libres", flush=True)
+    sys.exit(rate)
+
+
+if __name__ == "__main__":
+    main()

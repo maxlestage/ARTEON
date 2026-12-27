@@ -17,6 +17,7 @@ on:
   push:
     paths:
       - "outils/listes_wikidata.py"
+      - "outils/listes_ouvertes.py"
       - "outils/publier_listes.sh"
       - "outils/monde/wikidata.json"
       - ".github/workflows/listes.yml"
@@ -42,6 +43,10 @@ jobs:
           if git fetch --depth 1 origin listes; then
             git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/listes"
           fi
+
+      # Quelques minutes ; publiées avec celles de Wikidata.
+      - name: Les musées aux données ouvertes
+        run: python3 outils/listes_ouvertes.py "$RUNNER_TEMP/listes" || echo "::warning::Une liste ouverte manque"
 
       # Publiées toutes les vingt minutes : ce qui est fait sert tout de suite, et n'est pas perdu
       # si le temps manque pour la suite.
