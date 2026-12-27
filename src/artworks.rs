@@ -7,6 +7,8 @@
 //! `donnees/<nom>.bin`, lu par [`crate::data`]. Les coordonnées sont en mètres : x vers
 //! l'est, z vers le sud ; le visiteur entre par le sud et avance vers le nord.
 
+pub use arteon_core::plan::{DOOR_HEIGHT, Door, Side, WALL};
+
 /// Une exposition : ses textes, le plan de son musée et ses œuvres.
 #[derive(Clone, Copy, Debug)]
 pub struct Exhibition {
@@ -288,144 +290,8 @@ impl Exhibition {
 
 pub use arteon_core::years_in;
 
-/// Un mur d'une salle.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Side {
-    North,
-    South,
-    East,
-    West,
-}
-
-impl Side {
-    /// Son nom en français.
-    pub fn french(self) -> &'static str {
-        match self {
-            Side::North => "nord",
-            Side::South => "sud",
-            Side::East => "est",
-            Side::West => "ouest",
-        }
-    }
-
-    /// L'ordre des murs dans la visite d'une salle (en tournant depuis l'entrée sud).
-    pub fn order(self) -> u8 {
-        match self {
-            Side::West => 0,
-            Side::North => 1,
-            Side::East => 2,
-            Side::South => 3,
-        }
-    }
-
-    /// La direction vers la droite du visiteur qui regarde ce mur depuis la salle (x, z).
-    pub fn right(self) -> (f32, f32) {
-        match self {
-            Side::West => (0.0, -1.0),
-            Side::East => (0.0, 1.0),
-            Side::North => (1.0, 0.0),
-            Side::South => (-1.0, 0.0),
-        }
-    }
-
-    /// La direction qui va du mur vers l'intérieur de la salle (x, z).
-    pub fn inward(self) -> (f32, f32) {
-        match self {
-            Side::West => (1.0, 0.0),
-            Side::East => (-1.0, 0.0),
-            Side::North => (0.0, 1.0),
-            Side::South => (0.0, -1.0),
-        }
-    }
-
-    /// L'angle (autour de y) qui tourne +z vers l'intérieur de la salle.
-    pub fn facing(self) -> f32 {
-        use std::f32::consts::{FRAC_PI_2, PI};
-        match self {
-            Side::West => FRAC_PI_2,
-            Side::East => -FRAC_PI_2,
-            Side::North => 0.0,
-            Side::South => PI,
-        }
-    }
-
-    pub const ALL: [Side; 4] = [Side::West, Side::North, Side::East, Side::South];
-}
-
-/// Une porte, sur un mur, à `position` mètres du milieu du mur (vers la droite de qui
-/// le regarde depuis la salle).
-#[derive(Clone, Copy, Debug)]
-pub struct Door {
-    pub side: Side,
-    pub position: f32,
-    pub width: f32,
-}
-
 /// Une salle du musée, placée sur le plan.
-#[derive(Clone, Copy, Debug)]
-pub struct Room {
-    pub name: &'static str,
-    pub theme: &'static str,
-    /// La couleur des murs.
-    pub walls: [u8; 3],
-    /// Le centre de la salle.
-    pub x: f32,
-    pub z: f32,
-    /// Sa largeur (est-ouest), sa profondeur (nord-sud) et sa hauteur.
-    pub width: f32,
-    pub depth: f32,
-    pub height: f32,
-    /// Un couloir (des murs sombres, un liseré doré, pas d'arrêt de la visite).
-    pub corridor: bool,
-    /// Son numéro dans le fichier `.toml` (`salle = …`) ; 0 pour un couloir ajouté par
-    /// l'enfilade.
-    pub number: usize,
-    pub doors: &'static [Door],
-}
-
-/// L'épaisseur des murs, posés à l'intérieur de chaque salle contre sa limite.
-pub const WALL: f32 = 0.2;
-/// La hauteur des portes.
-pub const DOOR_HEIGHT: f32 = 3.0;
-
-impl Room {
-    /// La longueur d'un mur.
-    pub fn wall_length(&self, side: Side) -> f32 {
-        match side {
-            Side::North | Side::South => self.width,
-            Side::East | Side::West => self.depth,
-        }
-    }
-
-    /// Le point (x, z) sur la limite de la salle, au mur `side`, à `position` mètres de
-    /// son milieu.
-    pub fn point_on(&self, side: Side, position: f32) -> (f32, f32) {
-        let (rx, rz) = side.right();
-        let (cx, cz) = match side {
-            Side::North => (self.x, self.z - self.depth / 2.0),
-            Side::South => (self.x, self.z + self.depth / 2.0),
-            Side::East => (self.x + self.width / 2.0, self.z),
-            Side::West => (self.x - self.width / 2.0, self.z),
-        };
-        (cx + rx * position, cz + rz * position)
-    }
-
-    /// Le nombre de places numérotées d'un mur (une tous les 3 m environ).
-    pub fn places(&self, side: Side) -> u8 {
-        ((self.wall_length(side) / 3.3).floor() as u8).max(1)
-    }
-
-    /// Le point (x, z) est-il dans la salle, à plus de `margin` de ses limites ?
-    pub fn contains(&self, x: f32, z: f32, margin: f32) -> bool {
-        (x - self.x).abs() <= self.width / 2.0 - margin
-            && (z - self.z).abs() <= self.depth / 2.0 - margin
-    }
-
-    /// La hauteur des portes de la salle.
-    pub fn door_height(&self) -> f32 {
-        DOOR_HEIGHT.min(self.height - 0.3)
-    }
-}
+pub type Room = arteon_core::plan::Room<&'static str, &'static [Door]>;
 
 /// L'emplacement d'un tableau : une salle (son index dans `rooms`), un mur, la position
 /// du centre du tableau le long du mur et sa hauteur ; `place` est le numéro de la place

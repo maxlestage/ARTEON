@@ -1,0 +1,12 @@
+[package]
+name = "arteon-catalogue"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Lit les expositions d'ARTEON, leurs traductions et leurs plans."
+license = "MIT"
+
+[dependencies]
+arteon-core = { path = "../arteon-core" }
+serde = { version = "1", features = ["derive"] }
+toml = "1"

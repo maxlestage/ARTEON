@@ -8,9 +8,9 @@ cet audit ; le moteur actuel reste en service et sert de référence.
 
 | Fichier | Lignes | Tests | Ce qu'il fait | Destination |
 |---|---:|---:|---|---|
-| `artworks.rs` | 783 | 3 | les types : exposition, musée, salle, œuvre, notice, crédit ; les années d'un texte | `arteon-core` |
+| `artworks.rs` | 578 | 3 | les types : exposition, musée, œuvre, notice, crédit ; murs, portes et salles sont déjà dans `arteon-core` | `arteon-core` |
 | `langue.rs` | 277 | 2 | les six langues, celle de la page en cours | la liste des langues : `arteon-core` ; les textes de l'interface : `arteon-web` |
-| `build.rs` | 1 391 | — | lit et vérifie `expositions/*.toml`, place les salles, réduit images et modèles, écrit du Rust | lecture et vérification : `arteon-catalogue` ; `layout` (le plan) : `arteon-scene` |
+| `build.rs` | 872 | — | accroche les œuvres, réduit images et modèles, écrit du Rust ; la lecture des expositions, de leurs traductions et le plan des salles sont déjà dans `arteon-catalogue` | l'accrochage et ses vérifications : `arteon-catalogue` |
 | `catalogue.rs` | 263 | 2 | `catalogue.json`, que lit l'application iOS | `arteon-catalogue` |
 | `data.rs` | 103 | 0 | lit les mosaïques et les maillages (`donnees/*.bin`) | `arteon-catalogue` |
 | `texts.rs` | 127 | 0 | lit les textes longs avec le JSON du navigateur | `arteon-catalogue`, avec un lecteur JSON commun |
@@ -46,7 +46,8 @@ cet audit ; le moteur actuel reste en service et sert de référence.
 3. **Des mémoires globales.** `once_per_exhibition` reconnaît une exposition à l'adresse de ses
    données et ne rend jamais la mémoire ; `aile.rs` ne la rend pas non plus ; `tour::set_insets` règle les
    marges par une variable cachée. Dans `arteon-scene`, une valeur `Scene` gardera ces calculs.
-4. **`build.rs` fait quatre métiers** (lire, vérifier, placer, dessiner), sans test à lui.
+4. **`build.rs` fait encore deux métiers** (accrocher, dessiner), sans test à lui. Lire et placer les
+   salles sont passés dans `arteon-catalogue`, avec leurs tests.
 5. **`viewer.rs`, `ui.rs` et `main.rs` n'ont pas de test** : 4 459 lignes. Ils passeront en dernier.
 
 ## Comment comparer sans rien casser

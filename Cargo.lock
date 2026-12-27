@@ -149,6 +149,7 @@ checksum = "d3fb67a6e08acf24fdeccbac2cb6ac4305825bd1f117462e0e6f2f193345ad56"
 name = "arteon"
 version = "0.1.0"
 dependencies = [
+ "arteon-catalogue",
  "arteon-core",
  "eframe",
  "flate2",
@@ -156,7 +157,6 @@ dependencies = [
  "js-sys",
  "jsonwebtoken",
  "paquets",
- "serde",
  "serde_json",
  "tokio",
  "toml",
@@ -164,6 +164,15 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
+]
+
+[[package]]
+name = "arteon-catalogue"
+version = "0.1.0"
+dependencies = [
+ "arteon-core",
+ "serde",
+ "toml",
 ]
 
 [[package]]

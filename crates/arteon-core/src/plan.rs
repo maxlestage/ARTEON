@@ -1,6 +1,8 @@
-//! Le plan d'un musée : les salles placées sur le plan, leurs portes, et les murs qui
-//! en découlent. Les coordonnées sont en mètres : x vers l'est, z vers le sud (le
-//! visiteur entre par le sud et avance vers le nord, les z négatifs).
+//! Le plan d'un musée : les salles, leurs portes et leurs murs. Les coordonnées sont en mètres :
+//! x vers l'est, z vers le sud (le visiteur entre par le sud et avance vers le nord, les z
+//! négatifs).
+
+use std::ops::Deref;
 
 /// Un mur d'une salle.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -12,6 +14,7 @@ pub enum Side {
 }
 
 impl Side {
+    /// Le mur nommé dans un fichier (`mur = "nord"`).
     pub fn parse(text: &str) -> Option<Side> {
         match text.trim() {
             "nord" | "fond" => Some(Side::North),
@@ -22,24 +25,7 @@ impl Side {
         }
     }
 
-    pub fn name(self) -> &'static str {
-        match self {
-            Side::North => "North",
-            Side::South => "South",
-            Side::East => "East",
-            Side::West => "West",
-        }
-    }
-
-    pub fn french(self) -> &'static str {
-        match self {
-            Side::North => "nord",
-            Side::South => "sud",
-            Side::East => "est",
-            Side::West => "ouest",
-        }
-    }
-
+    /// Le mur d'en face.
     pub fn opposite(self) -> Side {
         match self {
             Side::North => Side::South,
@@ -49,8 +35,27 @@ impl Side {
         }
     }
 
-    /// La direction vers la droite du visiteur qui regarde ce mur depuis la salle :
-    /// c'est le sens des positions le long du mur.
+    /// Son nom en français.
+    pub fn french(self) -> &'static str {
+        match self {
+            Side::North => "nord",
+            Side::South => "sud",
+            Side::East => "est",
+            Side::West => "ouest",
+        }
+    }
+
+    /// L'ordre des murs dans la visite d'une salle (en tournant depuis l'entrée sud).
+    pub fn order(self) -> u8 {
+        match self {
+            Side::West => 0,
+            Side::North => 1,
+            Side::East => 2,
+            Side::South => 3,
+        }
+    }
+
+    /// La direction vers la droite du visiteur qui regarde ce mur depuis la salle (x, z).
     pub fn right(self) -> (f32, f32) {
         match self {
             Side::West => (0.0, -1.0),
@@ -59,10 +64,33 @@ impl Side {
             Side::South => (-1.0, 0.0),
         }
     }
+
+    /// La direction qui va du mur vers l'intérieur de la salle (x, z).
+    pub fn inward(self) -> (f32, f32) {
+        match self {
+            Side::West => (1.0, 0.0),
+            Side::East => (-1.0, 0.0),
+            Side::North => (0.0, 1.0),
+            Side::South => (0.0, -1.0),
+        }
+    }
+
+    /// L'angle (autour de y) qui tourne +z vers l'intérieur de la salle.
+    pub fn facing(self) -> f32 {
+        use std::f32::consts::{FRAC_PI_2, PI};
+        match self {
+            Side::West => FRAC_PI_2,
+            Side::East => -FRAC_PI_2,
+            Side::North => 0.0,
+            Side::South => PI,
+        }
+    }
+
+    pub const ALL: [Side; 4] = [Side::West, Side::North, Side::East, Side::South];
 }
 
-/// Une porte : sur un mur, à `position` mètres du milieu du mur (vers la droite de qui
-/// regarde le mur depuis la salle), large de `width`.
+/// Une porte, sur un mur, à `position` mètres du milieu du mur (vers la droite de qui
+/// le regarde depuis la salle).
 #[derive(Clone, Copy, Debug)]
 pub struct Door {
     pub side: Side,
@@ -70,28 +98,39 @@ pub struct Door {
     pub width: f32,
 }
 
-/// Une salle placée sur le plan.
-#[derive(Clone, Debug)]
-pub struct Room {
-    pub name: String,
-    pub theme: String,
+/// Une salle du musée, placée sur le plan.
+///
+/// Les textes et la liste des portes sont possédés quand le plan vient d'être lu, et des
+/// références `'static` dans le site, dont les expositions sont compilées.
+#[derive(Clone, Copy, Debug)]
+pub struct Room<T = String, D = Vec<Door>> {
+    pub name: T,
+    pub theme: T,
+    /// La couleur des murs.
     pub walls: [u8; 3],
+    /// Le centre de la salle.
     pub x: f32,
     pub z: f32,
+    /// Sa largeur (est-ouest), sa profondeur (nord-sud) et sa hauteur.
     pub width: f32,
     pub depth: f32,
     pub height: f32,
+    /// Un couloir (des murs sombres, un liseré doré, pas d'arrêt de la visite).
     pub corridor: bool,
-    pub doors: Vec<Door>,
-    /// Le numéro de la salle dans le fichier (0 : un couloir ajouté par l'enfilade).
+    /// Son numéro dans le fichier `.toml` (`salle = …`) ; 0 pour un couloir ajouté par
+    /// l'enfilade.
     pub number: usize,
+    pub doors: D,
 }
 
-/// L'épaisseur d'un mur (posé à l'intérieur de la salle, contre sa limite).
+/// L'épaisseur des murs, posés à l'intérieur de chaque salle contre sa limite.
 pub const WALL: f32 = 0.2;
+/// La largeur d'une porte, si le fichier n'en dit rien.
 pub const DOOR_WIDTH: f32 = 3.0;
+/// La hauteur des portes.
+pub const DOOR_HEIGHT: f32 = 3.0;
 
-impl Room {
+impl<T, D: Deref<Target = [Door]>> Room<T, D> {
     /// La longueur d'un mur.
     pub fn wall_length(&self, side: Side) -> f32 {
         match side {
@@ -100,8 +139,8 @@ impl Room {
         }
     }
 
-    /// Le point (x, z) du mur `side` à `position` mètres de son milieu, sur la limite de
-    /// la salle.
+    /// Le point (x, z) sur la limite de la salle, au mur `side`, à `position` mètres de
+    /// son milieu.
     pub fn point_on(&self, side: Side, position: f32) -> (f32, f32) {
         let (rx, rz) = side.right();
         let (cx, cz) = match side {
@@ -113,16 +152,16 @@ impl Room {
         (cx + rx * position, cz + rz * position)
     }
 
+    /// Le nombre de places numérotées d'un mur (une tous les 3 m environ).
+    pub fn places(&self, side: Side) -> u8 {
+        ((self.wall_length(side) / 3.3).floor() as u8).max(1)
+    }
+
     /// La position le long du mur `side` du point (x, z) qui est sur sa limite.
     pub fn position_of(&self, side: Side, x: f32, z: f32) -> f32 {
         let (cx, cz) = self.point_on(side, 0.0);
         let (rx, rz) = side.right();
         (x - cx) * rx + (z - cz) * rz
-    }
-
-    /// Le nombre de places numérotées d'un mur (une tous les 3 m environ).
-    pub fn places(&self, side: Side) -> u8 {
-        ((self.wall_length(side) / 3.3).floor() as u8).max(1)
     }
 
     /// La position (le long du mur) de la place `place` (1 à `places`), de gauche à droite.
@@ -149,6 +188,17 @@ impl Room {
             self.z + self.depth / 2.0,
         )
     }
+
+    /// Le point (x, z) est-il dans la salle, à plus de `margin` de ses limites ?
+    pub fn contains(&self, x: f32, z: f32, margin: f32) -> bool {
+        (x - self.x).abs() <= self.width / 2.0 - margin
+            && (z - self.z).abs() <= self.depth / 2.0 - margin
+    }
+
+    /// La hauteur des portes de la salle.
+    pub fn door_height(&self) -> f32 {
+        DOOR_HEIGHT.min(self.height - 0.3)
+    }
 }
 
 /// Deux salles se chevauchent-elles (plus que leur limite commune) ?
@@ -160,7 +210,7 @@ pub fn overlap(a: &Room, b: &Room) -> bool {
 
 /// La salle (autre que `except`) dont la limite opposée passe par le point (x, z) d'une
 /// porte du mur `side` : celle où mène la porte. Renvoie son index.
-pub fn room_behind(rooms: &[Room], except: usize, side: Side, x: f32, z: f32) -> Option<usize> {
+fn room_behind(rooms: &[Room], except: usize, side: Side, x: f32, z: f32) -> Option<usize> {
     rooms.iter().enumerate().position(|(i, r)| {
         if i == except {
             return false;
@@ -207,5 +257,56 @@ pub fn mirror_doors(rooms: &mut [Room]) {
     }
     for (j, door) in added {
         rooms[j].doors.push(door);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn salle(x: f32, z: f32, width: f32, depth: f32, doors: Vec<Door>) -> Room {
+        Room {
+            name: String::new(),
+            theme: String::new(),
+            walls: [0; 3],
+            x,
+            z,
+            width,
+            depth,
+            height: 4.0,
+            corridor: false,
+            number: 1,
+            doors,
+        }
+    }
+
+    #[test]
+    fn a_wall_is_measured_from_its_middle() {
+        let r = salle(10.0, -4.0, 8.0, 6.0, vec![]);
+        for side in Side::ALL {
+            for p in [-1.5, 0.0, 2.0] {
+                let (x, z) = r.point_on(side, p);
+                assert!((r.position_of(side, x, z) - p).abs() < 1e-5, "{side:?}");
+                assert!(r.contains(x, z, 0.0) && !r.contains(x, z, 0.1), "{side:?}");
+            }
+            // Les places vont de gauche à droite, à égale distance des deux bouts.
+            let n = r.places(side);
+            assert!((r.place_position(side, 1) + r.place_position(side, n)).abs() < 1e-5);
+        }
+    }
+
+    #[test]
+    fn a_door_is_declared_on_one_side_only() {
+        let porte = Door { side: Side::North, position: 1.0, width: 2.0 };
+        let mut rooms = [salle(0.0, 0.0, 10.0, 10.0, vec![porte]), salle(0.0, -10.0, 10.0, 10.0, vec![])];
+        assert!(!overlap(&rooms[0], &rooms[1]));
+        mirror_doors(&mut rooms);
+        let [d] = rooms[1].doors[..] else { panic!("{:?}", rooms[1].doors) };
+        assert_eq!((d.side, d.width), (Side::South, 2.0));
+        assert_eq!(rooms[1].point_on(d.side, d.position), rooms[0].point_on(Side::North, 1.0));
+        // Une seconde fois n'ajoute rien.
+        mirror_doors(&mut rooms);
+        assert_eq!((rooms[0].doors.len(), rooms[1].doors.len()), (1, 1));
+        assert!(overlap(&rooms[0], &salle(4.0, 4.0, 3.0, 3.0, vec![])));
     }
 }

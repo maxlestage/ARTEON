@@ -125,8 +125,13 @@ créé que lorsqu'il a un premier usage réel, dans cet ordre :
 - [x] Transformer le dépôt en espace de travail Cargo, sans déplacer le moteur actuel (27 décembre 2026 :
   45 tests passent, le site et sa version navigateur compilent).
 - [ ] `arteon-core` : les types et leurs tests. Faits et utilisés par le site : les langues, les années,
-  la règle du domaine public (`crates/arteon-core`). Restent les types des expositions, qui possèdent leurs données.
-- [ ] `arteon-catalogue` : lire toutes les expositions de `expositions/` et comparer le résultat
+  la règle du domaine public, les murs, les portes et les salles (`crates/arteon-core`). Restent les types des expositions, qui possèdent leurs données.
+- [x] `arteon-catalogue`, la lecture : les expositions, leurs cinq traductions et le plan de leurs salles,
+  lus par ce crate dans `build.rs` ; les 409 fichiers produits pour le site sont restés identiques, octet
+  pour octet (27 décembre 2026).
+- [x] Le site se reconstruit entièrement en moins d'une minute sur quatre cœurs : chaque mosaïque n'est plus
+  calculée qu'une fois pour les six langues, et tous les cœurs travaillent (27 décembre 2026).
+- [ ] `arteon-catalogue`, la suite : l'accrochage des œuvres et ses vérifications, puis produire `catalogue.json` et le comparer
   au catalogue actuel.
 - [ ] `arteon-scene` : la salle d'une exposition, comparée à `src/gallery.rs`.
 - [ ] `arteon-render` : une salle et ses tableaux avec wgpu, dans le navigateur.
