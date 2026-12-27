@@ -10,7 +10,7 @@ cet audit ; le moteur actuel reste en service et sert de référence.
 |---|---:|---:|---|---|
 | `artworks.rs` | 578 | 3 | les types : exposition, musée, œuvre, notice, crédit ; murs, portes et salles sont déjà dans `arteon-core` | `arteon-core` |
 | `langue.rs` | 277 | 2 | les six langues, celle de la page en cours | la liste des langues : `arteon-core` ; les textes de l'interface : `arteon-web` |
-| `build.rs` | 638 | — | réduit images et modèles, écrit du Rust ; lire les expositions et leurs traductions, placer les salles et accrocher les œuvres sont déjà dans `arteon-catalogue` | l'écriture : `arteon-catalogue`, quand il produira `catalogue.json` |
+| `build.rs` | 622 | — | réduit images et modèles, écrit du Rust ; lire les expositions et leurs traductions, placer les salles et accrocher les œuvres sont déjà dans `arteon-catalogue` | l'écriture : `arteon-catalogue`, quand il produira `catalogue.json` |
 | `catalogue.rs` | 298 | 3 | `catalogue.json`, que lit l'application iOS ; `arteon-catalogue` écrit déjà le même | `arteon-catalogue`, quand il mesurera les images |
 | `data.rs` | 103 | 0 | lit les mosaïques et les maillages (`donnees/*.bin`) | `arteon-catalogue` |
 | `texts.rs` | 127 | 0 | lit les textes longs avec le JSON du navigateur | `arteon-catalogue`, avec un lecteur JSON commun |
@@ -18,7 +18,7 @@ cet audit ; le moteur actuel reste en service et sert de référence.
 | `tour.rs` | 152 | 4 | la visite guidée d'`arteon-scene`, cadrée dans la part de l'écran que l'interface laisse libre | fait |
 | `aile.rs` | 483 | 2 | l'aile ajoutée pendant la visite | `arteon-scene` |
 | `editor.rs` | 385 | 3 | déplacer une œuvre, réécrire le `.toml` | `arteon-scene` (contrôles), `arteon-catalogue` (réécriture) |
-| `gallery.rs` | 1 539 | 5 | la scène 3D, sur le moteur de Paquets | marche, regard, œuvre visée : `arteon-scene` ; cadres, socles, lumières : `arteon-render` |
+| `gallery.rs` | 1 293 | 5 | la scène 3D, sur le moteur de Paquets ; les cadres viennent d'`arteon-scene` | matières, lumières, sculptures : `arteon-render` |
 | `surfaces.rs` | 189 | 2 | plâtre et parquet calculés | `arteon-render` |
 | `viewer.rs` | 854 | 0 | le navigateur : téléchargements, clavier, doigts, plein écran | `arteon-web` |
 | `ui.rs` | 1 004 | 0 | barre de visite, cartel, minicarte (egui) | `arteon-web` |

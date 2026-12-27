@@ -50,6 +50,7 @@ web-sys = { version = "0.3", features = [
 # build.rs : lit exposition.toml et transforme les images en mosaïques.
 [build-dependencies]
 arteon-core = { path = "crates/arteon-core" }
+arteon-scene = { path = "crates/arteon-scene" }
 arteon-catalogue = { path = "crates/arteon-catalogue" }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 serde_json = "1"

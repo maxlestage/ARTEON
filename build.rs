@@ -22,36 +22,19 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use arteon_catalogue::{AJOUTEES, Accrochage, Crochet, File, LANGUES, Lue, Matiere, Pose, Traductions, couleur, work_slug};
+use arteon_scene::Frame;
 
 /// Le nombre de triangles d'une sculpture dans le navigateur, au plus.
 const SCULPTURE_TRIANGLES: usize = 20_000;
 
-/// Les styles de cadre, et leur nom dans le code.
-const FRAMES: [(&str, &str); 9] = [
-    ("vitrine", "Showcase"),
-    ("dore", "Gilded"),
-    ("baroque", "Baroque"),
-    ("ebene", "Ebony"),
-    ("bois", "Wood"),
-    ("blanc", "White"),
-    ("noir", "Black"),
-    ("estampe", "Print"),
-    ("aucun", "Bare"),
-];
-
-fn frame_code(file: &str, value: &str, who: &str) -> &'static str {
-    FRAMES
-        .iter()
-        .find(|(name, _)| *name == value)
-        .map(|(_, code)| *code)
-        .unwrap_or_else(|| {
-            fail(
-                file,
-                format!(
-                    "{who} : cadre = \"{value}\" : dore, baroque, ebene, bois, blanc, noir, estampe, vitrine ou aucun"
-                ),
-            )
-        })
+/// Le cadre d'une œuvre, d'après son nom.
+fn cadre(file: &str, value: &str, who: &str) -> Frame {
+    Frame::parse(value).unwrap_or_else(|| {
+        fail(
+            file,
+            format!("{who} : cadre = \"{value}\" : dore, baroque, ebene, bois, blanc, noir, estampe, vitrine ou aucun"),
+        )
+    })
 }
 
 /// Le code Rust d'une notice.
@@ -109,6 +92,7 @@ fn cache_key(sources: &[PathBuf], slug: &str, file: &File) -> u64 {
         include_str!("crates/arteon-catalogue/src/plan.rs"),
         include_str!("crates/arteon-catalogue/src/traductions.rs"),
         include_str!("crates/arteon-core/src/plan.rs"),
+        include_str!("crates/arteon-scene/src/cadres.rs"),
     ] {
         code.hash(&mut h);
     }
@@ -475,7 +459,7 @@ fn exhibition(
         }
         let _ = writeln!(
             artworks,
-            "            Artwork {{ title: {:?}, slug: {:?}, artist: {:?}, year: {:?}, image: {:?}, technique: {:?}, collection: {:?}, note: {:?}, notice: {}, frame: Frame::{}, credit: Credit {{ author: {:?}, licence: {:?}, source: {:?} }}, \
+            "            Artwork {{ title: {:?}, slug: {:?}, artist: {:?}, year: {:?}, image: {:?}, technique: {:?}, collection: {:?}, note: {:?}, notice: {}, frame: Frame::{:?}, credit: Credit {{ author: {:?}, licence: {:?}, source: {:?} }}, \
              width: {:?}, height: {:?}, hook: Hook {{ room: {r}, side: Side::{:?}, position: {position:?}, center: {center:?}, place: {place} }}, \
              mosaic: Mosaic {{ cols: {cols}, rows: {rows}, palette: &[{palette_code}], offset: {offset} }} }},",
             art.titre.trim(),
@@ -498,7 +482,7 @@ fn exhibition(
                 &art.themes,
                 &art.anecdote
             ),
-            frame_code(
+            cadre(
                 name,
                 art.cadre.as_deref().unwrap_or(&file.exposition.cadre),
                 &who

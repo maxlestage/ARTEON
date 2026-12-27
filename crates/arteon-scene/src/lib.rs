@@ -8,8 +8,10 @@ use std::ops::Deref;
 
 use arteon_core::plan::{Door, Room, Side, WALL};
 
+mod cadres;
 mod visite;
 
+pub use cadres::{CANVAS_Z, Frame, Shape, frame_shapes, frame_width};
 pub use visite::{BODY, EYE, Focus, HALF_FOV_TAN, Pose, Scene, Screen, Stop, Tableau, distance_for, heading};
 
 /// Un pavé de la scène : sa taille, son centre, sa couleur ; `solid` s'il arrête le visiteur.

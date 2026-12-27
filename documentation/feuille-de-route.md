@@ -152,7 +152,11 @@ créé que lorsqu'il a un premier usage réel, dans cet ordre :
   identiques à l'ancien calcul sur 10 260 instants, trois formes d'écran (27 décembre 2026).
 - [ ] `arteon-scene`, la suite : l'aile ajoutée pendant la visite (`aile.rs`) et le déplacement d'une œuvre
   (`editor.rs`).
-- [ ] `arteon-render` : une salle et ses tableaux avec wgpu, dans le navigateur.
+- [x] `arteon-render`, le premier rendu : une exposition entière avec wgpu et des shaders WGSL (murs, parquet,
+  lampes, cadres, cartels, tableaux dans leurs vraies couleurs), dessinée hors écran ; un test place chaque
+  tableau et vérifie sa couleur (27 décembre 2026). `cargo run -p arteon-render --example capture`.
+- [ ] `arteon-render`, la suite : la même exposition dans une page du navigateur (WebGPU, sinon WebGL), les
+  sculptures, les cartels écrits, puis la comparaison avec le moteur actuel.
 - [ ] Alpha : une exposition, trois plateformes, un seul moteur.
 - [ ] Flutter : relever ce qui n'existe que dans `flutter/`, le reprendre, puis retirer le dossier.
 

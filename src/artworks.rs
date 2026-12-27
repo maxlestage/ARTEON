@@ -59,28 +59,7 @@ pub struct Museum {
     pub here: &'static str,
 }
 
-/// Le cadre d'un tableau.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Frame {
-    /// Doré, à moulures classiques.
-    Gilded,
-    /// Doré, large et sculpté.
-    Baroque,
-    /// Noir d'ébène, filet doré (les cadres hollandais).
-    Ebony,
-    /// Bois naturel, simple.
-    Wood,
-    /// Caisse blanche.
-    White,
-    /// Baguette noire, fine.
-    Black,
-    /// Passe-partout et baguette fine (estampes, dessins, miniatures).
-    Print,
-    /// Sans cadre : la toile seule.
-    Bare,
-    /// Vitrine murale, fond de velours (les objets).
-    Showcase,
-}
+pub use arteon_scene::Frame;
 
 /// D'où vient la reproduction d'une œuvre : son auteur, sa licence et son adresse.
 /// Vide pour une image du domaine public dont la source n'est pas notée.

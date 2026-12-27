@@ -1,0 +1,65 @@
+//! Les musées du dépôt, mis en triangles puis dessinés.
+
+mod commun;
+
+use arteon_render::{Modele, Regard};
+use arteon_scene::{Focus, Scene, Screen};
+
+/// Quelques musées très différents : un peintre, des estampes, des sculptures, un grand bâtiment.
+const MUSEES: [&str; 4] = ["van-gogh", "estampes-japonaises", "sculpture", "geants-xxe"];
+
+#[test]
+fn a_museum_becomes_sound_triangles() {
+    for slug in MUSEES {
+        let lue = commun::exposition(slug);
+        let (rooms, tableaux, statues, decor) = commun::accrocher(&lue);
+        let scene = Scene::new(&rooms, tableaux, statues);
+        let m = Modele::new(&scene, &decor);
+        assert_eq!(m.toiles.len(), scene.tableaux.len(), "{slug}");
+        assert!(m.lampes.len() >= rooms.len(), "{slug} : une salle sans lampe");
+        assert!(m.indices.iter().all(|&i| (i as usize) < m.sommets.len()), "{slug}");
+        for t in m.indices.chunks_exact(3) {
+            let [a, b, c] = [t[0], t[1], t[2]].map(|i| m.sommets[i as usize]);
+            let (u, v): ([f32; 3], [f32; 3]) =
+                (std::array::from_fn(|i| b.position[i] - a.position[i]), std::array::from_fn(|i| c.position[i] - a.position[i]));
+            // Chaque triangle se voit du côté de sa normale : sinon la carte ne le dessine pas.
+            let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+            let cote: f32 = (0..3).map(|i| n[i] * a.normale[i]).sum();
+            assert!(cote > 0.0, "{slug} : un triangle à l'envers en {:?}", a.position);
+        }
+    }
+}
+
+/// Chaque tableau se voit, à sa place, dans ses couleurs, et le mur autour n'est pas brûlé.
+#[test]
+fn every_painting_shows_its_colours() {
+    let Some(carte) = commun::carte() else {
+        eprintln!("aucune carte graphique : rien n'est dessiné");
+        return;
+    };
+    let lue = commun::exposition("van-gogh");
+    let accroche = commun::accrocher(&lue);
+    let (scene, mut rendu) = commun::preparer(&carte, &accroche);
+    let (w, h) = (192, 108);
+    let au_milieu = |rgba: &[u8]| -> [u8; 3] {
+        let i = ((h / 2 * w + w / 2) * 4) as usize;
+        [rgba[i], rgba[i + 1], rgba[i + 2]]
+    };
+    for i in 0..scene.tableaux.len() {
+        // Une couleur à chacun : un tableau pris pour un autre se verrait.
+        let peinte = [40 + (i * 53 % 180) as u8, 40 + (i * 97 % 180) as u8, 40 + (i * 31 % 180) as u8];
+        let [r, g, b] = peinte;
+        let points: Vec<u8> = [r, g, b, 255].repeat(8 * 8);
+        rendu.image(&carte.0, &carte.1, i, 8, 8, &points);
+        let arrivee = scene.time_of(Focus::Art(i)).expect("la visite passe devant chaque œuvre");
+        let regard: Regard = scene.tour_pose(arrivee + 1.0, Screen::PLAN).into();
+        let rgba = commun::dessiner(&carte, &mut rendu, (w, h), regard);
+        let vue = au_milieu(&rgba);
+        assert!((0..3).all(|c| vue[c].abs_diff(peinte[c]) <= 26), "tableau {i} : {vue:?} au lieu de {peinte:?}");
+        let brules = rgba.chunks_exact(4).filter(|p| p[..3] == [255; 3]).count();
+        assert!(brules * 50 < rgba.len() / 4, "tableau {i} : {brules} points tout blancs");
+    }
+    // Une image de la mauvaise taille est refusée, sans rien casser.
+    rendu.image(&carte.0, &carte.1, 0, 8, 8, &[0; 5]);
+    rendu.image(&carte.0, &carte.1, 10_000, 1, 1, &[0; 4]);
+}
