@@ -30,6 +30,14 @@ private struct EngineMuseum: Decodable, Sendable {
     var sculptures: [Sculpture]
 }
 
+/// Une œuvre de l'aile, comme la lit le moteur (`arteon_agrandir`).
+private struct EngineGuest: Encodable {
+    var slug, titre, artiste, annee: String
+    var image = ""
+    /// Largeur / hauteur.
+    var proportions: Double
+}
+
 /// Une image décodée : quatre octets par point (RGBA), ligne par ligne depuis le haut.
 private struct Pixels: Sendable {
     var width: Int
@@ -54,8 +62,11 @@ private struct Pixels: Sendable {
 
     /// Une image du musée embarqué, réduite si son plus grand côté dépasse `side`.
     static func read(_ path: String, side: Int) -> Pixels? {
-        guard let data = LocalServer.shared.answer(path)?.data,
-              let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        LocalServer.shared.answer(path).flatMap { decode($0.data, side: side) }
+    }
+
+    static func decode(_ data: Data, side: Int) -> Pixels? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
@@ -71,8 +82,12 @@ private struct Pixels: Sendable {
 final class EngineVisit {
     var free = false
     var paused = false
-    /// L'œuvre regardée, par son adresse dans l'exposition.
+    /// L'œuvre regardée, par son adresse dans l'exposition, ou son identifiant si elle est de l'aile.
     var focus: String?
+    /// Les œuvres des collections du monde accrochées dans l'aile, dans l'ordre.
+    var wing: [CollectionWork] = []
+    /// L'œuvre devant laquelle aller à la prochaine image.
+    @ObservationIgnored var target: String?
     var failure: String?
     /// La part de l'écran que l'interface couvre en bas, de 0 à 1.
     @ObservationIgnored var covered: Float = 0
@@ -97,6 +112,11 @@ final class EngineSceneView: UIView {
     private var museum: EngineMuseum?
     private var link: CADisplayLink?
     private var loading: Task<Void, Never>?
+    private var hanging: Task<Void, Never>?
+    /// Les œuvres du monde, pour l'aile ; `nil` tant qu'elles n'ont pas été lues.
+    var collections: CollectionIndex? {
+        didSet { hang() }
+    }
     private var last: CFTimeInterval?
     private var pixels = CGSize.zero
     private var seen: Int32 = -1
@@ -160,12 +180,19 @@ final class EngineSceneView: UIView {
         guard engine != nil else { return fail(Self.text(reason)) }
         self.museum = museum
         // De retour d'une fiche : la visite reprend devant la même œuvre.
-        if let focus = visit.focus, let i = slugs.firstIndex(of: focus) { arteon_aller(engine, UInt32(i)) }
+        visit.target = visit.focus
         let link = CADisplayLink(target: self, selector: #selector(draw(link:)))
         link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
         link.add(to: .main, forMode: .common)
         self.link = link
         load(museum)
+        hang()
+        if hanging == nil { forgetTarget() }
+    }
+
+    /// L'œuvre où retourner n'est pas dans cette visite : on reste où l'on est.
+    private func forgetTarget() {
+        if let target = visit.target, !slugs.contains(target) { visit.target = nil }
     }
 
     /// Un texte du moteur, terminé par un zéro.
@@ -183,6 +210,9 @@ final class EngineSceneView: UIView {
         link = nil
         loading?.cancel()
         loading = nil
+        hanging?.cancel()
+        hanging = nil
+        wing = []
         last = nil
         seen = -1
         if let engine { arteon_fermer(engine) }
@@ -190,9 +220,85 @@ final class EngineSceneView: UIView {
         museum = nil
     }
 
-    /// Les œuvres dans l'ordre du moteur : les tableaux, puis les sculptures.
+    /// Les œuvres accrochées dans l'aile de cette visite.
+    private var wing: [String] = []
+
+    /// Les œuvres dans l'ordre du moteur : les tableaux, ceux de l'aile, puis les sculptures.
     private var slugs: [String] {
-        (museum?.oeuvres.map(\.slug) ?? []) + (museum?.sculptures.map(\.slug) ?? [])
+        (museum?.oeuvres.map(\.slug) ?? []) + wing + (museum?.sculptures.map(\.slug) ?? [])
+    }
+
+    /// L'aile : des œuvres des collections du monde liées à l'exposition, accrochées pendant la visite une
+    /// fois leurs images arrivées. Sans Internet, ou sans mur libre, le musée reste comme il est.
+    private func hang() {
+        guard hanging == nil, engine != nil, let museum, let collections else { return }
+        let exhibition = exhibition
+        hanging = Task { [weak self] in
+            let works = await Task.detached(priority: .utility) {
+                let rule = LocalServer.shared.answer("monde/liens_expositions.json").flatMap { WingRule.of(exhibition.slug, in: $0.data) }
+                return collections.wing(of: exhibition, rule: rule, limit: 24)
+            }.value
+            let images = await Self.images(of: works)
+            let hung = works.filter { images[$0.id] != nil }
+            let guests = hung.map { work in
+                let image = images[work.id]!
+                return EngineGuest(slug: work.id, titre: work.title, artiste: displayArtist(work.artist), annee: Self.year(work),
+                                   proportions: Double(image.width) / Double(max(image.height, 1)))
+            }
+            guard !Task.isCancelled, let self, let engine, let data = try? JSONEncoder().encode(guests) else { return }
+            defer { forgetTarget() }
+            // Rien encore : d'autres œuvres arriveront peut-être des musées.
+            guard !guests.isEmpty else { return hanging = nil }
+            let done = data.withUnsafeBytes { arteon_agrandir(engine, $0.bindMemory(to: UInt8.self).baseAddress, data.count) }
+            guard done else { return }
+            wing = hung.map(\.id)
+            // Pour les captures d'écran : tout droit dans l'aile.
+            if UserDefaults.standard.bool(forKey: "aile") { visit.target = wing.first }
+            visit.wing = hung
+            seen = -1
+            for (k, work) in hung.enumerated() {
+                guard !Task.isCancelled, let engine = self.engine, let image = images[work.id] else { return }
+                let i = UInt32(museum.oeuvres.count + k)
+                arteon_image(engine, i, UInt32(image.width), UInt32(image.height), image.bytes)
+                if let label = Self.label(work.title, [displayArtist(work.artist), Self.year(work)]) {
+                    arteon_cartel(engine, i, UInt32(label.width), UInt32(label.height), label.bytes)
+                }
+                // Une œuvre par image de l'écran : la visite ne s'arrête pas pendant l'accrochage.
+                try? await Task.sleep(for: .milliseconds(16))
+            }
+        }
+    }
+
+    private static func year(_ work: CollectionWork) -> String { work.date ?? work.year.map(String.init) ?? "" }
+
+    /// Les vignettes de ces œuvres, celles qui arrivent en vingt secondes : un musée lent ne retient pas
+    /// les autres.
+    private static func images(of works: [CollectionWork]) async -> [String: Pixels] {
+        let (stream, arrived) = AsyncStream.makeStream(of: (String, Pixels?).self)
+        let tasks = works.map { work in
+            Task.detached(priority: .utility) {
+                var data: Data?
+                if let address = work.thumbURL { data = await ImageStore.shared.data(for: address) }
+                arrived.yield((work.id, data.flatMap { Pixels.decode($0, side: 512) }))
+            }
+        }
+        let limit = Task {
+            try? await Task.sleep(for: .seconds(20))
+            arrived.finish()
+        }
+        defer {
+            limit.cancel()
+            tasks.forEach { $0.cancel() }
+        }
+        var images: [String: Pixels] = [:]
+        var waiting = works.count
+        guard waiting > 0 else { return [:] }
+        for await (id, image) in stream {
+            images[id] = image
+            waiting -= 1
+            if waiting == 0 { break }
+        }
+        return images
     }
 
     /// Les cartels, les images et les sculptures, l'un après l'autre ; le décodage se fait hors du fil
@@ -204,7 +310,7 @@ final class EngineSceneView: UIView {
         let works = Dictionary(exhibition.works.map { ($0.slug, $0) }, uniquingKeysWith: { first, _ in first })
         loading = Task { [weak self] in
             for (i, painting) in museum.oeuvres.enumerated() {
-                guard let work = works[painting.slug], let label = Self.label(work) else { continue }
+                guard let work = works[painting.slug], let label = Self.label(work.title, [work.artistName, work.year]) else { continue }
                 guard !Task.isCancelled, let engine = self?.engine else { return }
                 arteon_cartel(engine, UInt32(i), UInt32(label.width), UInt32(label.height), label.bytes)
             }
@@ -225,8 +331,8 @@ final class EngineSceneView: UIView {
         }
     }
 
-    /// Le cartel d'un tableau, dans la langue de l'application : son titre, son artiste et son année.
-    private static func label(_ work: Work) -> Pixels? {
+    /// Le cartel d'un tableau, dans la langue de l'application : son titre, puis son artiste et son année.
+    private static func label(_ title: String, _ lines: [String]) -> Pixels? {
         let size = CGSize(width: 384, height: 240)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
@@ -239,11 +345,11 @@ final class EngineSceneView: UIView {
             let style = NSMutableParagraphStyle()
             style.paragraphSpacing = 8
             let text = NSMutableAttributedString(
-                string: work.title + "\n",
+                string: title + "\n",
                 attributes: [.font: UIFont.systemFont(ofSize: 30, weight: .semibold), .foregroundColor: ink, .paragraphStyle: style]
             )
             text.append(NSAttributedString(
-                string: [work.artistName, work.year].filter { !$0.isEmpty }.joined(separator: "\n"),
+                string: lines.filter { !$0.isEmpty }.joined(separator: "\n"),
                 attributes: [.font: UIFont.systemFont(ofSize: 24), .foregroundColor: ink]
             ))
             text.draw(with: CGRect(x: 24, y: 24, width: 336, height: 192),
@@ -266,6 +372,10 @@ final class EngineSceneView: UIView {
         asked.penche = visit.tilt
         (visit.jump, visit.turn, visit.tilt) = (0, 0, 0)
         arteon_bandes(engine, 0, visit.covered)
+        if let target = visit.target, let i = slugs.firstIndex(of: target) {
+            visit.target = nil
+            arteon_aller(engine, UInt32(i))
+        }
         let now = arteon_avancer(engine, Float(dt), &asked)
         if now == -2 {
             var reason = [CChar](repeating: 0, count: 512)
@@ -276,6 +386,8 @@ final class EngineSceneView: UIView {
         // Une seule fois par œuvre : l'écran se redessine quand elle change.
         if now != seen {
             seen = now
+            // De retour devant une œuvre de l'aile, qui n'est pas encore accrochée : elle reste celle qu'on regarde.
+            guard visit.target == nil else { return }
             let slugs = slugs
             if now >= 0, Int(now) < slugs.count { visit.focus = slugs[Int(now)] }
         }
@@ -285,9 +397,10 @@ final class EngineSceneView: UIView {
 private struct EngineScene: UIViewRepresentable {
     let exhibition: Exhibition
     let visit: EngineVisit
+    let collections: CollectionIndex?
 
     func makeUIView(context: Context) -> EngineSceneView { EngineSceneView(exhibition: exhibition, visit: visit) }
-    func updateUIView(_ view: EngineSceneView, context: Context) {}
+    func updateUIView(_ view: EngineSceneView, context: Context) { view.collections = collections }
 }
 
 /// Un joystick tactile : on marche dans la direction où l'on pousse.
@@ -326,7 +439,11 @@ struct EngineView: View {
     let exhibition: Exhibition
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(CatalogueStore.self) private var store
     @State private var visit = EngineVisit()
+
+    /// L'œuvre de l'aile que l'on regarde.
+    private var guest: CollectionWork? { visit.focus.flatMap { id in visit.wing.first { $0.id == id } } }
 
     private var work: Work? { visit.focus.flatMap { slug in exhibition.works.first { $0.slug == slug } } }
 
@@ -342,7 +459,7 @@ struct EngineView: View {
                     )
                     .foregroundStyle(.white)
                 } else {
-                    EngineScene(exhibition: exhibition, visit: visit)
+                    EngineScene(exhibition: exhibition, visit: visit, collections: store.collections)
                     controls
                         .padding(.bottom, screen.safeAreaInsets.bottom + 8)
                         .onGeometryChange(for: Double.self) { $0.size.height } action: { height in
@@ -355,8 +472,27 @@ struct EngineView: View {
         .onAppear { if reduceMotion { visit.paused = true } }
         .navigationTitle(exhibition.name)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if let first = visit.wing.first, guest == nil {
+                ToolbarItem(placement: .primaryAction) {
+                    Button(L("L'aile des collections du monde", "The world collections wing", "El ala de las colecciones del mundo"),
+                           systemImage: "globe") { visit.target = first.id }
+                }
+            }
+        }
         .toolbarVisibility(.hidden, for: .tabBar)
         .persistentSystemOverlays(.hidden)
+    }
+
+    private func plate(_ route: Route, _ title: String, _ byline: String) -> some View {
+        NavigationLink(value: route) {
+            VStack(spacing: 2) {
+                Text(title).font(.headline).lineLimit(1)
+                Text(byline).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+            }
+            .padding(.horizontal, 6)
+        }
+        .buttonStyle(.glass)
     }
 
     private var controls: some View {
@@ -368,14 +504,9 @@ struct EngineView: View {
                 }
             }
             if let work {
-                NavigationLink(value: Route.work(WorkKey(exhibition: exhibition.slug, work: work.slug))) {
-                    VStack(spacing: 2) {
-                        Text(work.title).font(.headline).lineLimit(1)
-                        Text(work.byline).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-                    }
-                    .padding(.horizontal, 6)
-                }
-                .buttonStyle(.glass)
+                plate(.work(WorkKey(exhibition: exhibition.slug, work: work.slug)), work.title, work.byline)
+            } else if let guest {
+                plate(.collectionWork(guest.id), guest.title, guest.byline)
             }
             HStack(spacing: 10) {
                 if !visit.free {

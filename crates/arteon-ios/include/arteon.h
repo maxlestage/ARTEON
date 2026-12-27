@@ -38,6 +38,13 @@ void arteon_taille(ArteonVisite *visite, uint32_t largeur, uint32_t hauteur);
 void arteon_bandes(ArteonVisite *visite, float haut, float bas);
 void arteon_aller(ArteonVisite *visite, uint32_t oeuvre);
 
+// Ajoute une aile au musée, où sont accrochées `oeuvres` (`taille` octets de JSON) à la suite de ses
+// tableaux : [{"slug", "titre", "artiste", "annee", "image", "proportions"}], où `proportions` est la
+// largeur divisée par la hauteur. Le visiteur reste où il est ; les sculptures gardent leur numéro pour
+// `arteon_sculpture`, mais leur rang d'œuvre suit celui des nouveaux tableaux. Rend false, et rien ne
+// change, s'il n'y a rien à accrocher ou aucun mur libre.
+bool arteon_agrandir(ArteonVisite *visite, const uint8_t *oeuvres, size_t taille);
+
 // Les images arrivent quand elles veulent : RGBA, quatre octets par point, largeur × hauteur × 4 octets.
 // Un cartel a les proportions 8 × 5.
 void arteon_image(ArteonVisite *visite, uint32_t tableau, uint32_t largeur, uint32_t hauteur, const uint8_t *rgba);

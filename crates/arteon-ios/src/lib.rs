@@ -5,7 +5,7 @@ use std::ffi::c_char;
 use std::panic::AssertUnwindSafe;
 use std::sync::Once;
 
-use arteon_scene::{Mode, Moves, Musee};
+use arteon_scene::{Invitee, Mode, Moves, Musee};
 
 /// Ce que demande le visiteur depuis la dernière image (`ArteonGestes`).
 #[repr(C)]
@@ -42,6 +42,11 @@ impl From<Gestes> for Moves {
 /// Le musée d'un `musee.json`.
 pub fn lire(octets: &[u8]) -> Result<Musee, String> {
     serde_json::from_slice(octets).map_err(|e| format!("musee.json : {e}"))
+}
+
+/// Les œuvres d'une aile, dans l'ordre où les accrocher ; aucune si le texte est illisible.
+pub fn invitees(octets: &[u8]) -> Vec<Invitee> {
+    serde_json::from_slice(octets).unwrap_or_default()
 }
 
 /// Écrit `texte` dans `tampon`, coupé entre deux lettres s'il est trop long, et terminé par un zéro.
@@ -116,7 +121,7 @@ impl<V> Tenue<V> {
 mod pont {
     use std::ffi::{c_char, c_void};
 
-    use super::{Gestes, Tenue, ecrire, lire, preter, tenter};
+    use super::{Gestes, Tenue, ecrire, invitees, lire, preter, tenter};
 
     type Visite = Tenue<arteon_render::Visite>;
 
@@ -208,6 +213,15 @@ mod pont {
     }
 
     /// # Safety
+    /// `visite` vient d'`arteon_ouvrir` ; `oeuvres` montre `taille` octets.
+    #[unsafe(no_mangle)]
+    pub unsafe extern "C" fn arteon_agrandir(visite: *mut Visite, oeuvres: *const u8, taille: usize) -> bool {
+        let Some(visite) = (unsafe { visite.as_mut() }) else { return false };
+        let invitees = invitees(unsafe { preter(oeuvres, taille) });
+        visite.faire(|v| v.agrandir(invitees, |_| String::new())).unwrap_or(false)
+    }
+
+    /// # Safety
     /// `visite` vient d'`arteon_ouvrir` ; `rgba` montre largeur × hauteur × 4 octets.
     #[unsafe(no_mangle)]
     pub unsafe extern "C" fn arteon_image(visite: *mut Visite, tableau: u32, largeur: u32, hauteur: u32, rgba: *const u8) {
@@ -267,6 +281,14 @@ mod tests {
     fn a_bad_museum_says_why() {
         assert!(lire(b"{}").unwrap_err().starts_with("musee.json"));
         assert!(lire(unsafe { preter(std::ptr::null(), 12) }).is_err());
+    }
+
+    #[test]
+    fn a_wing_comes_as_swift_writes_it() {
+        let texte = r#"[{"slug":"met-1","titre":"Iris","artiste":"","annee":"1890","image":"","proportions":1.25}]"#;
+        let aile = invitees(texte.as_bytes());
+        assert_eq!((aile.len(), aile[0].slug.as_str(), aile[0].proportions), (1, "met-1", 1.25));
+        assert!(invitees(b"[{}]").is_empty());
     }
 
     #[test]

@@ -2,14 +2,14 @@
 //! iOS (`arteon-ios`) n'y ajoutent que leur façon de donner la surface, les images et les gestes.
 
 use arteon_core::plan::Door;
-use arteon_scene::{Focus, Moves, Musee, Posee, Scene, Screen, Shape, VERSION_MUSEE, Visitor};
+use arteon_scene::{Focus, Invitee, Moves, Musee, Scene, Screen, Shape, VERSION_MUSEE, Visitor};
 
 use crate::{Decor, Matiere, Modele, Rendu, Volume, limites};
 
 /// Une visite en cours.
 pub struct Visite {
+    musee: Musee,
     scene: Scene<'static, String, Vec<Door>>,
-    sculptures: Vec<Posee>,
     visiteur: Visitor,
     rendu: Rendu,
     device: wgpu::Device,
@@ -43,13 +43,25 @@ impl Visite {
             .get_default_config(&carte, taille.0.max(1), taille.1.max(1))
             .ok_or("la carte graphique ne sait pas dessiner ici")?;
         surface.configure(&device, &reglages);
-        let decor = Decor { cadres: musee.oeuvres.iter().map(|o| o.cadre).collect() };
-        let sculptures = musee.sculptures.clone();
-        let scene = musee.into_scene();
-        let rendu = Rendu::new(&device, &queue, reglages.format, Modele::new(&scene, &decor));
+        let (scene, modele) = batir(&musee);
+        let rendu = Rendu::new(&device, &queue, reglages.format, modele);
         let visiteur = Visitor::new(&scene);
         let moteur = carte.get_info().backend;
-        Ok(Visite { scene, sculptures, visiteur, rendu, device, queue, surface, reglages, moteur, but: None, bandes: (0.0, 0.0) })
+        Ok(Visite { musee, scene, visiteur, rendu, device, queue, surface, reglages, moteur, but: None, bandes: (0.0, 0.0) })
+    }
+
+    /// Ajoute au musée une aile où sont accrochées `invitees`, à la suite de ses tableaux ; le visiteur
+    /// reste où il est. Faux, et rien ne change, s'il n'y a rien à accrocher ou aucun mur libre.
+    pub fn agrandir(&mut self, invitees: Vec<Invitee>, nom: impl Fn(usize) -> String) -> bool {
+        if !self.musee.agrandir(invitees, nom) {
+            return false;
+        }
+        // La visite guidée passe par l'aile en dernier : le début ne change pas (tests d'arteon-scene).
+        self.visiteur.t = self.visiteur.t.rem_euclid(self.scene.duration());
+        let (scene, modele) = batir(&self.musee);
+        self.scene = scene;
+        self.rendu.agrandir(&self.device, modele);
+        true
     }
 
     /// Ce qui dessine : WebGPU, WebGL, Metal…
@@ -74,7 +86,7 @@ impl Visite {
 
     /// Le maillage de la sculpture `i` est arrivé.
     pub fn sculpture(&mut self, i: usize, octets: &[u8]) -> Result<(), String> {
-        let s = self.sculptures.get(i).ok_or_else(|| format!("la sculpture {i} n'est pas du musée"))?;
+        let s = self.musee.sculptures.get(i).ok_or_else(|| format!("la sculpture {i} n'est pas du musée"))?;
         let forme = Shape::maillage(octets, s.statue.height).ok_or_else(|| format!("« {} » : maillage illisible", s.titre))?;
         let matiere = Matiere { couleur: s.couleur, rugosite: s.rugosite, metal: s.metal };
         self.rendu.sculpture(&self.device, i, &Volume { matiere, forme });
@@ -99,7 +111,7 @@ impl Visite {
         let tableaux = self.scene.tableaux.len();
         if i < tableaux {
             self.but = Some(Focus::Art(i));
-        } else if i - tableaux < self.sculptures.len() {
+        } else if i - tableaux < self.musee.sculptures.len() {
             self.but = Some(Focus::Sculpture(i - tableaux));
         }
     }
@@ -132,4 +144,12 @@ impl Visite {
             Focus::Sculpture(i) => Some(self.scene.tableaux.len() + i),
         }
     }
+}
+
+/// La scène d'un musée, et ses triangles.
+fn batir(musee: &Musee) -> (Scene<'static, String, Vec<Door>>, Modele) {
+    let decor = Decor { cadres: musee.oeuvres.iter().map(|o| o.cadre).collect() };
+    let scene = musee.clone().into_scene();
+    let modele = Modele::new(&scene, &decor);
+    (scene, modele)
 }

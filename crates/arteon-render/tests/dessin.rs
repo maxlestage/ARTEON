@@ -3,7 +3,7 @@
 mod commun;
 
 use arteon_render::{Matiere, Modele, Regard};
-use arteon_scene::{Focus, Screen};
+use arteon_scene::{Focus, Invitee, Screen};
 
 /// Quelques musées très différents : un peintre, des estampes, des sculptures, un grand bâtiment.
 const MUSEES: [&str; 4] = ["van-gogh", "estampes-japonaises", "sculpture", "geants-xxe"];
@@ -68,6 +68,39 @@ fn every_painting_shows_its_colours() {
     // Une image de la mauvaise taille est refusée, sans rien casser.
     rendu.image(&carte.0, &carte.1, 0, 8, 8, &[0; 5]);
     rendu.image(&carte.0, &carte.1, 10_000, 1, 1, &[0; 4]);
+}
+
+/// Une aile s'ajoute pendant la visite : ce qui est arrivé reste, et ses œuvres reçoivent leur image.
+#[test]
+fn a_wing_is_added_during_the_visit() {
+    let Some(carte) = commun::carte() else {
+        eprintln!("aucune carte graphique : rien n'est dessiné");
+        return;
+    };
+    let (mut musee, _) = commun::musee(&commun::exposition("van-gogh"));
+    let (_, mut rendu) = commun::preparer(&carte, &musee);
+    let avant = musee.oeuvres.len();
+    let taille = (192, 108);
+    let peindre = |rendu: &mut arteon_render::Rendu, i, [r, g, b]: [u8; 3]| rendu.image(&carte.0, &carte.1, i, 8, 8, &[r, g, b, 255].repeat(64));
+    peindre(&mut rendu, 0, [200, 60, 60]);
+    let invitee = |i| Invitee {
+        slug: format!("essai-{i}"),
+        titre: String::new(),
+        artiste: String::new(),
+        annee: String::new(),
+        image: String::new(),
+        proportions: 1.3,
+    };
+    assert!(musee.agrandir((0..14).map(invitee).collect(), |_| String::new()));
+    let scene = musee.scene();
+    rendu.agrandir(&carte.0, Modele::new(&scene, &commun::decor(&musee)));
+    peindre(&mut rendu, avant + 13, [60, 60, 200]);
+    for (i, peinte) in [(0, [200, 60, 60]), (avant + 13, [60, 60, 200])] {
+        let regard: Regard = scene.tour_pose(scene.time_of(Focus::Art(i)).unwrap() + 1.0, Screen::PLAN).into();
+        let rgba = commun::dessiner(&carte, &mut rendu, taille, regard);
+        let milieu = ((taille.1 / 2 * taille.0 + taille.0 / 2) * 4) as usize;
+        assert!((0..3).all(|c| rgba[milieu + c].abs_diff(peinte[c]) <= 26), "œuvre {i} : {:?}", &rgba[milieu..milieu + 3]);
+    }
 }
 
 /// Une sculpture arrive après l'ouverture du musée et prend sa place, dans sa couleur.

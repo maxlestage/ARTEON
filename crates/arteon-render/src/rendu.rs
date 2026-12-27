@@ -69,11 +69,7 @@ struct Cible {
 impl Rendu {
     /// Prépare le musée pour une surface de format `format`.
     pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::TextureFormat, modele: Modele) -> Rendu {
-        let tampon = |label, contents: &[u8], usage| {
-            device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents, usage })
-        };
-        let sommets = tampon("sommets", bytemuck::cast_slice(&modele.sommets), wgpu::BufferUsages::VERTEX);
-        let indices = tampon("indices", bytemuck::cast_slice(&modele.indices), wgpu::BufferUsages::INDEX);
+        let (sommets, indices) = triangles(device, &modele);
         let vue = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("vue"),
             size: size_of::<Vue>() as u64,
@@ -173,6 +169,15 @@ impl Rendu {
         let images = modele.toiles.iter().map(|_| None).collect();
         let cartels = modele.cartels.iter().map(|_| None).collect();
         Rendu { modele, sommets, indices, vue, groupe, forme_image, filtre, images, cartels, lin, sculptures: BTreeMap::new(), dessin, format, cible: None }
+    }
+
+    /// Le même musée, agrandi : `modele` a les mêmes tableaux, puis d'autres à la suite. Les images, les
+    /// cartels et les sculptures déjà arrivés restent en place.
+    pub fn agrandir(&mut self, device: &wgpu::Device, modele: Modele) {
+        (self.sommets, self.indices) = triangles(device, &modele);
+        self.images.resize_with(modele.toiles.len(), || None);
+        self.cartels.resize_with(modele.cartels.len(), || None);
+        self.modele = modele;
     }
 
     /// L'image d'un tableau, quand elle est arrivée : `rgba`, quatre octets par point, ligne par ligne
@@ -293,6 +298,17 @@ impl Cible {
         };
         Cible { taille, couleur: texture("couleur", format), profondeur: texture("profondeur", PROFONDEUR) }
     }
+}
+
+/// Les sommets et les indices d'un musée, sur la carte.
+fn triangles(device: &wgpu::Device, modele: &Modele) -> (wgpu::Buffer, wgpu::Buffer) {
+    let tampon = |label, contents: &[u8], usage| {
+        device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents, usage })
+    };
+    (
+        tampon("sommets", bytemuck::cast_slice(&modele.sommets), wgpu::BufferUsages::VERTEX),
+        tampon("indices", bytemuck::cast_slice(&modele.indices), wgpu::BufferUsages::INDEX),
+    )
 }
 
 /// Une image que la carte sait recevoir, avec le bon nombre d'octets.

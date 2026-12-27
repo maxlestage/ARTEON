@@ -72,6 +72,7 @@ fn every_museum_takes_a_wing() {
             image: String::new(),
             proportions: [1.4, 0.7, 1.0][i % 3],
         });
+        let petite = grand.clone().into_scene();
         assert!(grand.agrandir(invitees.collect(), |n| format!("Aile {n}")), "{slug} : aucun mur libre");
         assert_eq!((grand.salles.len(), grand.oeuvres.len()), (avant.0 + 3, avant.1 + 30), "{slug}");
         assert_eq!(grand.salles.last().unwrap().name, "Aile 3");
@@ -81,6 +82,15 @@ fn every_museum_takes_a_wing() {
         let start = entrance(&grand.salles).unwrap().0;
         assert!((avant.0..avant.0 + 3).all(|r| route(&grand.salles, start, r).is_some()), "{slug} : aile inaccessible");
         let scene = grand.scene();
+        // L'aile arrive pendant la visite : jusqu'à la dernière œuvre du musée, rien ne bouge pour le visiteur.
+        let derniere = petite.stops.iter().rev().find_map(|s| s.focus).unwrap();
+        let fin = petite.time_of(derniere).unwrap();
+        for k in 0..400 {
+            let t = fin * k as f32 / 400.0;
+            let (a, b) = (petite.tour_pose(t, Screen::PLAN), scene.tour_pose(t, Screen::PLAN));
+            assert_eq!(a.focus, b.focus, "{slug} à {t} s");
+            assert!((0..3).all(|c| (a.eye[c] - b.eye[c]).abs() < 0.02), "{slug} à {t} s : {:?} puis {:?}", a.eye, b.eye);
+        }
         for i in avant.1..avant.1 + 30 {
             assert!(scene.stops.iter().any(|s| s.focus == Some(Focus::Art(i))), "{slug} : la visite oublie l'œuvre {i}");
         }

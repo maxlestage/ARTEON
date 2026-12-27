@@ -100,6 +100,10 @@ jobs:
           name=12-moteur wait=25 shoot -ouvrir moteur:van-gogh
           limit 60 xcrun simctl io "$udid" screenshot captures/iphone-13-moteur-plus-tard.png || true
           name=14-moteur-sculptures wait=25 shoot -ouvrir moteur:smithsonian
+          # L'aile, une fois des œuvres du monde arrivées (la moisson se fait pendant que l'application est ouverte).
+          name=15-moisson wait=120 shoot -ouvrir collections
+          name=16-moteur-aile wait=60 shoot -ouvrir moteur:van-gogh -aile YES
+          name=17-moteur-aile-japon wait=60 shoot -ouvrir moteur:estampes-japonaises -aile YES
           if [ "$MOTEUR" = true ]; then
             limit 30 xcrun simctl terminate "$udid" com.maxlestage.arteon 2>/dev/null || true
             limit 60 xcrun simctl launch --console "$udid" com.maxlestage.arteon -ouvrir moteur:van-gogh > captures/moteur.txt 2>&1 || true
@@ -118,7 +122,7 @@ jobs:
           name=10-collections wait=14 shoot -ouvrir collections
           name=11-collection-met wait=14 shoot -ouvrir collection:met
           # La galerie actuelle en dernier : trop lourde pour le simulateur, elle ne se laisse plus fermer.
-          name=15-galerie-3d wait=60 shoot -ouvrir 3d:van-gogh
+          name=18-galerie-3d wait=60 shoot -ouvrir 3d:van-gogh
           ls -la captures
 
       - uses: actions/upload-artifact@v7
