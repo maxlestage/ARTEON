@@ -9,7 +9,8 @@ coup : des centaines d'appareils n'ont plus à refaire les mêmes requêtes, lou
 
   {"oeuvres": [[id, titre, artiste, naissance, mort, année, fin, type, technique, image], …]}
 
-« image » est le nom du fichier de Wikimedia Commons, déjà encodé. Le dossier garde la liste
+« image » est le nom du fichier de Wikimedia Commons, déjà encodé ; il donne le titre quand
+Wikidata n'en a pas en anglais. Le dossier garde la liste
 d'avant d'un musée si Wikidata ne répond pas, ou s'il donne bien moins d'œuvres qu'alors ; un
 résumé est écrit dans <dossier>/etat.json. Une liste de moins de RECENTE jours n'est pas refaite (sauf
 si sa requête a changé, ou si le musée est nommé) : une moisson arrêtée reprend où elle en était. Fini
@@ -21,9 +22,11 @@ Bibliothèque standard de Python seulement.
 
 import hashlib
 import json
+import re
 import shutil
 import sys
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -83,6 +86,45 @@ def libre(o):
     return not any(a is not None and a > DERNIERE_ANNEE for a in annees) and (mort is None or mort <= DERNIERE_MORT)
 
 
+# Ce qui, dans le nom d'une photo, n'est pas le titre de l'œuvre.
+LIEU = re.compile(r"mus[eé]|galler|galer|collec|cole[cç]|google art|wikimedia|wikipedia|project|\bmsk\b|\bmnba\b|wga\d|"
+                  r"\bmba ?lyon|\bmet dp|anagoria|exposition|exhibition|anonie?m|an[oó]nim|unknown|sotheby|christie|commons|fondation|foundation", re.I)
+CHINOIS = re.compile(r"[\u3400-\u9fff]")
+
+
+def _mots(texte):
+    sans = "".join(c for c in unicodedata.normalize("NFD", texte.lower()) if not unicodedata.combining(c))
+    return set(re.findall(r"[^\W\d_]{3,}", sans))
+
+
+def titre_du_fichier(image, artiste):
+    """« Camille%20Corot%20-%20Paysage%2C%201860.jpg », « Jean-Baptiste Camille Corot » → « Paysage ».
+    Vide si le nom de la photo ne dit rien de l'œuvre."""
+    nom = re.sub(r"\.\w{3,4}$", "", urllib.parse.unquote(image).replace("_", " ")).strip()
+    if CHINOIS.search(nom):
+        # « 清 龚贤 山水八段图卷 » : la dynastie, le peintre, le titre.
+        morceaux = [m for m in nom.split() if m not in "唐宋元明清"]
+        return " ".join(morceaux[1:] if len(morceaux) > 1 and len(morceaux[0]) <= 4 else morceaux)
+    famille = _mots(artiste)
+    nom = re.sub(r"\s*\((?:BM|MET|cropped)\b[^)]*\)", "", nom)
+    for morceau in re.split(r"\s+[-–—]+\s+|\s*_\s*", nom):
+        # « Heliotroop, Paul De Vigne, 1872, Koninklijk Museum… » : ce qui précède le peintre ou le lieu.
+        bouts = morceau.split(", ")
+        fin = next((i for i, b in enumerate(bouts) if i and (LIEU.search(b) or _mots(b) and _mots(b) <= famille)), len(bouts))
+        morceau = ", ".join(bouts[:fin])
+        morceau = re.sub(r"[\s,]*\(?\b((c\.|ca\.?|circa|vers)\s*)?1\d{3}([-–/]\d{2,4})?\)?\s*$", "", morceau, flags=re.I).strip(" ,.-")
+        # « Turner 005 » : une photo parmi d'autres du même peintre.
+        if re.search(r"\s\d{3,}$", morceau):
+            continue
+        mots = _mots(morceau)
+        if not mots or LIEU.search(morceau) or len(mots & famille) * 2 >= len(mots):
+            continue
+        if re.search(r"\d[^\W\d_]{2}|[^\W\d_]{2}\d|\b(img|dsc|dscn|scan|file|image|photo)\b", morceau, re.I):
+            continue
+        return morceau[:1].upper() + morceau[1:]
+    return ""
+
+
 def oeuvres(musee):
     """Toutes les œuvres libres d'un musée, sans doublon, dans l'ordre de leurs lots."""
     trouvees = {}
@@ -91,6 +133,7 @@ def oeuvres(musee):
             o = {c: ligne.get(c, {}).get("value", "").strip() for c in CHAMPS}
             if o["id"] and "Special:FilePath/" in o["image"] and libre(o):
                 o["image"] = o["image"].split("Special:FilePath/")[1]
+                o["titre"] = o["titre"] or titre_du_fichier(o["image"], o["nom"])
                 trouvees.setdefault(o["id"], [o[c] for c in CHAMPS])
     return list(trouvees.values())
 
@@ -100,6 +143,20 @@ def lire(dossier):
     return sum(len(json.loads(f.read_text(encoding="utf-8"))["oeuvres"]) for f in fichiers)
 
 
+def completer(dossier):
+    """Donne leur titre aux œuvres d'une liste faite avant que `titre_du_fichier` existe."""
+    for fichier in dossier.glob("*.json"):
+        lignes = json.loads(fichier.read_text(encoding="utf-8"))["oeuvres"]
+        neuves = [o if o[1] else [o[0], titre_du_fichier(o[9], o[2]), *o[2:]] for o in lignes]
+        if neuves != lignes:
+            fichier.write_text(page(neuves), encoding="utf-8")
+
+
+def page(lignes):
+    return ('{"oeuvres":[\n' + ",\n".join(json.dumps(o, ensure_ascii=False, separators=(",", ":")) for o in lignes)
+            + "\n]}\n")
+
+
 def ecrire(dossier, lignes):
     """Une page de plus, vide, si la dernière est pleine : l'application s'arrête à la première
     page incomplète."""
@@ -107,10 +164,7 @@ def ecrire(dossier, lignes):
     shutil.rmtree(neuf, ignore_errors=True)
     neuf.mkdir(parents=True)
     for debut in range(0, len(lignes) + 1, PAR_PAGE):
-        (neuf / f"{debut}.json").write_text(
-            '{"oeuvres":[\n' + ",\n".join(json.dumps(o, ensure_ascii=False, separators=(",", ":"))
-                                         for o in lignes[debut:debut + PAR_PAGE]) + "\n]}\n",
-            encoding="utf-8")
+        (neuf / f"{debut}.json").write_text(page(lignes[debut:debut + PAR_PAGE]), encoding="utf-8")
     shutil.rmtree(dossier, ignore_errors=True)
     neuf.rename(dossier)
 
@@ -132,6 +186,8 @@ def main():
     sortie.mkdir(parents=True, exist_ok=True)
     fichier = sortie / "etat.json"
     etat = json.loads(fichier.read_text(encoding="utf-8")) if fichier.exists() else {}
+    for cle in etat:
+        completer(sortie / cle)
     limite = time.strftime("%Y-%m-%d", time.gmtime(debut - RECENTE * 86400))
 
     def a_jour(musee):
