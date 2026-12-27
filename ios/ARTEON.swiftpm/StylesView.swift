@@ -124,9 +124,15 @@ struct StylesView: View {
 struct SubjectTile: View {
     let subject: Subject
 
+    /// Une couleur à chaque sujet, toujours la même : elle tient lieu d'image à ceux qui n'en ont pas.
+    private var tint: Color {
+        let sum = subject.key.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) % 360 }
+        return Color(hue: Double(sum) / 360, saturation: 0.45, brightness: 0.45)
+    }
+
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            RemoteImage(path: subject.image, tint: Color(white: 0.2), maxPixels: 480)
+            RemoteImage(path: subject.image, tint: tint, maxPixels: 480)
                 .frame(height: 120)
                 .frame(maxWidth: .infinity)
                 .clipped()
@@ -161,6 +167,8 @@ struct SubjectView: View {
     let family: String
 
     @State private var works: [LiveWork]?
+    /// Ses œuvres libres dans Wikidata : la page n'en montre que les plus connues.
+    @State private var total = 0
     @State private var museums: [String: String] = [:]
     @State private var loading = true
     @State private var shown: LiveWork?
@@ -181,7 +189,9 @@ struct SubjectView: View {
                             .foregroundStyle(.secondary)
                     }
                 } else if let works, !works.isEmpty {
-                    Text(worksCount(works.count))
+                    Text(total > works.count * 11 / 10
+                         ? L("Les \(works.count.formatted()) plus connues, sur \(total.formatted()) œuvres", "The \(works.count.formatted()) best known, out of \(total.formatted()) works", "Las \(works.count.formatted()) más conocidas, de \(total.formatted()) obras")
+                         : worksCount(works.count))
                         .font(.title2.bold())
                         .padding(.top, 6)
                     Text(L("Les plus connues d'abord · Domaine public (artiste mort en 1955 ou avant, œuvre d'avant 1931)",
@@ -239,6 +249,7 @@ struct SubjectView: View {
         .task(id: key) {
             loading = true
             async let names = LiveWorks.museumNames()
+            total = await Subjects.families().lazy.flatMap(\.subjects).first { $0.key == key }?.count ?? 0
             works = await Subjects.works(key)
             museums = await names
             loading = false

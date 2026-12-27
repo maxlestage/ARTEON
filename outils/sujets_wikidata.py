@@ -12,6 +12,7 @@ Les comptes viennent de QLever (qlever.dev, un miroir public de Wikidata à l'un
 Fribourg-en-Brisgau) : le service officiel abandonne ces requêtes, trop longues pour lui.
 
   python3 outils/sujets_wikidata.py            met à jour outils/monde/sujets.json
+  python3 outils/sujets_wikidata.py --images   ajoute les images qui manquent aux sujets les plus riches
   python3 outils/sujets_wikidata.py --essai    affiche les comptes sans rien écrire
 
 Bibliothèque standard de Python.
@@ -29,9 +30,11 @@ from pathlib import Path
 ICI = Path(__file__).resolve().parent
 FICHIER = ICI / "monde" / "sujets.json"
 SEUIL = 12
-# Les sujets de chaque famille qui gardent une image (les premiers, que la page montre d'abord).
-AVEC_IMAGE = 48
+# Les sujets qui gardent une image : les premiers de chaque famille, et tous les plus riches (que
+# la page montre d'abord quand toutes les familles sont confondues).
+AVEC_IMAGE, RICHE = 48, 150
 QLEVER = "https://qlever.dev/api/wikidata?query="
+OFFICIEL = "https://query-main.wikidata.org/sparql?query="
 AGENT = "ARTEON/1.0 (musee virtuel ; https://github.com/maxlestage/ARTEON)"
 
 PREFIXES = ("PREFIX wd: <http://www.wikidata.org/entity/> PREFIX wdt: <http://www.wikidata.org/prop/direct/> "
@@ -78,8 +81,8 @@ FAMILLES = {
 ECARTER = re.compile(r"witkacy|^Q\d+$|^(être humain|œuvre d’art|œuvre d'art|human|work of art)$", re.I)
 
 
-def demander(sparql):
-    requete = urllib.request.Request(QLEVER + urllib.parse.quote(PREFIXES + sparql),
+def demander(sparql, service=None):
+    requete = urllib.request.Request((service or QLEVER) + urllib.parse.quote(PREFIXES + sparql),
                                      headers={"User-Agent": AGENT, "Accept": "application/sparql-results+json"})
     for essai in range(4):
         try:
@@ -88,7 +91,7 @@ def demander(sparql):
         except Exception as erreur:  # QLever limite le rythme (429) : on attend
             if essai == 3:
                 raise
-            print(f"  QLever : {erreur} ; nouvel essai dans {20 * (essai + 1)} s", file=sys.stderr)
+            print(f"  {requete.host} : {erreur} ; nouvel essai dans {20 * (essai + 1)} s", file=sys.stderr)
             time.sleep(20 * (essai + 1))
 
 
@@ -128,8 +131,34 @@ def majuscule(texte):
     return texte[:1].upper() + texte[1:] if texte else texte
 
 
+def completer(table):
+    """`--images` : seulement les images qui manquent aux sujets les plus riches, demandées au
+    service officiel de Wikidata (une œuvre par sujet : ces requêtes-là lui conviennent)."""
+    manque = [(f, s) for f in table["familles"] for s in f["sujets"] if not s.get("image") and s["n"] >= RICHE]
+    manque.sort(key=lambda fs: -fs[1]["n"])
+    print(f"{len(manque)} sujets sans image", file=sys.stderr)
+    for debut in range(0, len(manque), 8):
+        lot = manque[debut:debut + 8]
+        # Une peinture connue (au moins deux articles de Wikipédia) d'un artiste mort en 1955 ou
+        # avant ; sinon, la seconde fois, n'importe quelle œuvre libre.
+        for connue in ("?oeuvre wikibase:sitelinks ?w . FILTER(?w >= 2)", ""):
+            reste = [(f, s) for f, s in lot if not s.get("image")]
+            if not reste:
+                break
+            parts = ["{ SELECT (%d AS ?r) ?i WHERE { %s ?oeuvre wdt:P18 ?i ; wdt:P170 ?a . %s ?a wdt:P570 ?d . "
+                     "FILTER(YEAR(?d) <= 1955) } LIMIT 1 }" % (k, f["wikidata"].replace("{id}", s["id"]), connue)
+                     for k, (f, s) in enumerate(reste)]
+            for ligne in demander("SELECT ?r ?i WHERE { " + " UNION ".join(parts) + " }", OFFICIEL):
+                reste[int(ligne["r"]["value"])][1]["image"] = vignette(ligne["i"]["value"].replace("http:", "https:"))
+            time.sleep(2)
+        FICHIER.write_text(json.dumps(table, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        print(f"  {debut + len(lot)} / {len(manque)}", file=sys.stderr, flush=True)
+
+
 def main():
     table = json.loads(FICHIER.read_text(encoding="utf-8"))
+    if "--images" in sys.argv:
+        return completer(table)
     choisies = {f["cle"]: f for f in table["familles"]}
     cles = {s["cle"] for f in table["familles"] for s in f["sujets"]}
     familles = []
@@ -161,10 +190,10 @@ def main():
             cles.add(cle)
             sujets.append({"cle": cle, "id": f"wd:{qid}", "fr": nom_fr, "en": majuscule(en or fr or es),
                            "es": majuscule(es or en or fr), "n": n, "image": image})
-        # Une image pour les premiers seulement (ceux que la page montre d'abord) : avec les
-        # adresses de 5 000 images, le fichier pesait 400 Ko compressés au lieu de 120.
+        # Pas pour les autres : avec les adresses de 5 000 images, le fichier pesait 400 Ko
+        # compressés au lieu de 120.
         for rang, sujet in enumerate(sujets):
-            if rang >= AVEC_IMAGE:
+            if rang >= AVEC_IMAGE and sujet["n"] < RICHE:
                 sujet.pop("image", None)
         fr, en, es = famille["noms"]
         familles.append({"cle": nom, "fr": avant.get("fr", fr), "en": avant.get("en", en), "es": avant.get("es", es),

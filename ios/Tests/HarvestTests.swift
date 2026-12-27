@@ -140,6 +140,24 @@ private func harvester(_ museum: FakeMuseum, _ folder: URL, version: Int = 1, li
         #expect(await museum.asked == [0, 2, 4, 4, 6])
     }
 
+    /// Un serveur qui demande de ralentir n'est plus sollicité pour ses autres musées.
+    @Test func aBusyServerIsLeftAlone() async throws {
+        actor Busy {
+            private(set) var asked = 0
+            func answer() throws -> Data { asked += 1; throw HTTPFailure(status: 429) }
+        }
+        let target = try folder()
+        defer { try? FileManager.default.removeItem(at: target) }
+        var plan = try plan()
+        var second = plan.museums[0]
+        second.key = "essai-2"
+        plan.museums.append(second)
+        let server = Busy()
+        let h = Harvester(plan: plan, files: HarvestFiles(folder: target), fetch: { _, _, _ in try await server.answer() }, retries: [0])
+        await h.run { _ in }
+        #expect(await server.asked == 2 && h.isNeeded())
+    }
+
     @Test func theYearOfAFullDateIsNotItsDay() {
         #expect(HarvestMuseum.year("1 April 1830") == 1830)
         #expect(HarvestMuseum.year("[between 1800 and 1899?]") == 1800)

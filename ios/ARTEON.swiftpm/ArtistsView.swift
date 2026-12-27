@@ -194,7 +194,13 @@ struct ArtistListRow: View {
                 } else if let work = store.collections?.firstWork(ofArtist: artist.id) {
                     CollectionThumb(work: work)
                 } else {
-                    Color.secondary.opacity(0.15)
+                    // Pas encore d'œuvre sur l'appareil : ses initiales.
+                    Text(artist.label.split(separator: " ").filter { $0.first?.isLetter == true }.prefix(2).compactMap(\.first).map(String.init).joined())
+                        .font(.system(.headline, design: .serif))
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(Color.secondary.opacity(0.15))
+                        .accessibilityHidden(true)
                 }
             }
             .frame(width: 52, height: 52)

@@ -463,8 +463,11 @@ struct Harvester: Sendable {
                     for museums in hosts.values {
                         workers.addTask {
                             for museum in museums where !Task.isCancelled {
-                                let done = await harvest(museum) { continuation.yield((museum.key, $0, nil)) }
-                                continuation.yield((museum.key, 0, done))
+                                let end = await harvest(museum) { continuation.yield((museum.key, $0, nil)) }
+                                continuation.yield((museum.key, 0, end == .complete))
+                                // Ce serveur demande de ralentir : ses autres musées attendront la
+                                // prochaine fois, plutôt que de le solliciter encore.
+                                if end == .slowDown { break }
                             }
                         }
                     }
@@ -481,12 +484,15 @@ struct Harvester: Sendable {
         }
     }
 
-    /// Moissonne un musée, depuis l'endroit atteint. `false` : il n'a plus répondu (ou
-    /// l'application s'arrête) ; la prochaine fois reprendra là.
-    private func harvest(_ museum: HarvestMuseum, _ received: @Sendable (Int) -> Void) async -> Bool {
+    /// La fin d'une moisson : complète, arrêtée (la prochaine fois reprendra là), ou refusée par un
+    /// serveur trop sollicité.
+    private enum End { case complete, stopped, slowDown }
+
+    /// Moissonne un musée, depuis l'endroit atteint.
+    private func harvest(_ museum: HarvestMuseum, _ received: @Sendable (Int) -> Void) async -> End {
         let key = museum.key
         var state = files.state(key) ?? HarvestFiles.State(version: museum.version)
-        if isFresh(state, museum, Date()) { return true }
+        if isFresh(state, museum, Date()) { return .complete }
         if state.complete == state.pass || state.version != museum.version {
             // Une nouvelle moisson : la précédente reste affichée en attendant.
             if state.complete != state.pass { files.remove(key, pass: state.pass) }
@@ -496,7 +502,10 @@ struct Harvester: Sendable {
         do {
             while state.lot < museum.lots.count {
                 try Task.checkCancellation()
+                let start = Date()
                 let page = try await page(museum, state)
+                // Une page lourde pour le musée : une pause aussi longue que sa réponse.
+                let pause = max(museum.pause, min(Date().timeIntervalSince(start), 60))
                 let new = page.works.filter { known.insert($0.id).inserted }
                 try files.append(new, key, pass: state.pass)
                 if let perPage = museum.perPage, page.received >= perPage, museum.cursor == nil || page.last != state.after {
@@ -507,13 +516,13 @@ struct Harvester: Sendable {
                 }
                 try files.save(state, key)
                 received(new.count)
-                if state.lot < museum.lots.count { try await Task.sleep(for: .seconds(museum.pause)) }
+                if state.lot < museum.lots.count { try await Task.sleep(for: .seconds(museum.pause > 0 ? pause : 0)) }
             }
             // Pas une seule œuvre : ce n'était pas une vraie réponse. À refaire la prochaine fois.
             guard !known.isEmpty else {
                 (state.lot, state.offset, state.after) = (0, 0, "0")
                 try files.save(state, key)
-                return false
+                return .stopped
             }
             if let old = state.complete, known.count * 2 < files.read(key, pass: old).count {
                 // Bien moins d'œuvres qu'avant : le musée a changé sa façon de répondre plutôt que
@@ -526,9 +535,9 @@ struct Harvester: Sendable {
             }
             state.finished = Date()
             try files.save(state, key)
-            return true
+            return .complete
         } catch {
-            return false
+            return (error as? HTTPFailure)?.status == 429 ? .slowDown : .stopped
         }
     }
 

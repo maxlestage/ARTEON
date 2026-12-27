@@ -16,6 +16,11 @@ Règles, pour chaque tâche :
 
 ## 1. Plus d'œuvres et d'artistes
 
+- [ ] Moins dépendre de Wikidata : 78 musées passent par son service de requêtes, en panne et limité à une
+  requête par minute le 27 décembre 2026. Préparer ces listes une fois par semaine dans GitHub Actions et
+  les publier en fichiers statiques (ou les embarquer) : l'application les lirait d'un coup, et les
+  musées resteraient la source des images.
+- [ ] Images des sujets : `python3 outils/sujets_wikidata.py --images` (à relancer quand Wikidata va mieux).
 - [x] SMK (Copenhague) : la moisson marche dans l'application, sur le simulateur de la CI : déjà 18 208
   œuvres quand la capture a été prise (27 décembre 2026).
 - [x] Smithsonian American Art Museum : les 10 lots aboutissent (5 375 œuvres, 27 décembre 2026).
