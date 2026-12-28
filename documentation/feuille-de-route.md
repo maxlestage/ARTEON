@@ -20,7 +20,7 @@ Règles, pour chaque tâche :
   (`.github/workflows/listes.yml`, `outils/listes_wikidata.py`, branche `listes`) : l'application les lit
   d'un coup. Un musée de plus par Wikidata : sa requête dans `outils/monde/wikidata.json`, le reste dans
   `outils/monde/moisson.json`.
-- [ ] Images des sujets : `python3 outils/sujets_wikidata.py --images` (à relancer quand Wikidata va mieux).
+- [ ] Images des sujets : `python3 outils/sujets_wikidata.py --images` (15 de plus le 28 décembre 2026 ; Wikidata, en panne, n’accepte qu’une demande par minute : à relancer ensuite).
 - [x] SMK (Copenhague) : la moisson marche dans l'application, sur le simulateur de la CI : déjà 18 208
   œuvres quand la capture a été prise (27 décembre 2026).
 - [x] Smithsonian American Art Museum : les 10 lots aboutissent (5 375 œuvres, 27 décembre 2026).
