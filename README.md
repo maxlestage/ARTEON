@@ -308,18 +308,6 @@ Sur l'iPad, **Swift Playgrounds** l'ouvre et la lance sans Mac ni compte payant 
 « ipad ») ; avec un compte Apple Developer, [`ios.yml`](.github/workflows/ios.yml)
 l'envoie sur TestFlight. Voir [ios/README.md](ios/README.md).
 
-## L'application iPad (Flutter)
-
-[`flutter/`](flutter/) est l'application native d'ARTEON pour iPad (et iPhone, Android) :
-les expositions, les œuvres avec leur notice complète (image à gauche, texte à droite sur
-iPad), l'image en grand, la recherche dans tout le musée, les favoris, le catalogue gardé
-hors ligne, et la galerie 3D du site en plein écran. Elle lit `catalogue.json`, que le site
-publie (`src/catalogue.rs`) : une exposition ajoutée au site y apparaît d'elle-même.
-
-Elle reste pour Android ; sa construction iOS est vérifiée par
-[`ipad.yml`](.github/workflows/ipad.yml), mais l'application iOS de TestFlight est celle en
-Swift.
-
 ## Déployer sur Heroku depuis un téléphone
 
 Tout se fait depuis le navigateur du téléphone, avec le [buildpack emk/rust](https://elements.heroku.com/buildpacks/emk/heroku-buildpack-rust) :

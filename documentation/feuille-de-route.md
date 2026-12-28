@@ -178,10 +178,8 @@ créé que lorsqu'il a un premier usage réel, dans cet ordre :
   reçues des musées, accrochées pendant la visite ; vue sur l'iPhone simulé (Van Gogh, estampes japonaises).
 - [ ] Le nouveau moteur sur un vrai iPhone : l'essayer, puis le comparer à la galerie actuelle.
 - [ ] Alpha : une exposition, trois plateformes, un seul moteur.
-- [x] Flutter, l'inventaire (28 décembre 2026) : aucun contenu ni écran n'existe que dans `flutter/`. Expositions,
-  notices, recherche, favoris, image en grand, galerie 3D et lecture hors ligne sont tous dans `ios/`, et le
-  catalogue vient du site. Il n'apporte qu'une chose : une application Android.
-- [ ] Flutter, le retrait du dossier, d'`ipad.yml` et des icônes d'`outils/icones.py` : au titulaire d'en décider,
-  puisque ARTEON n'aurait alors plus d'application Android.
+- [x] Flutter est retiré (28 décembre 2026, décidé par le titulaire) : aucun contenu ni écran n'existait que là.
+  ARTEON n'a plus d'application Android ; le site y reste accessible. Le dossier est dans l'historique Git,
+  jusqu'au commit `0e451a8`.
 
 Ensuite : Studio, atlas et chronologie du monde, communauté, éducation et conservation.

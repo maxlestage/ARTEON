@@ -1,6 +1,6 @@
 //! Le catalogue complet en JSON (`/catalogue.json`) : toutes les expositions, leurs salles,
-//! leurs artistes et leurs œuvres avec leur notice, pour les applications (l'application
-//! iPad en Flutter, dans `flutter/`). Les images sont des chemins relatifs au site
+//! leurs artistes et leurs œuvres avec leur notice, pour l'application iOS
+//! (`ios/`). Les images sont des chemins relatifs au site
 //! (`tableaux/van-gogh/iris.jpg`), à résoudre contre son adresse : le même catalogue sert
 //! sur GitHub Pages (`/ARTEON/`) et sur Heroku (`/`).
 //!
