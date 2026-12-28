@@ -13,9 +13,10 @@ use arteon_core::Lang;
 use arteon_core::plan::Room;
 use serde_json::{Map, Value, json};
 
+use crate::musee::modele_du_disque;
 use crate::{
-    Accrochage, Erreur, File, Lue, Oeuvre, SculptureToml, Traductions, couleur, verifier, vitrine,
-    work_slug,
+    Accrochage, Erreur, File, LANGUES, Lue, Oeuvre, SculptureToml, Traductions, couleur, hauteur,
+    verifier, vitrine, work_slug,
 };
 
 /// La version du format : l'application la vérifie.
@@ -108,6 +109,40 @@ pub fn catalogue(
     Ok(
         json!({ "version": VERSION, "name": "ARTEON", "exhibitions": expositions, "language": langue.code() }),
     )
+}
+
+/// Le catalogue publié (`catalogue.json`) dans les six langues, le français d'abord, d'après les fichiers
+/// du dépôt (`racine`) : expositions, traductions, images et modèles.
+pub fn catalogues(racine: &Path, lues: &[Lue]) -> Result<Vec<(Lang, String)>, Erreur> {
+    let mut emprises = BTreeMap::new();
+    for lue in lues {
+        for s in &lue.file.sculptures {
+            let modele = modele_du_disque(racine, s).map_err(|message| Erreur {
+                fichier: lue.chemin.clone(),
+                message,
+            })?;
+            emprises.insert((s.modele.clone(), s.haut.trim().to_owned()), modele.emprise());
+        }
+    }
+    let tableaux = racine.join("public/tableaux");
+    let mesures = Mesures {
+        hauteur: &|slug, o| hauteur(&tableaux, slug, o),
+        emprise: &|_, s| {
+            let cle = (s.modele.clone(), s.haut.trim().to_owned());
+            emprises.get(&cle).copied().ok_or_else(|| format!("{} n'est pas mesuré", s.modele))
+        },
+    };
+    Lang::ALL
+        .into_iter()
+        .map(|langue| {
+            let interface = Interface::lire(&racine.join("traductions"), langue)?;
+            let traductions = LANGUES
+                .contains(&langue.code())
+                .then(|| Traductions::lire(&racine.join("expositions"), langue.code(), &mut Vec::new()));
+            let json = catalogue(lues, langue, traductions.as_ref(), &interface, &mesures)?;
+            Ok((langue, json.to_string()))
+        })
+        .collect()
 }
 
 /// Arrondi au centimètre (le JSON reste lisible et léger).

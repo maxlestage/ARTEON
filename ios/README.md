@@ -96,7 +96,7 @@ toute autre langue donne le français.
 
 | Fichier | Contenu |
 |---|---|
-| `catalogue.json`, `en/catalogue.json`… | les expositions, les œuvres, les notices, les artistes (`src/catalogue.rs`) |
+| `catalogue.json`, `en/catalogue.json`… | les expositions, les œuvres, les notices, les artistes (`crates/arteon-catalogue`) |
 | `tableaux/` | les images des œuvres |
 | `donnees/` | les mosaïques et sculptures des galeries 3D, et leurs textes |
 | `pkg/`, `style.css` | les îlots 3D en WebAssembly |

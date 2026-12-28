@@ -153,8 +153,9 @@ créé que lorsqu'il a un premier usage réel, dans cet ordre :
   sont toujours identiques, octet pour octet (27 décembre 2026).
 - [x] `arteon-catalogue`, le catalogue : `catalogue.json` écrit d'après les fichiers, sans rien compiler ; un test
   du site vérifie qu'il est identique, octet pour octet, dans les six langues (27 décembre 2026).
-- [ ] `arteon-catalogue`, la suite : mesurer lui-même les images et les modèles, écrire le catalogue publié, et
-  retirer `src/catalogue.rs`.
+- [x] `arteon-catalogue`, le catalogue publié : il mesure lui-même les images et les modèles, et écrit
+  `catalogue.json` à la compilation du site, dans les six langues ; identique, octet pour octet, à celui de
+  `src/catalogue.rs`, qui est retiré (28 décembre 2026).
 - [x] `arteon-scene`, le bâtiment : murs percés de portes, sols, plafonds, lampes, bancs, obstacles, passages
   et chemins ; utilisé par le site, identique à l'ancien calcul sur les 273 salles (27 décembre 2026).
 - [x] `arteon-scene`, la visite : le parcours guidé, la marche libre et l'œuvre visée ; utilisés par le site,

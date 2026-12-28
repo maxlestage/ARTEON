@@ -56,13 +56,15 @@ pub fn musee(lue: &Lue, mesures: &Mesures) -> Result<Musee, String> {
     Ok(Musee { version: VERSION_MUSEE, slug: lue.slug.clone(), titre, salles: accrochage.rooms().to_vec(), oeuvres, sculptures })
 }
 
+/// Le modèle d'une sculpture, mis debout.
+pub(crate) fn modele_du_disque(racine: &Path, s: &SculptureToml) -> Result<Mesh, String> {
+    modele(&racine.join("modeles").join(&s.modele), s.haut.trim()).map_err(|e| format!("« {} » : {e}", s.titre))
+}
+
 /// Le musée de `lue` et les maillages de ses sculptures, d'après les images et les modèles du dépôt
 /// (`racine`).
 pub fn musee_du_disque(racine: &Path, lue: &Lue) -> Result<(Musee, Vec<Vec<u8>>), String> {
-    let lire = |s: &SculptureToml| {
-        modele(&racine.join("modeles").join(&s.modele), s.haut.trim()).map_err(|e| format!("« {} » : {e}", s.titre))
-    };
-    let modeles: Vec<Mesh> = lue.file.sculptures.iter().map(lire).collect::<Result<_, _>>()?;
+    let modeles: Vec<Mesh> = lue.file.sculptures.iter().map(|s| modele_du_disque(racine, s)).collect::<Result<_, _>>()?;
     let emprise = |_: &str, s: &SculptureToml| {
         let i = lue.file.sculptures.iter().position(|x| std::ptr::eq(x, s)).ok_or("sculpture inconnue")?;
         Ok(modeles[i].emprise())

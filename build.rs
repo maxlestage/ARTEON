@@ -204,6 +204,7 @@ fn main() {
     println!("cargo::rerun-if-changed=public/tableaux");
     println!("cargo::rerun-if-changed=modeles");
     println!("cargo::rerun-if-changed=build");
+    println!("cargo::rerun-if-changed=traductions/textes.json");
     let out_dir = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
     interface(&out_dir);
     let data_dir = out_dir.join("donnees");
@@ -212,6 +213,11 @@ fn main() {
 
     let dossier = Path::new("expositions");
     let lues = arteon_catalogue::lire(dossier).unwrap_or_else(|e| fail(&e.fichier, e.message));
+
+    // Le catalogue des applications (`/catalogue.json`), dans chaque langue.
+    for (langue, json) in arteon_catalogue::catalogues(Path::new("."), &lues).unwrap_or_else(|e| fail(&e.fichier, e.message)) {
+        std::fs::write(out_dir.join(format!("catalogue.{}.json", langue.code())), json).expect("écriture du catalogue");
+    }
 
     let mut out = String::from(
         "// Écrit par build.rs à partir de expositions/*.toml : ne pas modifier.\n\n\

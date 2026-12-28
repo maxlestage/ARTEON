@@ -15,7 +15,7 @@ use std::fmt;
 use std::path::Path;
 
 pub use accrochage::{Accrochage, Crochet, Matiere, Pose, matiere, verifier, vitrine};
-pub use catalogue::{Interface, Mesures, VERSION, catalogue, differences};
+pub use catalogue::{Interface, Mesures, VERSION, catalogue, catalogues, differences};
 pub use fichier::*;
 pub use modeles::{Mesh, modele, read};
 pub use musee::{hauteur, musee, musee_du_disque};

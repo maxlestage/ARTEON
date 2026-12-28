@@ -14,7 +14,6 @@ use arteon::tour::tour_duration;
 use arteon::{gallery_scene, showcase_scene};
 
 mod api;
-mod catalogue;
 mod export;
 mod embellir;
 mod nuage;
@@ -2452,6 +2451,18 @@ macro_rules! in_lang {
 }
 
 /// L'application : le même serveur pour `paquets dev` et pour l'export statique.
+/// Le catalogue complet, que lisent les applications : écrit à la compilation par `arteon-catalogue`.
+fn catalogue_json(langue: Lang) -> &'static str {
+    match langue {
+        Lang::Fr => include_str!(concat!(env!("OUT_DIR"), "/catalogue.fr.json")),
+        Lang::En => include_str!(concat!(env!("OUT_DIR"), "/catalogue.en.json")),
+        Lang::Es => include_str!(concat!(env!("OUT_DIR"), "/catalogue.es.json")),
+        Lang::De => include_str!(concat!(env!("OUT_DIR"), "/catalogue.de.json")),
+        Lang::It => include_str!(concat!(env!("OUT_DIR"), "/catalogue.it.json")),
+        Lang::Pt => include_str!(concat!(env!("OUT_DIR"), "/catalogue.pt.json")),
+    }
+}
+
 fn app() -> App {
     let mut app = App::new();
     // Les pages, le catalogue JSON, les feuilles de style, le JavaScript et le WebAssembly
@@ -2494,11 +2505,7 @@ fn app() -> App {
         app.get(&format!("{p}/ajouter"), move |req: Request| in_lang!(l, add_artwork(req)));
         app.get(&format!("{p}/credits"), move |req: Request| in_lang!(l, credits(req)));
         // Le catalogue complet, pour l'application iPhone et iPad : un par langue.
-        // Calculé une fois pour toute la vie du serveur, puis servi sans copie.
-        let catalogue_json: &'static str = {
-            set_lang(l);
-            Box::leak(catalogue::catalogue_json().into_boxed_str())
-        };
+        let catalogue_json = catalogue_json(l);
         app.get(&format!("{p}/catalogue.json"), move |_req: Request| async move {
             Response::new()
                 .content_type("application/json; charset=utf-8")

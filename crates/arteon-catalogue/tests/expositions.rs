@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use arteon_catalogue::{Accrochage, File, LANGUES, Lue, Mesures, Traductions, lire, matiere, musee, plan, verifier, vitrine, work_slug};
+use arteon_catalogue::{Accrochage, File, LANGUES, Lue, Mesures, Traductions, catalogues, lire, matiere, musee, plan, verifier, vitrine, work_slug};
 use arteon_core::plan::Side;
 
 fn vraies() -> (PathBuf, Vec<Lue>) {
@@ -244,4 +244,47 @@ fn chaque_exposition_devient_un_musee() {
         assert_eq!(serde_json::to_string(&relu).unwrap(), json, "{}", l.slug);
         assert_eq!(relu.scene().duration(), m.scene().duration(), "{}", l.slug);
     }
+}
+
+/// Le catalogue publié, dans les six langues : toutes les expositions et leurs œuvres, avec leur place.
+#[test]
+fn le_catalogue_publie_est_complet() {
+    let (dossier, lues) = vraies();
+    let tous = catalogues(&dossier.join(".."), &lues).unwrap_or_else(|e| panic!("{e}"));
+    let tous: Vec<(&str, serde_json::Value)> =
+        tous.iter().map(|(langue, json)| (langue.code(), serde_json::from_str(json).unwrap())).collect();
+    assert_eq!(tous.iter().map(|t| t.0).collect::<Vec<_>>(), ["fr", "en", "es", "de", "it", "pt"]);
+    let liste = |v: &serde_json::Value| v.as_array().cloned().expect("une liste");
+    let francais = liste(&tous[0].1["exhibitions"]);
+    for (langue, catalogue) in &tous {
+        assert_eq!((&catalogue["version"], &catalogue["language"]), (&1.into(), &(*langue).into()));
+        let expositions = liste(&catalogue["exhibitions"]);
+        assert_eq!(expositions.len(), lues.len());
+        for ((e, lue), fr) in expositions.iter().zip(&lues).zip(&francais) {
+            assert_eq!(e["slug"], lue.slug);
+            let (salles, oeuvres) = (liste(&e["rooms"]), liste(&e["works"]));
+            assert_eq!(oeuvres.len(), lue.file.oeuvres.len() + lue.file.sculptures.len());
+            for (o, o_fr) in oeuvres.iter().zip(liste(&fr["works"])) {
+                assert!(o["image"].as_str().is_some_and(|i| !i.is_empty() && !i.starts_with('/')), "relatif au site : {o}");
+                assert!(o["title"].as_str().is_some_and(|t| !t.is_empty()));
+                assert!((o["room"].as_u64().expect("une salle") as usize) < salles.len());
+                assert!([3, 4].contains(&liste(&o["spot"]).len()), "une place sur le plan : {o}");
+                // L'application range les artistes sous leur nom français, dans toutes les langues.
+                if o_fr["artist"] != fr["artist"] {
+                    assert_eq!(o["artist"], o_fr["artist"], "{} ({langue})", lue.slug);
+                }
+            }
+            for (a, a_fr) in liste(&e["artists"]).iter().zip(liste(&fr["artists"])) {
+                assert_eq!(a["name"], a_fr["name"], "{} ({langue})", lue.slug);
+            }
+            assert!(e["accent"].as_str().is_some_and(|a| a.len() == 7));
+            assert_eq!(liste(&e["entrance"]).len(), 4, "{}", lue.slug);
+            for s in &salles {
+                assert!(s["width"].as_f64() > Some(0.0) && s["depth"].as_f64() > Some(0.0) && s["doors"].is_array(), "{s}");
+            }
+            assert!(salles.iter().any(|s| s["number"].is_u64()));
+        }
+    }
+    assert!(francais[0]["works"][0]["notice"]["description"].as_str().is_some_and(|d| d.len() > 40));
+    assert!(tous[1].1.to_string().contains("\"Caravaggio\""), "les noms à afficher sont traduits (noms.toml)");
 }
