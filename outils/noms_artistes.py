@@ -24,6 +24,8 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from listes_api import champ
+from listes_ouvertes import ENTREPRISE, INCERTAIN, personne
 from monde_web import cle_nom
 
 MONDE = Path(__file__).resolve().parent / "monde"
@@ -44,7 +46,11 @@ AUTRES = {("aldin veranus brown", "grafton tyler brown"), ("thomas walter wilson
           ("th storm van s gravesande lammers van toorenburg", "carel nicolaas storm van s gravesande"),
           ("benjamin dean wyatt", "john dean paul"), ("jonathan scott hartley", "thomas scott elgood"),
           ("lionel de la laurencie", "lionel walden"), ("franz xaver eissner", "franz xaver bobleter"),
-          ("giovanni battista bonacina", "giovanni battista galestruzzi")}
+          ("giovanni battista bonacina", "giovanni battista galestruzzi"), ("william skinner simpson jr", "william simpson"),
+          ("johann baptiste isenring", "jean baptiste bizard"), ("theobald senefelder", "clemens senefelder"),
+          ("henriette brown", "hannah brown skeele"), ("anton krafft", "johann august krafft"),
+          ("francois louis watteau fils", "louis joseph watteau"), ("pierre auguste raffaelli", "jean francois raffaelli"),
+          ("flaminio allegrini", "francesco allegrini da gubbio"), ("koseki hisashi", "nakanishi koseki")}
 
 
 def son(mot):
@@ -89,6 +95,35 @@ def siecle(ne, mort):
     return ne % 50 <= 1 and mort % 50 in (0, 49)
 
 
+# « Studio of Hans Burgkmair », « Imitator of Corot » : pas l'œuvre du maître.
+DOUTEUX = re.compile(r"imitator|pupil of|studio of|forger|signature|claims to|copied|written|designed by|\bmade by|manufactured|\battr\w*uted", re.I)
+
+
+def signatures(dossier):
+    """(nom, naissance, mort) de chaque œuvre signée, dans toutes les listes : Wikidata, les données
+    ouvertes, le Met, le Rijksmuseum, et les musées à API (<dossier>/api), dont les fiches gardent leur forme."""
+    musees = {m["cle"]: m for m in json.loads((MONDE / "moisson.json").read_text(encoding="utf-8"))["musees"]}
+    for fichier in Path(dossier).rglob("[0-9]*.json"):
+        m = musees.get(fichier.parent.name, {})
+        champs = m.get("champs", {})
+        for o in json.loads(fichier.read_text(encoding="utf-8"))["oeuvres"]:
+            if isinstance(o, list):
+                nom, ne, mort = o[2:5]
+            elif m.get("artiste_inverse"):
+                continue
+            else:
+                nom, ne, mort = (champ(o, champs[c]) if c in champs else "" for c in ("artiste", "ne", "mort"))
+                nom = nom.split(m.get("artiste_jusqua", "\0"))[0].strip()
+                if not ne and "vie" in champs:
+                    _, ne, mort = personne("X, " + champ(o, champs["vie"]))
+                # « Silversmith: Paul Revere » : comme l'application (Harvest.swift, withoutRole).
+                nom = re.sub(r"^[^\W\d_]+(?: [^\W\d_]+)?: (?=.)", "", nom)
+                if INCERTAIN.search(nom):
+                    continue
+            if nom and not nom.startswith("http") and not DOUTEUX.search(nom):
+                yield nom, ne, mort
+
+
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
@@ -104,17 +139,15 @@ def main():
             par_mot[m].append(cle)
 
     vus = defaultdict(lambda: [Counter(), Counter(), 0])
-    # Toutes les listes : celles de Wikidata, celles en données ouvertes, le Met et le Rijksmuseum.
-    for fichier in Path(sys.argv[1]).rglob("[0-9]*.json"):
-        for o in json.loads(fichier.read_text(encoding="utf-8"))["oeuvres"]:
-            if o[2] and not o[2].startswith("http"):
-                v = vus[cle_nom(o[2])]
-                v[0][o[2]] += 1
-                v[1][o[3], o[4]] += 1
-                v[2] += 1
+    for nom, ne, mort in signatures(sys.argv[1]):
+        v = vus[cle_nom(nom)]
+        v[0][nom] += 1
+        v[1][ne, mort] += 1
+        v[2] += 1
 
     reunis, nouveaux, doutes, oeuvres = {}, [], [], 0
-    for cle, (noms, vies, n) in vus.items():
+    # Les plus présents d'abord : « Timothy O'Sullivan » rejoint « Timothy H. O'Sullivan », ajouté juste avant.
+    for cle, (noms, vies, n) in sorted(vus.items(), key=lambda v: (-v[1][2], v[0])):
         if not cle or cle in connus:
             continue
         ne, mort = (int(x) if re.fullmatch(r"\d+", x) else None for x in vies.most_common(1)[0][0])
@@ -148,7 +181,7 @@ def main():
             voisins = {k for m in siens if prenoms[m] < 12 for k in par_mot[m] if mots(k)}
             avis = {k: meme_personne(cle, k, (ne, mort), connus[k][1:3]) for k in voisins
                     if abs((connus[k][1] or 9999) - ne) <= 5 or abs((connus[k][2] or 9999) - mort) <= 5}
-            choix = [k for k, v in avis.items() if v]
+            choix = [k for k, v in avis.items() if v and (cle, k) not in AUTRES]
             douteux |= not choix and None in avis.values()
         if len(choix) == 1:
             reunis[cle] = choix[0]
@@ -158,8 +191,13 @@ def main():
         # Un prénom seul (« Benjamin ») ne dit pas qui c'est.
         if choix or douteux or len(siens) == 1 and prenoms[siens[0]] >= 12:
             doutes.append((n, nom, ne, mort))
-        elif mort <= 1955 and 15 < mort - ne < 110 and nom[0].isupper() and not re.search(r"\d|\((?-i:[a-zà-ÿ])|\b(after|circle|school|workshop|company|studio)\b", nom, re.I):
+        elif mort <= 1955 and 15 < mort - ne < 110 and nom[0].isupper() and not re.search(r"\d|\((?-i:[a-zà-ÿ])|\b(after|circle|school|workshop|company|studio)\b", nom, re.I) \
+                and not ENTREPRISE.search(nom) and not re.search(r"\bhouse of\b|glass(house|works)|porcelain|workshops?", nom, re.I):
             nouveaux.append([nom, ne, mort, n])
+            connus[cle] = nouveaux[-1]
+            par_vie[ne, mort].append(cle)
+            for m in set(mots(cle)):
+                par_mot[m].append(cle)
 
     # Jamais de chaîne : un alias mène toujours à un artiste de l'annuaire.
     alias.update({k: v for k, v in reunis.items() if k not in alias and k not in alias.values()})
@@ -170,6 +208,7 @@ def main():
           f"({sum(a[3] for a in nouveaux)} œuvres), {len(doutes)} laissés de côté")
     if "--essai" in sys.argv:
         print("réunis :", [(k, v) for k, v in reunis.items() if k not in alias or alias[k] != v][:20])
+        print("à relire :", [f"{k} = {v}" for k, v in reunis.items() if difflib.SequenceMatcher(None, k, v).ratio() < 0.7])
         print("nouveaux :", sorted(nouveaux, key=lambda a: -a[3])[:60])
         print("doutes :", sorted(doutes, reverse=True)[:60])
         print("rapprochés :", [f"{k} = {v}" for k, v in reunis.items() if connus[v][1:3] != [*map(int, vus[k][1].most_common(1)[0][0])]])

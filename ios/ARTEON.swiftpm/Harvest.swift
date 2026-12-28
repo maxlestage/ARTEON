@@ -228,6 +228,7 @@ extension HarvestMuseum {
               equals.allSatisfy({ v($0.key) == $0.value }) else { return nil }
         var artist = LiveWorks.withoutTags(v("artiste"))
         if let artistCut, let cut = artist.range(of: artistCut) { artist = String(artist[..<cut.lowerBound]) }
+        artist = Self.withoutRole(artist)
         if artistReversed { artist = Self.ordered(artist) }
         var (birth, death) = (LiveWorks.year(v("ne")), LiveWorks.year(v("mort")))
         if birth == nil, death == nil { (birth, death) = LiveWorks.life(v("vie")) }
@@ -260,6 +261,14 @@ extension HarvestMuseum {
     /// Une adresse dont des textes sont remplacés : [ancien, nouveau, ancien, nouveau…].
     private static func swapped(_ address: String, _ texts: [String]) -> String {
         stride(from: 0, to: texts.count - 1, by: 2).reduce(address) { $0.replacingOccurrences(of: texts[$1], with: texts[$1 + 1]) }
+    }
+
+    /// « Silversmith: Paul Revere » → « Paul Revere » : un métier d'un ou deux mots, suivi de deux points.
+    static func withoutRole(_ name: String) -> String {
+        guard let colon = name.range(of: ": ") else { return name }
+        let role = name[..<colon.lowerBound]
+        let isRole = role.split(separator: " ").count <= 2 && role.allSatisfy { $0.isLetter || $0 == " " }
+        return isRole && colon.upperBound < name.endIndex ? String(name[colon.upperBound...]) : name
     }
 
     /// « Goya, Francisco, 1746-1828. » → « Francisco Goya » ; un nom déjà dans l'ordre reste tel quel.

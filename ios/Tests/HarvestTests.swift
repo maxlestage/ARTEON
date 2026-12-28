@@ -595,6 +595,12 @@ private func harvester(_ museum: FakeMuseum, _ folder: URL, version: Int = 1, li
         #expect(full.medium == "Oil on canvas" && full.text == "His room." && full.imageURL?.contains("/abc/full/843,/") == true)
     }
 
+    @Test func rolesAreRemovedFromArtists() {
+        #expect(HarvestMuseum.withoutRole("Silversmith: Paul Revere, Jr.") == "Paul Revere, Jr.")
+        #expect(HarvestMuseum.withoutRole("Chief designer: Louis Sullivan") == "Louis Sullivan")
+        for name in ["Hiroshige", "Master of the Prayer Book: Bruges", "Editor: "] { #expect(HarvestMuseum.withoutRole(name) == name) }
+    }
+
     @Test func categoriesAreRefined() throws {
         let rules = try plan().categories
         #expect(rules.category(type: "Print", technique: "color woodblock print", title: "La Vague", origin: "Japan") == "Estampe japonaise")
