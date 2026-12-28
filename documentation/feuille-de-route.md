@@ -79,7 +79,7 @@ Règles, pour chaque tâche :
   d'après 2 000 fiches prises au hasard (estampes, orfèvrerie, textiles, antiques), récoltées par `yale.yml` en six
   heures, puis chaque semaine. Cochée une fois la liste complète et sur `master`.
 - [ ] Le Smithsonian American Art Museum, par ses données ouvertes CC0 : 6 477 œuvres que Wikidata ne connaît pas,
-  surtout des estampes, des dessins, des pastels et des photographies ; 107 artistes de plus, 44 037 dans l'annuaire
+  surtout des estampes, des dessins, des pastels et des photographies ; 107 artistes de plus, 44 037 dans l'annuaire (puis 44 109 après relecture des cas incertains)
   (28 décembre 2026). Cochée une fois la liste publiée et sur `master`.
 - [ ] Les musées à API ouverte (Chicago, Cleveland, Minneapolis, Wellcome, SMK) relevés chaque semaine par
   GitHub (`outils/listes_api.py`, `outils/monde/api.json`) : quelques fichiers au lieu de centaines de demandes
@@ -106,7 +106,7 @@ Règles, pour chaque tâche :
 - [x] Ceux de la New York Public Library, de la Wellcome et du SMK (28 décembre 2026) : 505 artistes de plus,
   43 930 dans l'annuaire. « Unknown », « Ubekendt dansk », « Unidentified artist, Italy » ne passent plus pour des
   artistes : 3 300 œuvres sous « Artiste inconnu », leur origine gardée.
-- [ ] 960 cas incertains restent à relire (`python3 outils/noms_artistes.py <listes> --essai` les montre).
+- [ ] Environ 860 cas incertains restent à relire, chacun de peu d'œuvres ; les 140 plus fréquents l'ont été le 28 décembre 2026 (`python3 outils/noms_artistes.py <listes> --essai` les montre).
 
 ## 2. L'application
 

@@ -37,9 +37,60 @@ SONS = [("tsch", "ch"), ("sch", "ch"), ("tch", "ch"), ("sh", "ch"), ("kh", "h"),
 # Au Japon et en Chine, le nom de famille vient d'abord : le partager n'est pas un hasard.
 FAMILLES = set("kano utagawa katsushika tosa torii kitagawa utamaro ando suzuki watanabe tani mori maruyama matsumura kikugawa "
                "keisai totoya yashima wang zhang chen li liu zhao shen wu xu yang huang zhou kim yi".split())
-# Les surnoms trop différents pour être devinés, avec les mêmes dates (relus un par un).
+# Les formes trop différentes pour être devinées : surnoms, initiales, dates voisines (relues une par une).
 SURS = {"domenichino": "le dominiquin", "pietro perugino": "le perugin", "antonio da correggio": "le correge",
-        "henry fuseli": "johann heinrich fussli", "quinten massijs": "quentin metsys"}
+        "henry fuseli": "johann heinrich fussli", "quinten massijs": "quentin metsys",
+        "a j russell": "andrew joseph russell", "a lommelin": "adriaen lommelin",
+        "alade joseph lorentz": "alcide joseph lorentz", "alexey bogolyubov": "alexei petrovitch bogoliouboff",
+        "anthonie van den bos": "anthonie van den bosch", "baldassare estense": "baldassare d este",
+        "baron adolf de meyer": "baron adolph de meyer", "baron francois pascal simon gerard": "francois gerard",
+        "bartolommeo caporali": "bartolomeo caporali", "bernard lepicie": "francois bernard lepicie", "c l pond": "charles l pond", "caleb l howe": "caleb lysander howe",
+        "christiaan sepp": "christiaan andreas sepp", "clara wolcott driscoll": "clara driscoll", "correggio": "le correge",
+        "crispijn van den broeck": "crispin van den broeck", "edouard alexis daveluy": "edouard daveluy",
+        "franciscus joseph octave van der donckt": "joseph octave van der donckt",
+        "frederic auguste la guillermie": "auguste laguillermie", "frederick g hall": "frederick garrison hall",
+        "frederique emile auguste o connell miethe": "frederique emilie auguste o connell",
+        "g bleker": "gerrit claesz bleker", "georges hermann rene paul": "hermann paul",
+        "gerard scotin ii": "louis gerard scotin", "giacomo palma": "palma le jeune",
+        "gian jacopo caraglio": "jean jacques caraglio", "giovanni jacopo caraglio": "jean jacques caraglio",
+        "girault de prangey": "philibert jos girault de prangey",
+        "giuseppe cesari called cavaliere d arpino": "cavalier d arpin", "guillaume de l isle": "guillaume delisle",
+        "hendrik jozef franciscus van der poorten": "hendrick josef franciscus van der poorten",
+        "henri manesse": "georges henri manesse", "hippolyte lebas": "hippolyte le bas",
+        "hubert francois bourguignon gravelot": "hubert francois gravelot", "huib van hove bz": "hubertus van hove",
+        "isaiah west taber": "isaiah w taber", "j e whitney": "joel e whitney", "j f jarvis": "john fillis jarvis",
+        "j p ball": "james presley ball", "jacob van geel": "jacob jacobsz van geel",
+        "jacques raymond lucotte": "j r lucotte", "jan thomas": "jan thomas van ieperen", "jan wierix": "johannes wierix",
+        "johann christoph weigel": "christoph weigel l ancien", "johann gotthard muller": "johann gotthard von muller",
+        "joseph philibert girault de prangey": "philibert jos girault de prangey", "jules boilly": "julien leopold boilly",
+        "jusepe ribera": "jose de ribera", "karl gustav amling": "carl gustav von amling", "kustaa iii": "gustave iii",
+        "lisette wesmael": "elisabeth wesmael", "lorck melchior": "melchior lorck", "louis parnard": "louis antoine pamard",
+        "maestro giorgio andreoli": "giorgio andreoli", "marco dente da ravenna": "marco dente",
+        "morton livingston schamberg": "morton schamberg", "o pierre havens": "oscar pierre havens",
+        "pietro sante bartoli": "pietro santi bartoli", "reinier nooms called zeeman": "reinier nooms",
+        "severo da ravenna": "severo calzetta da ravenna", "sultan ali al mashadi": "sultan ali al mashhadi",
+        "theodoor van loon": "theodore van loon", "theodor roos": "theodore roos",
+        "theodore tscharner": "antoine theodore t scharner", "tommaso manzuoli": "maso da san friano",
+        "utagawa hiroshige iii": "hiroshige iii", "w h martin": "william h martin", "watanabe nobukazu": "nobukazu",
+        "wilhelm j burger": "wilhelm burger", "william de morgan": "william frend de morgan",
+        "wincenty de lesseur": "wincenty fryderyck lesseur", "wolfgang huber": "wolf huber"}
+# Des artistes bien distincts de ceux qui leur ressemblent (relus un par un).
+DISTINCTS = {"a m allen", "abraham dircksz santvoort", "barend w arendsen", "c jay taylor", "c w woodward",
+             "charles amand durand", "charles aubry", "cherry kearton", "cornelis hofstede de groot",
+             "cornelius jabez hughes", "daniel chester french", "donald mennie", "edward b koster", "edwin davis french",
+             "elias hainzelmann", "francois godefroy", "frank mason good", "frederick garrison hall",
+             "friedrich julius von kolkow", "g w baldwin", "georg jensen", "giovanni battista nolli", "hans meyer",
+             "hendrik leffert meyling", "henricus wilhelmus couwenberg", "henry p moore", "henry taylor", "hugh reinagle",
+             "isaac vincentsz van der vinne", "j a williams", "j b b wellington", "j j reilly", "j p mayall",
+             "james merritt ives", "james robertson", "jean baptiste de grateloup", "jean baptiste pigalle",
+             "jean michel liotard", "joel e whitney", "johann baptist obernetter", "johann gotthard von muller",
+             "johannes gerardus kramer", "johannes lodewijk heldring", "john reich", "jose augusto da cunha moraes",
+             "josephus hendrikus petrus coppens", "julien vallou de villeneuve", "karel johan lodewijk alberdingk thijm",
+             "katsukawa shunsen", "knud knudsen", "l e walker", "louis robert werner", "marie therese martinet",
+             "mathew carey", "octave maus", "paul martin", "percy john delf smith", "percy robertson", "s f adams",
+             "sophus williams", "theodoor soeterik", "theodor bruggemann", "washington george smith", "willem de passe",
+             "william chaffers", "william henry brown", "william kinnimond burton", "william l gill", "william saunders",
+             "william stinson soule"}
 # Mêmes dates et un mot en commun, mais deux personnes (relus un par un).
 AUTRES = {("aldin veranus brown", "grafton tyler brown"), ("thomas walter wilson", "laurence wilson"),
           ("frank eugene smith", "william thomas smith"), ("willem lodewijk andrea", "lodewijk hendrik arends"),
@@ -184,7 +235,9 @@ def main():
         choix = meme_nom or meme_son
         if cle in SURS and SURS[cle] in connus:
             choix = [SURS[cle]]
-        if not choix:
+        elif cle in DISTINCTS:
+            choix = []
+        if not choix and cle not in DISTINCTS:
             # Le même nom de famille, mais pas les mêmes dates.
             voisins = {k for m in siens if prenoms[m] < 12 for k in par_mot[m] if mots(k)}
             avis = {k: meme_personne(cle, k, (ne, mort), connus[k][1:3]) for k in voisins
@@ -197,7 +250,7 @@ def main():
             continue
         nom = noms.most_common(1)[0][0]
         # Un prénom seul (« Benjamin ») ne dit pas qui c'est.
-        if choix or douteux or len(siens) == 1 and prenoms[siens[0]] >= 12:
+        if choix or douteux and cle not in DISTINCTS or len(siens) == 1 and prenoms[siens[0]] >= 12:
             doutes.append((n, nom, ne, mort))
         elif mort <= 1955 and 15 < mort - ne < 110 and nom[0].isupper() and not re.search(r"\d|\((?-i:[a-zà-ÿ])|\b(after|circle|school|workshop|company|studio)\b", nom, re.I) \
                 and not re.search(r"[()]", nom) and not ENTREPRISE.search(nom) and not re.search(r"\bhouse of\b|glass(house|works)|porcelain|workshops?", nom, re.I):
