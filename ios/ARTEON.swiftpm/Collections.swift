@@ -4,6 +4,7 @@
 // musée quand on les regarde. Rien que Foundation : ce fichier se teste aussi sous Linux.
 
 import Foundation
+import Synchronization
 
 /// Un musée dont les collections ouvertes sont dans l'application.
 struct CollectionMuseum: Decodable, Hashable, Sendable, Identifiable {
@@ -355,28 +356,38 @@ struct WeeklyShow: Hashable, Sendable, Identifiable {
 /// Le texte de recherche de toutes les œuvres, bout à bout : une chaîne par œuvre prendrait trois
 /// fois plus de place, et se chercherait moins vite.
 struct SearchText: Sendable {
-    private var writer = ByteWriter()
-    private var bytes: FrozenBytes?
-    private var ends: [UInt32] = []
+    /// Le texte de quelques dizaines de milliers d'œuvres : chaque part s'écrit de son côté.
+    struct Part: Sendable {
+        private var writer = ByteWriter()
+        fileprivate var bytes: FrozenBytes?
+        fileprivate var ends: [UInt32] = []
 
-    mutating func append(_ text: String) {
-        writer.append(text.utf8)
-        ends.append(UInt32(writer.count))
+        mutating func append(_ text: String) {
+            writer.append(text.utf8)
+            ends.append(UInt32(writer.count))
+        }
+
+        /// Le texte est complet : la recherche peut commencer.
+        mutating func finish() { bytes = writer.finish() }
     }
 
-    /// Le texte est complet : la recherche peut commencer.
-    mutating func finish() { bytes = writer.finish() }
+    /// Les parts, dans l'ordre des œuvres.
+    let parts: [Part]
 
     /// Le rang de chaque œuvre qui contient tous les mots, tant que `body` rend `true`.
     func forEach(containing words: [String], _ body: (Int) -> Bool) {
         let words = words.map { Array($0.utf8) }
-        guard let bytes, let base = bytes.all.baseAddress else { return }
-        var start = 0
-        for (i, end) in ends.enumerated() {
-            let end = Int(end)
-            let found = words.allSatisfy { memmem(base + start, end - start, $0, $0.count) != nil }
-            start = end
-            if found, !body(i) { return }
+        var first = 0
+        for part in parts {
+            defer { first += part.ends.count }
+            guard let bytes = part.bytes, let base = bytes.all.baseAddress else { continue }
+            var start = 0
+            for (i, end) in part.ends.enumerated() {
+                let end = Int(end)
+                let found = words.allSatisfy { memmem(base + start, end - start, $0, $0.count) != nil }
+                start = end
+                if found, !body(first + i) { return }
+            }
         }
     }
 }
@@ -402,58 +413,33 @@ struct CollectionIndex: Sendable {
     private(set) var related: [String: [UInt32]] = [:]
 
     /// `previous` : l'index d'avant, dont les œuvres des expositions sont reprises en attendant `related(to:)`.
-    init(_ collections: WorldCollections, plan: SectionPlan? = nil, previous: CollectionIndex? = nil) {
+    /// `size` : le nombre d'œuvres indexées ensemble, sur un cœur.
+    init(_ collections: WorldCollections, plan: SectionPlan? = nil, previous: CollectionIndex? = nil, slice size: Int = 20_000) {
         self.collections = collections
         self.plan = plan
+        // Par tranches, sur tous les cœurs : dix secondes pour 733 000 œuvres sur un seul.
+        let works = collections.works
+        let slices = stride(from: 0, to: works.count, by: size).map { $0..<min($0 + size, works.count) }
+        let parts = Mutex([Slice?](repeating: nil, count: slices.count))
+        DispatchQueue.concurrentPerform(iterations: slices.count) { n in
+            let slice = Slice(works, slices[n], plan)
+            parts.withLock { $0[n] = slice }
+        }
+        let done = parts.withLock { $0.compactMap { $0 } }
+        // Réunies dans l'ordre : les rangs restent croissants.
         var themes: [[UInt32]] = Array(repeating: [], count: plan?.themes.count ?? 0)
         var techniques: [[UInt32]] = Array(repeating: [], count: plan?.techniques.count ?? 0)
-        // Les techniques de chaque façon de l'écrire : des dizaines de milliers, pas une par œuvre.
-        var techniquesOf: [[String?]: [Int]] = [:]
         var byCentury: [Int: [UInt32]] = [:]
-        var searchText = SearchText()
         var byArtist: [String: [UInt32]] = [:]
-        var centuries: [Int: (title: String, count: Int)] = [:]
-        let translated = AppLanguage.current != .fr
-        // La clé de chaque nom d'artiste, calculée une fois par nom (des dizaines de milliers de
-        // noms pour plus de cent mille œuvres).
-        var keyOfName: [String: String] = [:]
-        for (i, w) in collections.works.enumerated() {
-            let artist: String
-            if let known = keyOfName[w.artist] {
-                artist = known
-            } else {
-                artist = ArtistKey.of(w.artist)
-                keyOfName[w.artist] = artist
-            }
-            // La catégorie aussi dans la langue de l'application (« painting », « pintura »).
-            let category = w.category.map { c in translated ? "\(c) \(CollectionCategory.display(c))" : c } ?? ""
-            searchText.append(folded(
-                "\(w.title) \(w.artist) \(w.date ?? "") \(w.medium ?? "") \(category) \(w.origin ?? "") \(w.museum)"
-            ))
-            byArtist[artist, default: []].append(UInt32(i))
-            if let plan {
-                // Une œuvre va une seule fois dans un thème, même si deux de ses mots le disent.
-                func add(_ theme: Int) { if themes[theme].last != UInt32(i) { themes[theme].append(UInt32(i)) } }
-                plan.themeWords.forEach(in: folded(w.title), add)
-                if let origin = w.origin { plan.themeWords.forEach(in: folded(origin), add) }
-                let written = [w.medium, w.medium == nil ? w.category : nil]
-                let found: [Int]
-                if let known = techniquesOf[written] {
-                    found = known
-                } else {
-                    found = plan.techniques(medium: w.medium, category: w.category)
-                    techniquesOf[written] = found
-                }
-                for technique in found { techniques[technique].append(UInt32(i)) }
-            }
-            if let y = w.year {
-                let rank = centuryRank(y)
-                byCentury[rank, default: []].append(UInt32(i))
-                centuries[rank, default: (centuryLabel(y), 0)].count += 1
-            }
+        var titles: [Int: String] = [:]
+        for slice in done {
+            for i in themes.indices { themes[i] += slice.themes[i] }
+            for i in techniques.indices { techniques[i] += slice.techniques[i] }
+            byCentury.merge(slice.byCentury) { $0 + $1 }
+            for (artist, ranks) in slice.byArtist { byArtist[artist, default: []] += ranks }
+            titles.merge(slice.titles) { first, _ in first }
         }
-        searchText.finish()
-        self.searchText = searchText
+        self.searchText = SearchText(parts: done.map(\.searchText))
         self.byArtist = byArtist
         (self.themes, self.techniques, self.byCentury) = (themes, techniques, byCentury)
         if let previous, !previous.related.isEmpty {
@@ -461,8 +447,65 @@ struct CollectionIndex: Sendable {
             related = previous.related.mapValues { $0.map { ranks[Int($0)] }.filter { $0 != .max } }
         }
         self.categories = collections.works.categories
-        self.centuries = centuries.map { ($0.key, $0.value.title, $0.value.count) }.sorted { $0.rank < $1.rank }
+        self.centuries = byCentury.map { ($0.key, titles[$0.key] ?? "", $0.value.count) }.sorted { $0.rank < $1.rank }
         self.artistKeys = Set(byArtist.keys).subtracting(["", ArtistKey.of("Artiste inconnu")])
+    }
+
+    /// Les index d'une tranche des œuvres ; les rangs sont ceux de la liste entière.
+    private struct Slice: Sendable {
+        var themes, techniques: [[UInt32]]
+        var byCentury: [Int: [UInt32]] = [:]
+        /// Le nom des siècles.
+        var titles: [Int: String] = [:]
+        var byArtist: [String: [UInt32]] = [:]
+        var searchText = SearchText.Part()
+
+        init(_ works: WorkList, _ range: Range<Int>, _ plan: SectionPlan?) {
+            themes = Array(repeating: [], count: plan?.themes.count ?? 0)
+            techniques = Array(repeating: [], count: plan?.techniques.count ?? 0)
+            // La clé de chaque nom d'artiste et les techniques de chaque façon de l'écrire,
+            // calculées une fois.
+            var keyOfName: [String: String] = [:]
+            var techniquesOf: [[String?]: [Int]] = [:]
+            let translated = AppLanguage.current != .fr
+            for i in range {
+                let w = works[i], rank = UInt32(i)
+                let artist: String
+                if let known = keyOfName[w.artist] {
+                    artist = known
+                } else {
+                    artist = ArtistKey.of(w.artist)
+                    keyOfName[w.artist] = artist
+                }
+                // La catégorie aussi dans la langue de l'application (« painting », « pintura »).
+                let category = w.category.map { c in translated ? "\(c) \(CollectionCategory.display(c))" : c } ?? ""
+                searchText.append(folded(
+                    "\(w.title) \(w.artist) \(w.date ?? "") \(w.medium ?? "") \(category) \(w.origin ?? "") \(w.museum)"
+                ))
+                byArtist[artist, default: []].append(rank)
+                if let plan {
+                    // Une œuvre va une seule fois dans un thème, même si deux de ses mots le disent.
+                    func add(_ theme: Int) { if themes[theme].last != rank { themes[theme].append(rank) } }
+                    plan.themeWords.forEach(in: folded(w.title), add)
+                    if let origin = w.origin { plan.themeWords.forEach(in: folded(origin), add) }
+                    let written = [w.medium, w.medium == nil ? w.category : nil]
+                    let found: [Int]
+                    if let known = techniquesOf[written] {
+                        found = known
+                    } else {
+                        found = plan.techniques(medium: w.medium, category: w.category)
+                        techniquesOf[written] = found
+                    }
+                    for technique in found { techniques[technique].append(rank) }
+                }
+                if let y = w.year {
+                    let century = centuryRank(y)
+                    byCentury[century, default: []].append(rank)
+                    if titles[century] == nil { titles[century] = centuryLabel(y) }
+                }
+            }
+            searchText.finish()
+        }
     }
 
     var count: Int { collections.works.count }

@@ -127,6 +127,23 @@ private func museum(_ key: String, _ name: String, _ count: Int) -> CollectionMu
         for text in ["Toledo", "wardrobe", "Headdress", "Petersburg", "jasper", "Cote d'Azur", ""] { #expect(!pattern.isFound(in: text), "\(text)") }
     }
 
+    /// Indexées par tranches sur plusieurs cœurs, les œuvres gardent les mêmes rangs.
+    @Test func slicesGiveTheSameIndex() throws {
+        let catalogue = try fixture()
+        let plan = SectionPlan(MuseumIndex(catalogue), catalogue, lexicon: try #require(SectionLexicon.parse(monde("sections.json"))))
+        let works = WorkList((0..<1000).map { i in
+            CollectionWork(id: "m-\(i)", title: i % 3 == 0 ? "La Nuit \(i)" : "Portrait \(i)", artist: "Artiste \(i % 7)", year: 1500 + i % 400,
+                           medium: i % 2 == 0 ? "Oil on canvas" : "Pastel", category: "Peinture", museum: "m")
+        })
+        let world = WorldCollections(version: 1, date: "", museums: [], works: works)
+        let one = CollectionIndex(world, plan: plan, slice: 1000), many = CollectionIndex(world, plan: plan, slice: 64)
+        #expect(one.centuries.map(\.title) == many.centuries.map(\.title) && one.centuries.map(\.count) == many.centuries.map(\.count))
+        var filters = plan.themes.indices.map(CollectionFilter.theme) + plan.techniques.indices.map(CollectionFilter.technique)
+        filters += many.centuries.map { .century($0.rank) } + [.artist("Artiste 3"), .search("nuit 9"), .search("portrait")]
+        for filter in filters { #expect(one.works(filter).ranks == many.works(filter).ranks, "\(filter)") }
+        #expect(many.works(.search("nuit 9")).ranks.first == 9 && many.count(.artist("Artiste 3")) == 143)
+    }
+
     /// Les noms des musées des expositions mènent à ceux que l'application interroge.
     @Test func exhibitionMuseumsAreLinked() throws {
         let lexicon = try #require(SectionLexicon.parse(monde("sections.json")))
