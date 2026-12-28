@@ -61,11 +61,12 @@ Règles, pour chaque tâche :
 - [x] 55 musées de plus par Wikidata (Pékin, Shanghai, Buenos Aires, São Paulo, Rio, La Havane, Erevan,
   Écosse, pays de Galles, Gand, Dresde, Versailles, Petit Palais, Bratislava…) : 54 listes publiées,
   82 286 œuvres (27 décembre 2026) ; le Museu Paulista est redemandé chaque semaine.
-- [ ] Afrique, Inde, Corée, Iran, Turquie, Amérique ancienne : trois listes du Met par ses données ouvertes CC0
+- [x] Afrique, Inde, Corée, Iran, Turquie, Amérique ancienne : trois listes du Met par ses données ouvertes CC0
   (`outils/liste_met.py`, `.github/workflows/met.yml`) : islam 12 371 œuvres, Asie 19 996 (choisies sur
   25 887, le Japon et la Chine en dernier), Afrique, Océanie et Amériques 6 039 ; 1 022 artistes. Iran 5 347,
   Égypte 3 208, Inde 1 011, Turquie 529, Corée 363. Choix mesuré sur le catalogue entier, 600 images essayées,
-  toutes trouvées (27 décembre 2026) ; reste à voir les listes publiées (une heure de demandes à l'API).
+  toutes trouvées (27 décembre 2026) ; publiées en entier
+  le 28 : 38 386 œuvres.
 - [x] Les titres absents en anglais (1 658 des 1 877 œuvres du Petit Palais, 1 448 à Tallinn, 1 007 à
   Bratislava…) : ceux de Wikidata dans une autre langue, le français d'abord, sinon le nom de la photo sur
   Commons (`nommer`, `outils/listes_wikidata.py`). Essayé sur 500 œuvres : toutes ont un titre.
@@ -175,7 +176,8 @@ créé que lorsqu'il a un premier usage réel, dans cet ordre :
   `wgpu` 31.0.1, à retirer avec la prochaine version.
 - [x] L'aile des collections du monde dans le nouveau moteur de l'application (28 décembre 2026) : jusqu'à 24 œuvres
   reçues des musées, accrochées pendant la visite ; vue sur l'iPhone simulé (Van Gogh, estampes japonaises).
-- [ ] Le nouveau moteur sur un vrai iPhone : l'essayer, puis le comparer à la galerie actuelle. - [ ] Alpha : une exposition, trois plateformes, un seul moteur.
+- [ ] Le nouveau moteur sur un vrai iPhone : l'essayer, puis le comparer à la galerie actuelle.
+- [ ] Alpha : une exposition, trois plateformes, un seul moteur.
 - [x] Flutter, l'inventaire (28 décembre 2026) : aucun contenu ni écran n'existe que dans `flutter/`. Expositions,
   notices, recherche, favoris, image en grand, galerie 3D et lecture hors ligne sont tous dans `ios/`, et le
   catalogue vient du site. Il n'apporte qu'une chose : une application Android.
