@@ -162,7 +162,8 @@ créé que lorsqu'il a un premier usage réel, dans cet ordre :
   identiques à l'ancien calcul sur 10 260 instants, trois formes d'écran (27 décembre 2026).
 - [x] `arteon-scene`, l'aile ajoutée pendant la visite (27 décembre 2026) : le site s'en sert (399 ailes comparées,
   identiques à l'ancien calcul), et `Musee::agrandir` l'offre au nouveau moteur.
-- [ ] `arteon-scene`, la suite : le déplacement d'une œuvre (`editor.rs`).
+- [x] `arteon-scene`, la suite : la place d'une œuvre (`place.rs`). Les mêmes règles à la publication et dans
+  l'éditeur, qui refuse maintenant aussi deux sculptures trop proches (28 décembre 2026).
 - [x] `arteon-render`, le premier rendu : une exposition entière avec wgpu et des shaders WGSL (murs, parquet,
   lampes, cadres, cartels, tableaux dans leurs vraies couleurs), dessinée hors écran ; un test place chaque
   tableau et vérifie sa couleur (27 décembre 2026). `cargo run -p arteon-render --example capture`.

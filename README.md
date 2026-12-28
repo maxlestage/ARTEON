@@ -239,7 +239,8 @@ Le catalogue complet de chaque exposition est sur le site (`/<exposition>/oeuvre
 - `src/museum.rs` : le bâtiment (murs, portes, lampes, obstacles, chemins entre salles).
 - `src/tour.rs` : la visite guidée, une fonction pure du temps (`tour_pose`).
 - `src/gallery.rs` : les scènes 3D (`paquets::ecs`), la marche libre et l'application des modifications.
-- `src/editor.rs` : les modifications de l'éditeur, leur vérification et le fichier TOML réécrit.
+- `src/editor.rs` : les modifications de l'éditeur ; `crates/arteon-scene/src/place.rs` : les règles
+  de placement (les mêmes à la publication) et le fichier TOML réécrit.
 - `src/ui.rs` : l'interface de visite et l'éditeur, en egui (`eframe`, sur un `<canvas>` au-dessus de la scène).
 - `src/viewer.rs` : le chargement des données, le plein écran, le clavier, la souris et les joysticks.
 - `src/lib.rs` : les îlots (musée et vitrine, avec l'exposition en paramètre) et le point d'entrée WebAssembly.

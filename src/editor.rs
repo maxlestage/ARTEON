@@ -1,12 +1,14 @@
-//! L'éditeur de musée : les déplacements de tableaux et de sculptures faits dans le
-//! navigateur, appliqués en direct à la scène, puis réécrits dans le fichier `.toml` de
-//! l'exposition (à télécharger et à publier). Seuls les champs de placement des œuvres
-//! modifiées changent : le reste du fichier, commentaires compris, est gardé tel quel.
+//! L'éditeur de musée : les déplacements de tableaux et de sculptures faits dans le navigateur,
+//! appliqués en direct à la scène, puis réécrits dans le fichier `.toml` de l'exposition (à
+//! télécharger et à publier). Les règles et la réécriture sont dans `arteon-scene`.
 
 use std::collections::BTreeMap;
 
-use crate::artworks::{Artwork, Exhibition, Hook, Sculpture, Side, WALL};
+use arteon_scene::{DefautStatue, DefautTableau, PlaceStatue, PlaceTableau, defauts_statue, defauts_tableau, reecrire};
+
+use crate::artworks::{Artwork, Exhibition, Hook, Sculpture, Side};
 use crate::langue::t;
+use crate::museum::{statue, tableau};
 
 /// La nouvelle place d'un tableau.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -80,14 +82,13 @@ impl Edits {
 pub fn edited_art(ex: &Exhibition, edits: &Edits, i: usize) -> Artwork {
     let mut art = ex.artworks[i];
     if let Some(e) = edits.arts.get(&i) {
-        let ratio = art.height / art.width;
+        art.height *= e.width / art.width;
         art.width = e.width;
-        art.height = e.width * ratio;
         art.hook = Hook {
             room: e.room,
             side: e.side,
             position: e.position,
-            center: 1.8f32.max(0.5 + art.height / 2.0),
+            center: arteon_scene::centre(art.height),
             place: 0,
         };
     }
@@ -99,7 +100,7 @@ pub fn edited_sculpture(ex: &Exhibition, edits: &Edits, i: usize) -> Sculpture {
     let mut s = ex.sculptures[i];
     if let Some(e) = edits.sculptures.get(&i) {
         let room = &ex.rooms[e.room];
-        s.radius *= e.height / s.height;
+        s.radius = arteon_scene::rayon_change(s.radius, s.height, e.height);
         s.room = e.room;
         s.x = room.x + e.x;
         s.z = room.z + e.z;
@@ -110,176 +111,51 @@ pub fn edited_sculpture(ex: &Exhibition, edits: &Edits, i: usize) -> Sculpture {
     s
 }
 
-/// Ce qui ne va pas dans la place d'un tableau (vide si tout va bien) : la compilation
-/// le refuserait.
+/// Ce qui ne va pas dans la place d'un tableau (vide si tout va bien) : la publication le
+/// refuserait.
 pub fn art_problems(ex: &Exhibition, edits: &Edits, i: usize) -> Vec<String> {
-    let art = edited_art(ex, edits, i);
-    let room = &ex.rooms[art.hook.room];
-    let mut out = Vec::new();
-    let (start, end) = (
-        art.hook.position - art.width / 2.0 - 0.1,
-        art.hook.position + art.width / 2.0 + 0.5,
-    );
-    let half = room.wall_length(art.hook.side) / 2.0 - WALL;
-    if start < -half || end > half {
-        out.push(t("le tableau dépasse du mur", "the painting extends beyond the wall", "el cuadro sobresale del muro").to_owned());
-    }
-    if art.hook.center + art.height / 2.0 > room.height - 0.25 {
-        out.push(t("le tableau est trop haut pour la salle", "the painting is too tall for the room", "el cuadro es demasiado alto para la sala").to_owned());
-    }
-    for d in room.doors.iter().filter(|d| d.side == art.hook.side) {
-        if start < d.position + d.width / 2.0 && d.position - d.width / 2.0 < end {
-            out.push(t("le tableau est sur une porte", "the painting is over a door", "el cuadro está sobre una puerta").to_owned());
-        }
-    }
-    for k in (0..ex.artworks.len()).filter(|&k| k != i) {
-        let other = edited_art(ex, edits, k);
-        if other.hook.room == art.hook.room && other.hook.side == art.hook.side {
-            let (a, b) = (
-                other.hook.position - other.width / 2.0 - 0.1,
-                other.hook.position + other.width / 2.0 + 0.5,
-            );
-            if start < b && a < end {
-                out.push(crate::tf!("il chevauche « {} »", "it overlaps “{}”", "se solapa con «{}»", other.title));
-            }
-        }
-    }
-    out
+    let place = |k: usize| tableau(&edited_art(ex, edits, k));
+    let others = (0..ex.artworks.len()).filter(|&k| k != i).map(|k| (k, place(k)));
+    let mut problems: Vec<String> = defauts_tableau(ex.rooms, &place(i), others)
+        .into_iter()
+        .map(|d| match d {
+            DefautTableau::TropHaut => t("le tableau est trop haut pour la salle", "the painting is too tall for the room", "el cuadro es demasiado alto para la sala").to_owned(),
+            DefautTableau::Deborde => t("le tableau dépasse du mur", "the painting extends beyond the wall", "el cuadro sobresale del muro").to_owned(),
+            DefautTableau::Porte => t("le tableau est sur une porte", "the painting is over a door", "el cuadro está sobre una puerta").to_owned(),
+            DefautTableau::Chevauche(k) => crate::tf!("il chevauche « {} »", "it overlaps “{}”", "se solapa con «{}»", ex.artworks[k].title),
+        })
+        .collect();
+    problems.dedup();
+    problems
 }
 
 /// Ce qui ne va pas dans la place d'une sculpture (vide si tout va bien).
 pub fn sculpture_problems(ex: &Exhibition, edits: &Edits, i: usize) -> Vec<String> {
-    let s = edited_sculpture(ex, edits, i);
-    let room = &ex.rooms[s.room];
-    let mut out = Vec::new();
-    let (dx, dz) = (s.x - room.x, s.z - room.z);
-    if dx.abs() + s.radius > room.width / 2.0 - WALL - 0.3
-        || dz.abs() + s.radius > room.depth / 2.0 - WALL - 0.3
-    {
-        out.push(t("trop près d'un mur", "too close to a wall", "demasiado cerca de un muro").to_owned());
-    }
-    if s.plinth + s.height > room.height - 0.2 {
-        out.push(t("elle touche le plafond", "it touches the ceiling", "toca el techo").to_owned());
-    }
-    for d in room.doors {
-        let (x, z) = room.point_on(d.side, d.position);
-        if (x - s.x).hypot(z - s.z) < s.radius + 1.6 {
-            out.push(t("elle bloque une porte", "it blocks a door", "bloquea una puerta").to_owned());
-        }
-    }
-    out
-}
-
-fn number(v: f32) -> String {
-    let text = format!("{:.2}", v);
-    let text = text.trim_end_matches('0').trim_end_matches('.');
-    if text == "-0" {
-        "0".to_owned()
-    } else {
-        text.to_owned()
-    }
-}
-
-/// Le titre d'un bloc `[[oeuvres]]` ou `[[sculptures]]` (la valeur de `titre = "…"`).
-fn block_title(block: &str) -> Option<String> {
-    block.lines().find_map(|line| {
-        let rest = line
-            .trim_start()
-            .strip_prefix("titre")?
-            .trim_start()
-            .strip_prefix('=')?
-            .trim();
-        let inner = rest.strip_prefix('"')?.rsplit_once('"')?.0;
-        Some(inner.replace("\\\"", "\""))
-    })
-}
-
-/// Le bloc, sans les lignes des clés `keys`, puis les nouvelles lignes `lines`.
-fn rewrite_block(block: &str, keys: &[&str], lines: &[String]) -> String {
-    let kept: Vec<&str> = block
-        .lines()
-        .filter(|line| {
-            let key = line.split('=').next().unwrap_or("").trim();
-            !keys.contains(&key)
+    let place = |k: usize| statue(&edited_sculpture(ex, edits, k));
+    let others = (0..ex.sculptures.len()).filter(|&k| k != i).map(|k| (k, place(k)));
+    defauts_statue(ex.rooms, &place(i), others)
+        .into_iter()
+        .map(|d| match d {
+            DefautStatue::Plafond => t("elle touche le plafond", "it touches the ceiling", "toca el techo").to_owned(),
+            DefautStatue::Mur => t("trop près d'un mur", "too close to a wall", "demasiado cerca de un muro").to_owned(),
+            DefautStatue::Porte => t("elle bloque une porte", "it blocks a door", "bloquea una puerta").to_owned(),
+            DefautStatue::Proche(k) => crate::tf!("trop près de « {} »", "too close to “{}”", "demasiado cerca de «{}»", ex.sculptures[k].title),
         })
-        .collect();
-    // Les nouvelles lignes vont à la fin du bloc, avant les lignes vides et les
-    // commentaires qui annoncent la section suivante.
-    let mut end = kept.len();
-    while end > 1
-        && (kept[end - 1].trim().is_empty() || kept[end - 1].trim_start().starts_with('#'))
-    {
-        end -= 1;
-    }
-    let mut out: Vec<String> = kept[..end].iter().map(|l| (*l).to_owned()).collect();
-    out.extend(lines.iter().cloned());
-    out.extend(kept[end..].iter().map(|l| (*l).to_owned()));
-    let mut text = out.join("\n");
-    if block.ends_with('\n') {
-        text.push('\n');
-    }
-    text
+        .collect()
 }
 
 /// Le fichier `.toml` de l'exposition, avec les places modifiées.
 pub fn patched_toml(source: &str, ex: &Exhibition, edits: &Edits) -> String {
-    // Découpe en blocs, chacun commençant à une ligne `[[…]]` ou `[…]`.
-    let mut starts: Vec<usize> = vec![0];
-    let mut offset = 0;
-    for line in source.split_inclusive('\n') {
-        if offset > 0 && line.trim_start().starts_with('[') {
-            starts.push(offset);
-        }
-        offset += line.len();
-    }
-    starts.push(source.len());
-    let mut out = String::with_capacity(source.len() + 256);
-    for w in starts.windows(2) {
-        let block = &source[w[0]..w[1]];
-        let head = block.trim_start();
-        let title = block_title(block);
-        let rewritten = if head.starts_with("[[oeuvres]]") {
-            title
-                .and_then(|t| ex.artworks.iter().position(|a| a.title == t))
-                .and_then(|i| edits.arts.get(&i).map(|e| (i, e)))
-                .map(|(_, e)| {
-                    let room = &ex.rooms[e.room];
-                    rewrite_block(
-                        block,
-                        &["salle", "mur", "place", "position", "largeur"],
-                        &[
-                            format!("salle = {}", room.number),
-                            format!("mur = \"{}\"", e.side.french()),
-                            format!("position = {}", number(e.position)),
-                            format!("largeur = {}", number(e.width)),
-                        ],
-                    )
-                })
-        } else if head.starts_with("[[sculptures]]") {
-            title
-                .and_then(|t| ex.sculptures.iter().position(|s| s.title == t))
-                .and_then(|i| edits.sculptures.get(&i))
-                .map(|e| {
-                    let room = &ex.rooms[e.room];
-                    rewrite_block(
-                        block,
-                        &["salle", "x", "z", "hauteur", "rotation", "socle"],
-                        &[
-                            format!("salle = {}", room.number),
-                            format!("x = {}", number(e.x)),
-                            format!("z = {}", number(e.z)),
-                            format!("hauteur = {}", number(e.height)),
-                            format!("rotation = {}", number(e.rotation)),
-                            format!("socle = {}", number(e.plinth)),
-                        ],
-                    )
-                })
-        } else {
-            None
-        };
-        out.push_str(&rewritten.unwrap_or_else(|| block.to_owned()));
-    }
-    out
+    let art = |title: &str| {
+        let e = edits.arts.get(&ex.artworks.iter().position(|a| a.title == title)?)?;
+        Some(PlaceTableau { salle: ex.rooms[e.room].number, mur: e.side, position: e.position, largeur: e.width })
+    };
+    let sculpture = |title: &str| {
+        let e = edits.sculptures.get(&ex.sculptures.iter().position(|s| s.title == title)?)?;
+        let salle = ex.rooms[e.room].number;
+        Some(PlaceStatue { salle, x: e.x, z: e.z, hauteur: e.height, rotation: e.rotation, socle: e.plinth })
+    };
+    reecrire(source, art, sculpture)
 }
 
 #[cfg(test)]
@@ -380,6 +256,27 @@ mod tests {
                 .iter()
                 .any(|p| p.contains("dépasse"))
         );
-        assert!(art_problems(ex, &Edits::default(), 0).is_empty());
+    }
+
+    /// Ce qui est publié a passé les mêmes règles : l'éditeur n'y trouve rien à redire.
+    #[test]
+    fn published_exhibitions_have_no_problem() {
+        let edits = Edits::default();
+        for ex in EXHIBITIONS {
+            for i in 0..ex.artworks.len() {
+                assert_eq!(art_problems(ex, &edits, i), [""; 0], "{} : {}", ex.slug, ex.artworks[i].title);
+            }
+            for i in 0..ex.sculptures.len() {
+                assert_eq!(sculpture_problems(ex, &edits, i), [""; 0], "{} : {}", ex.slug, ex.sculptures[i].title);
+            }
+        }
+    }
+
+    #[test]
+    fn two_sculptures_cannot_stand_together() {
+        let ex = EXHIBITIONS.iter().find(|e| e.sculptures.len() > 1).expect("deux sculptures");
+        let mut edits = Edits::default();
+        edits.sculptures.insert(1, edits.sculpture(ex, 0));
+        assert!(sculpture_problems(ex, &edits, 1).iter().any(|p| p.contains(ex.sculptures[0].title)));
     }
 }

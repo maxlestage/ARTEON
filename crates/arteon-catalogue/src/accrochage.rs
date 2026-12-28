@@ -1,9 +1,8 @@
 //! L'accrochage : la place de chaque tableau sur son mur et de chaque sculpture dans sa salle,
 //! vérifiée. Les dimensions viennent de l'appelant, qui lit les images et les modèles.
 
-use std::f32::consts::SQRT_2;
-
-use arteon_core::plan::{Room, Side, WALL};
+use arteon_core::plan::{Room, Side};
+use arteon_scene::{DefautStatue, DefautTableau, Statue, Tableau, centre, defauts_statue, defauts_tableau, rayon};
 
 use crate::fichier::{File, Oeuvre, SculptureToml, work_slug};
 use crate::plan::{couleur, plan};
@@ -49,10 +48,9 @@ pub struct Accrochage<'a> {
     rooms: Vec<Room>,
     /// L'index, dans `rooms`, de chaque salle du fichier.
     index: Vec<usize>,
-    /// Ce qui occupe les murs : (salle, mur, début, fin, titre).
-    murs: Vec<(usize, Side, f32, f32, &'a str)>,
-    /// Ce qui occupe les sols : (place, titre).
-    sols: Vec<(Pose, &'a str)>,
+    /// Ce qui est déjà accroché ou posé, et son titre.
+    murs: Vec<(Tableau, &'a str)>,
+    sols: Vec<(Statue, &'a str)>,
 }
 
 impl<'a> Accrochage<'a> {
@@ -89,26 +87,28 @@ impl<'a> Accrochage<'a> {
             (None, Some(p)) => return Err(format!("{qui} : place = {p}, mais le mur {mur} de cette salle a {places} place(s)")),
             (None, None) => return Err(format!("{qui} : il faut une place (1 à {places}) ou une position en mètres")),
         };
-        let center = 1.8f32.max(0.5 + hauteur / 2.0);
-        if art.largeur < LARGEUR_MIN || center + hauteur / 2.0 > room.height - 0.25 {
+        let center = centre(hauteur);
+        let tableau = Tableau { room: r, side, position, center, width: art.largeur, height: hauteur };
+        let defaut = defauts_tableau(&self.rooms, &tableau, self.murs.iter().map(|m| m.0).enumerate()).into_iter().next();
+        if art.largeur < LARGEUR_MIN || defaut == Some(DefautTableau::TropHaut) {
             return Err(format!(
                 "{qui} : avec largeur = {}, le tableau ({:.2} × {hauteur:.2} m) ne tient pas dans la hauteur de la salle ({} m)",
                 art.largeur, art.largeur, room.height
             ));
         }
-        // Le tableau, son cadre et son cartel à droite doivent tenir sur le mur, hors des portes.
-        let (debut, fin) = (position - art.largeur / 2.0 - 0.1, position + art.largeur / 2.0 + 0.5);
-        let demi = room.wall_length(side) / 2.0 - WALL;
-        if debut < -demi || fin > demi {
-            return Err(format!("{qui} : le tableau dépasse du mur {mur} de « {} » (place ou position trop près du bord)", room.name));
+        match defaut {
+            Some(DefautTableau::Deborde) => {
+                return Err(format!("{qui} : le tableau dépasse du mur {mur} de « {} » (place ou position trop près du bord)", room.name));
+            }
+            Some(DefautTableau::Porte) => {
+                return Err(format!("{qui} : le tableau est accroché sur une porte du mur {mur} de « {} »", room.name));
+            }
+            Some(DefautTableau::Chevauche(i)) => {
+                return Err(format!("« {} » et « {} » se chevauchent sur le mur {mur} de « {} »", self.murs[i].1, art.titre, room.name));
+            }
+            Some(DefautTableau::TropHaut) | None => {}
         }
-        if room.door_spans(side).iter().any(|&(a, b)| debut < b && a < fin) {
-            return Err(format!("{qui} : le tableau est accroché sur une porte du mur {mur} de « {} »", room.name));
-        }
-        if let Some((.., autre)) = self.murs.iter().find(|(rr, s, a, b, _)| *rr == r && *s == side && debut < *b && *a < fin) {
-            return Err(format!("« {autre} » et « {} » se chevauchent sur le mur {mur} de « {} »", art.titre, room.name));
-        }
-        self.murs.push((r, side, debut, fin, &art.titre));
+        self.murs.push((tableau, &art.titre));
         Ok(Crochet { room: r, side, position, center, place })
     }
 
@@ -121,26 +121,22 @@ impl<'a> Accrochage<'a> {
         if !(0.1..=8.0).contains(&sc.hauteur) || !(0.0..=1.5).contains(&plinth) {
             return Err(format!("{qui} : hauteur de 0,1 à 8 m, socle de 0 à 1,5 m"));
         }
-        if plinth + sc.hauteur > room.height - 0.2 {
-            return Err(format!("{qui} : avec son socle, elle touche le plafond de « {} »", room.name));
+        let pose = Pose { room: r, x: room.x + sc.x, z: room.z + sc.z, plinth, radius: rayon(emprise, sc.hauteur) };
+        let statue = Statue { room: r, x: pose.x, z: pose.z, radius: pose.radius, height: sc.hauteur, plinth, rotation: 0.0 };
+        let defauts = defauts_statue(&self.rooms, &statue, self.sols.iter().map(|m| m.0).enumerate());
+        match defauts.first() {
+            Some(DefautStatue::Plafond) => return Err(format!("{qui} : avec son socle, elle touche le plafond de « {} »", room.name)),
+            Some(DefautStatue::Mur) => {
+                return Err(format!(
+                    "{qui} : trop près d'un mur de « {} » (x et z sont comptés depuis le centre de la salle)",
+                    room.name
+                ));
+            }
+            Some(DefautStatue::Porte) => return Err(format!("{qui} : elle bloque une porte de « {} »", room.name)),
+            Some(DefautStatue::Proche(i)) => return Err(format!("« {} » et « {} » sont trop proches", self.sols[*i].1, sc.titre)),
+            None => {}
         }
-        let radius = emprise * sc.hauteur / 2.0 * SQRT_2 + 0.15;
-        let dedans = (sc.x.abs() + radius) < room.width / 2.0 - WALL - 0.3 && (sc.z.abs() + radius) < room.depth / 2.0 - WALL - 0.3;
-        if !dedans {
-            return Err(format!(
-                "{qui} : trop près d'un mur de « {} » (x et z sont comptés depuis le centre de la salle)",
-                room.name
-            ));
-        }
-        let pose = Pose { room: r, x: room.x + sc.x, z: room.z + sc.z, plinth, radius };
-        let distance = |x: f32, z: f32| ((x - pose.x).powi(2) + (z - pose.z).powi(2)).sqrt();
-        if room.doors.iter().map(|d| room.point_on(d.side, d.position)).any(|(x, z)| distance(x, z) < radius + 1.6) {
-            return Err(format!("{qui} : elle bloque une porte de « {} »", room.name));
-        }
-        if let Some((_, autre)) = self.sols.iter().find(|(p, _)| p.room == r && distance(p.x, p.z) < p.radius + radius + 0.6) {
-            return Err(format!("« {autre} » et « {} » sont trop proches", sc.titre));
-        }
-        self.sols.push((pose, &sc.titre));
+        self.sols.push((statue, &sc.titre));
         Ok(pose)
     }
 }

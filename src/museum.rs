@@ -1,7 +1,7 @@
 //! Le musée d'une exposition du site, avec la géométrie d'`arteon-scene` : ses salles, ses
 //! sculptures et ses tableaux, mis en place une fois.
 
-use crate::artworks::{Artwork, Door, Exhibition, Hook, Side};
+use crate::artworks::{Artwork, Door, Exhibition, Hook, Sculpture, Side};
 
 pub use arteon_scene::{
     BASEBOARD, Block, CEILING, FLOOR, GOLD, Passage, lamp_intensity, lamps, push_out, room_blocks,
@@ -14,32 +14,33 @@ pub type Scene = arteon_scene::Scene<'static, &'static str, &'static [Door]>;
 pub fn scene(ex: &Exhibition) -> &'static Scene {
     static ALL: std::sync::Mutex<Vec<((usize, usize, usize), &'static [Scene])>> = std::sync::Mutex::new(Vec::new());
     &crate::artworks::once_per_exhibition(&ALL, ex, || {
-        let tableaux = ex.artworks.iter().map(|a| arteon_scene::Tableau {
-            room: a.hook.room,
-            side: a.hook.side,
-            position: a.hook.position,
-            center: a.hook.center,
-            width: a.width,
-            height: a.height,
-        });
-        vec![Scene::new(ex.rooms, tableaux.collect(), statues(ex))]
+        vec![Scene::new(ex.rooms, ex.artworks.iter().map(tableau).collect(), ex.sculptures.iter().map(statue).collect())]
     })[0]
 }
 
-/// Les sculptures de l'exposition, telles qu'elles sont posées.
-fn statues(ex: &Exhibition) -> Vec<arteon_scene::Statue> {
-    ex.sculptures
-        .iter()
-        .map(|s| arteon_scene::Statue {
-            room: s.room,
-            x: s.x,
-            z: s.z,
-            radius: s.radius,
-            height: s.height,
-            plinth: s.plinth,
-            rotation: s.rotation,
-        })
-        .collect()
+/// Un tableau, à sa place sur son mur.
+pub fn tableau(a: &Artwork) -> arteon_scene::Tableau {
+    arteon_scene::Tableau {
+        room: a.hook.room,
+        side: a.hook.side,
+        position: a.hook.position,
+        center: a.hook.center,
+        width: a.width,
+        height: a.height,
+    }
+}
+
+/// Une sculpture, telle qu'elle est posée.
+pub fn statue(s: &Sculpture) -> arteon_scene::Statue {
+    arteon_scene::Statue {
+        room: s.room,
+        x: s.x,
+        z: s.z,
+        radius: s.radius,
+        height: s.height,
+        plinth: s.plinth,
+        rotation: s.rotation,
+    }
 }
 
 /// Le banc au centre d'une galerie, s'il y a la place (pas de sculpture tout près).

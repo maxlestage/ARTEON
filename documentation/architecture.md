@@ -16,7 +16,7 @@ cet audit ; le moteur actuel reste en service et sert de référence.
 | `museum.rs` | 76 | — | met en place la scène d'une exposition du site avec `arteon-scene` | fait |
 | `tour.rs` | 152 | 4 | la visite guidée d'`arteon-scene`, cadrée dans la part de l'écran que l'interface laisse libre | fait |
 | `aile.rs` | 483 | 2 | l'aile ajoutée pendant la visite | `arteon-scene` |
-| `editor.rs` | 385 | 3 | déplacer une œuvre, réécrire le `.toml` | `arteon-scene` (contrôles), `arteon-catalogue` (réécriture) |
+| `editor.rs` | 282 | 5 | les modifications en cours de l'éditeur ; les règles et la réécriture du `.toml` sont dans `arteon-scene` | site |
 | `gallery.rs` | 1 293 | 5 | la scène 3D, sur le moteur de Paquets ; les cadres viennent d'`arteon-scene` | matières, lumières, sculptures : `arteon-render` |
 | `surfaces.rs` | 189 | 2 | plâtre et parquet calculés | `arteon-render` |
 | `viewer.rs` | 854 | 0 | le navigateur : téléchargements, clavier, doigts, plein écran | `arteon-web` |
