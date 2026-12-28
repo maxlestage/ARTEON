@@ -91,6 +91,20 @@ struct LiveBar: View {
     }
 }
 
+/// La place des œuvres du monde, tant qu'elles se préparent : à l'ouverture, quelques secondes.
+struct WorldComing: View {
+    var body: some View {
+        HStack(spacing: 12) {
+            ProgressView()
+            Text(L("Les œuvres des musées du monde arrivent…", "The works of the world's museums are on their way…", "Llegan las obras de los museos del mundo…"))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 14)
+        .accessibilityElement(children: .combine)
+    }
+}
+
 /// Les dernières œuvres arrivées : elles entrent une à une par la gauche, au fil de la moisson.
 struct ArrivalsRow: View {
     @Environment(CatalogueStore.self) private var store

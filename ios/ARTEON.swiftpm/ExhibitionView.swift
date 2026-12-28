@@ -114,6 +114,8 @@ struct ExhibitionView: View {
                             CollectionRow(works: Sections.spread(world, 20))
                         }
                         .padding(.top, 18)
+                    } else if store.preparingExhibitions {
+                        WorldComing()
                     }
 
                     if !exhibition.artists.isEmpty {

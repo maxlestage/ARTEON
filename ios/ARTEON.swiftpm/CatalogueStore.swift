@@ -136,6 +136,11 @@ final class CatalogueStore {
     private(set) var harvest = HarvestProgress()
     private var harvesting: Task<Void, Never>?
 
+    /// Les œuvres du monde sont-elles encore en préparation : l'index se fait, à l'ouverture ?
+    var preparingWorld: Bool { collections == nil && loadingCollections }
+    /// Et celles des expositions, rattachées un peu plus tard ?
+    var preparingExhibitions: Bool { preparingWorld || (collections?.related.isEmpty == true && plan != nil) }
+
     // MARK: En direct
 
     /// Le temps entre deux visites aux musées, tant que l'application est ouverte. Une visite sans

@@ -383,6 +383,8 @@ struct LiveGroupView: View {
                                 .padding(.top, 14)
                         }
                         CollectionBrowser(works: works)
+                    } else if store.preparingWorld {
+                        WorldComing()
                     }
                 }
                 .padding()
