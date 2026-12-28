@@ -75,6 +75,9 @@ Règles, pour chaque tâche :
   manuscrits peints et cartes, signées (Goya, Whistler, Audubon, Redouté, Anna Atkins, David Roberts). Les menus,
   les vues stéréoscopiques, les papiers et les œuvres sans auteur nommé sont laissés. Une catégorie de plus :
   « Cartes et plans » (28 décembre 2026). Cochée une fois la liste publiée et sur `master`.
+- [ ] La Yale University Art Gallery, par ses données liées CC0 : 222 945 fiches, dont environ 58 000 œuvres libres
+  d'après 2 000 fiches prises au hasard (estampes, orfèvrerie, textiles, antiques), récoltées par `yale.yml` en six
+  heures, puis chaque semaine. Cochée une fois la liste complète et sur `master`.
 - [ ] Le Smithsonian American Art Museum, par ses données ouvertes CC0 : 6 477 œuvres que Wikidata ne connaît pas,
   surtout des estampes, des dessins, des pastels et des photographies ; 107 artistes de plus, 44 037 dans l'annuaire
   (28 décembre 2026). Cochée une fois la liste publiée et sur `master`.

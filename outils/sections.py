@@ -269,7 +269,7 @@ MUSEES = [
     ("british-museum", "British Museum"), ("berlin-xixe", "Alte Nationalgalerie"), ("budapest", "Galerie nationale hongroise"),
     ("portraits-washington portraits-smithsonian", "National Portrait Gallery, Washington"), ("hambourg", "Hamburger Kunsthalle"),
     ("bale", "Kunstmuseum Basel"), ("bale", "Kunstmuseum, Bâle"), ("van-gogh", "Van Gogh Museum"), ("otterlo", "Musée Kröller-Müller"),
-    ("melbourne", "National Gallery of Victoria"), ("tokyo", "Musée national de Tokyo"), ("yale", "Yale University Art Gallery"),
+    ("melbourne", "National Gallery of Victoria"), ("tokyo", "Musée national de Tokyo"), ("yale yale-ouvert", "Yale University Art Gallery"),
     ("yale-britannique", "Yale Center for British Art"), ("buenos-aires", "Museo Nacional de Bellas Artes, Buenos Aires"),
     ("pinacotheque-sao-paulo", "Pinacoteca do Estado"), ("museu-paulista", "Museu Paulista"), ("pays-de-galles", "Bibliothèque nationale du pays de Galles"),
     ("national-trust", "National Trust"), ("edimbourg", "National Galleries of Scotland"), ("dresde", "Gemäldegalerie Alte Meister"),

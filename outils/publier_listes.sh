@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Publie des listes d'œuvres dans la branche « listes » : un seul commit, remplacé à chaque fois.
-# Plusieurs passages y écrivent (listes.yml, rijksmuseum.yml, met.yml) : chacun ne remplace que ses dossiers,
+# Plusieurs passages y écrivent (listes.yml, rijksmuseum.yml, met.yml, yale.yml) : chacun ne remplace que ses dossiers,
 # et recommence si la branche a bougé entre-temps.
 #
 #   publier_listes.sh <dossier> rijks      seulement rijks/ et _rijks/
 #   publier_listes.sh <dossier> met        seulement met-ouvert/ et _met/
+#   publier_listes.sh <dossier> yale       seulement yale-ouvert/ et _yale/
 #   publier_listes.sh <dossier> wikidata   tout, sauf ceux-là
 #
 # DEPOT : l'adresse du dépôt ; GH_TOKEN : le jeton de GitHub Actions.
@@ -19,6 +20,7 @@ fi
 case $part in
   rijks) test -f "$source/rijks/0.json" || exit 0 ;;
   met) test -f "$source/met-ouvert/etat.json" || exit 0 ;;
+  yale) test -f "$source/yale-ouvert/etat.json" || exit 0 ;;
   wikidata) test -f "$source/etat.json" || exit 0 ;;
   *) echo "part inconnue : $part" >&2; exit 2 ;;
 esac
@@ -40,8 +42,11 @@ for essai in 1 2 3 4 5; do
     met)
       rm -rf met-ouvert _met
       cp -r "$source/met-ouvert" "$source/_met" . ;;
+    yale)
+      rm -rf yale-ouvert _yale
+      cp -r "$source/yale-ouvert" "$source/_yale" . ;;
     wikidata)
-      autres=(! -name .git ! -name rijks ! -name _rijks ! -name met-ouvert ! -name _met)
+      autres=(! -name .git ! -name rijks ! -name _rijks ! -name met-ouvert ! -name _met ! -name yale-ouvert ! -name _yale)
       find . -mindepth 1 -maxdepth 1 "${autres[@]}" -exec rm -rf {} +
       find "$source" -mindepth 1 -maxdepth 1 "${autres[@]}" ! -name '*.neuf' -exec cp -r {} . \; ;;
   esac
