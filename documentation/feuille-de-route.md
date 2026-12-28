@@ -196,7 +196,12 @@ créé que lorsqu'il a un premier usage réel, dans cet ordre :
   `arteon-catalogue`, chaque sculpture arrive après l'ouverture du musée et prend sa place.
 - [x] `arteon-render`, les cartels (27 décembre 2026) : la page dessine le texte et donne l'image au moteur, qui
   n'a besoin d'aucune police.
-- [ ] `arteon-render`, la suite : la comparaison avec le moteur actuel (images et vitesse).
+- [x] `arteon-render`, la comparaison avec le moteur actuel (28 décembre 2026) : Van Gogh dans Chromium, 1 000 × 640,
+  rendu par le processeur. Mêmes places, mêmes cadres ; le nouveau écrit les cartels et garde mieux les couleurs des
+  tableaux. À télécharger : 2,7 Mo compressés au lieu de 5,3 ; première image en 0,4 s au lieu de 0,9 ; 30 appels
+  de dessin au lieu de 131. La cadence, d'abord trois fois plus basse, est maintenant la même (6 images par seconde) :
+  les murs ne lisent plus d'image, les toiles ne calculent plus de reflet, et ce qui est devant se dessine d'abord.
+  Les images n'ont pas changé. Reste à mesurer sur un vrai iPhone (ci-dessous).
 - [x] `arteon-ios`, le pont (27 décembre 2026) : les fonctions C d'`include/arteon.h`, que Swift appellera ; la
   visite elle-même (`arteon_render::Visite`) est la même que dans le navigateur. Compilé pour iOS à chaque
   push ; pas encore essayé sur un iPhone.

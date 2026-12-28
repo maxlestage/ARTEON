@@ -68,8 +68,10 @@ pub struct Lampe {
 pub struct Modele {
     pub sommets: Vec<Sommet>,
     pub indices: Vec<u32>,
-    /// Les triangles de tout ce qui n'est pas une toile.
-    pub batiment: Range<u32>,
+    /// Les triangles de chaque salle, et son milieu : les plus proches se dessinent d'abord, et cachent les autres.
+    pub salles: Vec<([f32; 3], Range<u32>)>,
+    /// Les cadres, les cartels et les socles.
+    pub objets: Range<u32>,
     /// Les triangles de chaque toile, dans l'ordre des tableaux de la scène.
     pub toiles: Vec<Range<u32>>,
     /// Le devant de chaque cartel, dans le même ordre : son texte est une image.
@@ -87,8 +89,11 @@ impl Modele {
     pub fn new<T: Clone, D: Clone + Deref<Target = [Door]>>(scene: &Scene<T, D>, decor: &Decor) -> Modele {
         let mut m = Modele::default();
         for (i, room) in scene.rooms.iter().enumerate() {
+            let debut = m.indices.len() as u32;
             m.salle(room, &bench(&scene.rooms, &scene.statues, i).unwrap_or_default());
+            m.salles.push(([room.x, room.height / 2.0, room.z], debut..m.indices.len() as u32));
         }
+        let debut = m.indices.len() as u32;
         let mut devants = Vec::new();
         for (i, t) in scene.tableaux.iter().enumerate() {
             let cadre = decor.cadres.get(i).copied().unwrap_or(Frame::Bare);
@@ -119,7 +124,7 @@ impl Modele {
                 m.forme(&socle, Place([s.x, 0.0, s.z], s.rotation), SOCLE, Motif::Uni, 0.6, 0.0);
             }
         }
-        m.batiment = 0..m.indices.len() as u32;
+        m.objets = debut..m.indices.len() as u32;
         for t in &scene.tableaux {
             let (p, angle) = on_wall(&scene.rooms[t.room], t.side, t.position, t.center, CANVAS_Z + 0.002);
             let toile = m.toile(t.width, t.height, Place(p, angle));
@@ -192,6 +197,14 @@ impl Modele {
         let Matiere { couleur, rugosite, metal } = volume.matiere;
         m.forme(&volume.forme, *self.socles.get(i)?, couleur, Motif::Uni, rugosite, metal);
         Some((m.sommets, m.indices))
+    }
+
+    /// Les triangles des salles, de la plus proche d'`oeil` à la plus lointaine.
+    pub fn salles_proches(&self, oeil: [f32; 3]) -> Vec<Range<u32>> {
+        let distance = |c: &[f32; 3]| (0..3).map(|i| (c[i] - oeil[i]).powi(2)).sum::<f32>();
+        let mut salles: Vec<_> = self.salles.iter().map(|(c, r)| (distance(c), r.clone())).collect();
+        salles.sort_by(|a, b| a.0.total_cmp(&b.0));
+        salles.into_iter().map(|(_, r)| r).collect()
     }
 
     /// Les `combien` lampes les plus proches d'un point.

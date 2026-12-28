@@ -55,6 +55,7 @@ pub struct Rendu {
     /// Les sculptures arrivées : leurs sommets, leurs indices et le nombre d'indices.
     sculptures: BTreeMap<usize, (wgpu::Buffer, wgpu::Buffer, u32)>,
     dessin: wgpu::RenderPipeline,
+    dessin_toile: wgpu::RenderPipeline,
     format: wgpu::TextureFormat,
     cible: Option<Cible>,
 }
@@ -135,7 +136,8 @@ impl Rendu {
         });
         const CHAMPS: [wgpu::VertexAttribute; 5] =
             wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x3, 2 => Unorm8x4, 3 => Uint8x4, 4 => Float32x2];
-        let dessin = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+        // `toile` montre une image ; `couleur`, tout le reste.
+        let pipeline = |fragment| device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some("musee"),
             layout: Some(&disposition),
             vertex: wgpu::VertexState {
@@ -159,7 +161,7 @@ impl Rendu {
             multisample: wgpu::MultisampleState { count: LISSAGE, ..Default::default() },
             fragment: Some(wgpu::FragmentState {
                 module: &shader,
-                entry_point: Some("couleur"),
+                entry_point: Some(fragment),
                 compilation_options: Default::default(),
                 targets: &[Some(format.into())],
             }),
@@ -168,7 +170,7 @@ impl Rendu {
         });
         let images = modele.toiles.iter().map(|_| None).collect();
         let cartels = modele.cartels.iter().map(|_| None).collect();
-        Rendu { modele, sommets, indices, vue, groupe, forme_image, filtre, images, cartels, lin, sculptures: BTreeMap::new(), dessin, format, cible: None }
+        Rendu { modele, sommets, indices, vue, groupe, forme_image, filtre, images, cartels, lin, sculptures: BTreeMap::new(), dessin: pipeline("couleur"), dessin_toile: pipeline("toile"), format, cible: None }
     }
 
     /// Le même musée, agrandi : `modele` a les mêmes tableaux, puis d'autres à la suite. Les images, les
@@ -253,12 +255,11 @@ impl Rendu {
                 }),
                 ..Default::default()
             });
-            passe.set_pipeline(&self.dessin);
+            passe.set_pipeline(&self.dessin_toile);
             passe.set_bind_group(0, &self.groupe, &[]);
             passe.set_vertex_buffer(0, self.sommets.slice(..));
             passe.set_index_buffer(self.indices.slice(..), wgpu::IndexFormat::Uint32);
-            passe.set_bind_group(1, &self.lin, &[]);
-            passe.draw_indexed(self.modele.batiment.clone(), 0, 0..1);
+            // De ce qui est devant à ce qui est derrière : un point caché n'est pas éclairé pour rien.
             for (toile, image) in self.modele.toiles.iter().zip(&self.images) {
                 passe.set_bind_group(1, image.as_ref().unwrap_or(&self.lin), &[]);
                 passe.draw_indexed(toile.clone(), 0, 0..1);
@@ -269,11 +270,18 @@ impl Rendu {
                     passe.draw_indexed(cartel.clone(), 0, 0..1);
                 }
             }
+            passe.set_pipeline(&self.dessin);
             passe.set_bind_group(1, &self.lin, &[]);
+            passe.draw_indexed(self.modele.objets.clone(), 0, 0..1);
             for (sommets, indices, combien) in self.sculptures.values() {
                 passe.set_vertex_buffer(0, sommets.slice(..));
                 passe.set_index_buffer(indices.slice(..), wgpu::IndexFormat::Uint32);
                 passe.draw_indexed(0..*combien, 0, 0..1);
+            }
+            passe.set_vertex_buffer(0, self.sommets.slice(..));
+            passe.set_index_buffer(self.indices.slice(..), wgpu::IndexFormat::Uint32);
+            for salle in self.modele.salles_proches(regard.oeil) {
+                passe.draw_indexed(salle, 0, 0..1);
             }
         }
         queue.submit([ordres.finish()]);

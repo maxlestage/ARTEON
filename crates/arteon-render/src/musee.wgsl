@@ -101,11 +101,46 @@ fn platre(p: vec2<f32>) -> f32 {
     return 0.96 + 0.05 * bruit(p * 1.7) + 0.03 * bruit(p * 9.0);
 }
 
+// La lumière d'une lampe sur un point : d'où elle vient, et sa force (w) ; 0 si elle est trop loin, ou derrière.
+fn recu(lampe: Lampe, place: vec3<f32>, n: vec3<f32>) -> vec4<f32> {
+    let vers = lampe.place.xyz - place;
+    let d2 = max(dot(vers, vers), 0.01);
+    // La lumière s'éteint doucement au bout de sa portée.
+    let loin = d2 / (lampe.place.w * lampe.place.w);
+    if loin >= 1.0 || dot(n, vers) <= 0.0 { return vec4(0.0); }
+    let l = vers / sqrt(d2);
+    let bout = 1.0 - loin * loin;
+    return vec4(l, lampe.puissance.x / (4.0 * PI * d2) * bout * bout * dot(n, l));
+}
+
+// L'ambiance vient surtout d'en haut : le dessous des choses est un peu plus sombre.
+fn ambiance(n: vec3<f32>) -> f32 {
+    return vue.lumiere.x * (0.9 + 0.1 * n.y);
+}
+
+fn sortie(c: vec3<f32>) -> vec4<f32> {
+    let borne = clamp(c, vec3(0.0), vec3(1.0));
+    if vue.oeil.w > 0.5 { return vec4(srgb(borne), 1.0); }
+    return vec4(borne, 1.0);
+}
+
+// Une œuvre garde ses couleurs : l'éclairage la nuance à peine, sans la délaver, et sans reflet.
+@fragment
+fn toile(p: Point) -> @location(0) vec4<f32> {
+    let peinture = textureSample(image, filtre, p.uv).rgb;
+    let n = normalize(p.normale);
+    var lumiere = ambiance(n);
+    for (var i = 0u; i < u32(vue.lumiere.y); i++) {
+        lumiere += recu(vue.lampes[i], p.place, n).w / PI;
+    }
+    return sortie(peinture * clamp(0.75 + 0.25 * lumiere, 0.8, 1.02));
+}
+
+// Tout le reste : le bâtiment, les cadres, les sculptures.
 @fragment
 fn couleur(p: Point) -> @location(0) vec4<f32> {
-    // Les calculs qui dépendent des pixels voisins, d'abord : ils ne supportent aucune condition.
+    // Le calcul qui dépend des pixels voisins, d'abord : il ne supporte aucune condition.
     let finesse = max(fwidth(p.place.x), fwidth(p.place.z));
-    let peinture = textureSample(image, filtre, p.uv).rgb;
 
     let n = normalize(p.normale);
     let v = normalize(vue.oeil.xyz - p.place);
@@ -120,8 +155,6 @@ fn couleur(p: Point) -> @location(0) vec4<f32> {
         let a = abs(n);
         let plan = select(select(p.place.xy, p.place.zy, a.x > 0.5), p.place.xz, a.y > 0.5);
         base *= platre(plan);
-    } else if motif == 3u {
-        base = peinture;
     }
 
     // Les lampes : diffus et reflet (GGX).
@@ -132,35 +165,20 @@ fn couleur(p: Point) -> @location(0) vec4<f32> {
     var diffus = 0.0;
     var reflet = vec3(0.0);
     for (var i = 0u; i < u32(vue.lumiere.y); i++) {
-        let lampe = vue.lampes[i];
-        let vers = lampe.place.xyz - p.place;
-        let d2 = max(dot(vers, vers), 0.01);
-        let l = vers / sqrt(d2);
+        let lumiere = recu(vue.lampes[i], p.place, n);
+        let puissance = lumiere.w;
+        if puissance <= 0.0 { continue; }
+        let l = lumiere.xyz;
         let nl = dot(n, l);
-        if nl <= 0.0 { continue; }
-        // La lumière s'éteint doucement au bout de sa portée.
-        let bout = clamp(1.0 - pow(d2 / (lampe.place.w * lampe.place.w), 2.0), 0.0, 1.0);
-        let recu = lampe.puissance.x / (4.0 * PI * d2) * bout * bout * nl;
-        diffus += recu / PI;
+        diffus += puissance / PI;
         let h = normalize(l + v);
         let nh = max(dot(n, h), 0.0);
         let q = nh * nh * (a2 - 1.0) + 1.0;
         let ombre = 1.0 / ((nl * (1.0 - k) + k) * (nv * (1.0 - k) + k) * 4.0);
-        let fresnel = reflet0 + (1.0 - reflet0) * pow(1.0 - max(dot(h, v), 0.0), 5.0);
-        reflet += recu * a2 / (PI * q * q) * ombre * fresnel;
+        let rase = 1.0 - max(dot(h, v), 0.0);
+        let fresnel = reflet0 + (1.0 - reflet0) * (rase * rase * rase * rase * rase);
+        reflet += puissance * a2 / (PI * q * q) * ombre * fresnel;
     }
-    // L'ambiance vient surtout d'en haut : le dessous des choses est un peu plus sombre.
-    let ambiance = vue.lumiere.x * (0.9 + 0.1 * n.y);
-    let lumiere = diffus * (1.0 - metal) + ambiance;
-
-    var sortie: vec3<f32>;
-    if motif == 3u {
-        // Une œuvre garde ses couleurs : l'éclairage la nuance à peine, sans la délaver.
-        sortie = base * clamp(0.75 + 0.25 * lumiere, 0.8, 1.02);
-    } else {
-        sortie = tasser(base * lumiere + reflet);
-    }
-    sortie = clamp(sortie, vec3(0.0), vec3(1.0));
-    if vue.oeil.w > 0.5 { sortie = srgb(sortie); }
-    return vec4(sortie, 1.0);
+    let lumiere = diffus * (1.0 - metal) + ambiance(n);
+    return sortie(tasser(base * lumiere + reflet));
 }

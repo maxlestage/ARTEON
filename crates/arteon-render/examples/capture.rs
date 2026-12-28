@@ -37,8 +37,12 @@ fn main() {
         None => instant.parse().expect("un nombre de secondes"),
     };
     let pose = scene.tour_pose(t, screen);
-    let debut = std::time::Instant::now();
     let rgba = commun::dessiner(&carte, &mut rendu, (w, h), pose.into());
-    println!("{slug}, {instant} s sur {:.0} : dessiné en {:?}", scene.duration(), debut.elapsed());
+    // La première image prépare la carte : la cadence se mesure sur les suivantes.
+    let debut = std::time::Instant::now();
+    for _ in 0..10 {
+        commun::dessiner(&carte, &mut rendu, (w, h), pose.into());
+    }
+    println!("{slug}, {instant} s sur {:.0} : une image en {:?}", scene.duration(), debut.elapsed() / 10);
     image::save_buffer(sortie, &rgba, w, h, image::ColorType::Rgba8).expect("écriture de l'image");
 }
