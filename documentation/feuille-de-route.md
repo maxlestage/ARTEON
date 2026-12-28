@@ -173,9 +173,9 @@ créé que lorsqu'il a un premier usage réel, dans cet ordre :
   fiche de l'œuvre ; vu sur l'iPhone simulé (Van Gogh, Smithsonian), derrière un bouton d'essai. La
   bibliothèque est bâtie sous Linux (`outils/moteur_ios.sh`) ; celle du simulateur contourne un défaut de
   `wgpu` 31.0.1, à retirer avec la prochaine version.
-- [ ] Le nouveau moteur sur un vrai iPhone : l'essayer, puis le comparer à la galerie actuelle. L'aile des
-  collections du monde (`Musee::agrandir`) n'y est pas encore.
-- [ ] Alpha : une exposition, trois plateformes, un seul moteur.
+- [x] L'aile des collections du monde dans le nouveau moteur de l'application (28 décembre 2026) : jusqu'à 24 œuvres
+  reçues des musées, accrochées pendant la visite ; vue sur l'iPhone simulé (Van Gogh, estampes japonaises).
+- [ ] Le nouveau moteur sur un vrai iPhone : l'essayer, puis le comparer à la galerie actuelle. - [ ] Alpha : une exposition, trois plateformes, un seul moteur.
 - [x] Flutter, l'inventaire (28 décembre 2026) : aucun contenu ni écran n'existe que dans `flutter/`. Expositions,
   notices, recherche, favoris, image en grand, galerie 3D et lecture hors ligne sont tous dans `ios/`, et le
   catalogue vient du site. Il n'apporte qu'une chose : une application Android.
