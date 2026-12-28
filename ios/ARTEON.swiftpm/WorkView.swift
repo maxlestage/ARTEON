@@ -116,6 +116,8 @@ struct WorkText: View {
     let exhibition: Exhibition
     let work: Work
 
+    @Environment(CatalogueStore.self) private var store
+
     private var accent: Color { exhibition.accentColor }
 
     var body: some View {
