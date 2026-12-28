@@ -569,14 +569,20 @@ private func harvester(_ museum: FakeMuseum, _ folder: URL, version: Int = 1, li
         let chicago = try #require(try realPlan().museum("chicago"))
         let rules = try plan().categories
         let data = Data("""
-        {"data":[
-          {"id":28560,"title":"The Bedroom","artist_title":"Vincent van Gogh","artist_display":"Vincent van Gogh (Dutch, 1853–1890)","date_display":"1889","date_start":1889,"date_end":1889,"artwork_type_title":"Painting","image_id":"abc"},
+        {"oeuvres":[
+          {"id":28560,"title":"The Bedroom","artist_title":"Vincent van Gogh","artist_display":"Vincent van Gogh (Dutch, 1853–1890)","medium_display":"Oil on canvas","date_display":"1889","date_start":1889,"date_end":1889,"artwork_type_title":"Painting","image_id":"abc"},
           {"id":2,"title":"<em>Vase</em>","artist_title":null,"artist_display":"Greek","date_display":"490-480 BCE","date_start":-490,"date_end":-480,"image_id":"def"},
           {"id":3,"title":"Trop récente","artist_title":"X","artist_display":"American, 1900–1980","date_display":"1925","date_start":1925,"date_end":1925,"image_id":"ghi"},
           {"id":4,"title":"Sans image","artist_title":"Y","date_display":"1700","image_id":null}]}
         """.utf8)
         let page = try #require(chicago.page(data, rules))
-        #expect(page.received == 4 && page.last == "4")
+        #expect(page.received == 4 && page.last.isEmpty)
+        // Un musée qui donne la page suivante d'après la dernière œuvre reçue.
+        var followed = chicago
+        followed.cursor = "id"
+        #expect(followed.page(data, rules)?.last == "4")
+        // La technique sert à la section « Techniques », même si le musée a une fiche où la relire.
+        #expect(page.works[0].medium == "Oil on canvas" && page.works[1].medium == nil)
         #expect(page.works.map(\.id) == ["chicago-28560", "chicago-2"])
         #expect(page.works[0].category == "Peinture" && page.works[0].imageURL == nil)
         #expect(page.works[1].origin == nil)

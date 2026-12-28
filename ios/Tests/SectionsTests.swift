@@ -133,7 +133,7 @@ private func museum(_ key: String, _ name: String, _ count: Int) -> CollectionMu
         let catalogue = try fixture()
         let plan = SectionPlan(MuseumIndex(catalogue), catalogue, lexicon: lexicon)
         #expect(plan.museums(of: "Musée d'Orsay, Paris") == ["orsay"])
-        #expect(plan.museums(of: "National Gallery of Art, Washington (collection Rosenwald)") == ["washington"])
+        #expect(plan.museums(of: "National Gallery of Art, Washington (collection Rosenwald)") == ["washington", "washington-estampes"])
         #expect(plan.museums(of: "National Gallery, Londres") == ["londres"])
         #expect(plan.museums(of: "Collection particulière").isEmpty)
         let named = try #require(JSONSerialization.jsonObject(with: monde("moisson.json")) as? [String: Any])["musees"] as? [[String: Any]] ?? []

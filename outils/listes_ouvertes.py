@@ -9,7 +9,9 @@ d'œuvres, empreinte). Une liste de moins de RECENTE jours n'est pas refaite, sa
 
 Smithsonian Open Access (https://www.si.edu/openaccess, CC0) : 256 fichiers par musée, une fiche par
 ligne. Walters Art Museum (https://github.com/WaltersArtMuseum/api-thewalters-org, CC0) : un tableau.
-Galerie nationale de Finlande (https://kokoelma.kansallisgalleria.fi, CC0) : un fichier. Ne sont gardées que les œuvres dont l'image est libre, d'avant 1931, dont tous les auteurs connus
+Galerie nationale de Finlande (https://kokoelma.kansallisgalleria.fi, CC0) : un fichier. National Gallery
+of Art (https://github.com/NationalGalleryOfArt/opendata, CC0) : quatre tableaux. J. Paul Getty Museum
+(https://data.getty.edu/museum/collection, CC0) : ses données liées, demandées en seize parts. Ne sont gardées que les œuvres dont l'image est libre, d'avant 1931, dont tous les auteurs connus
 sont morts en 1955 ou avant ; une œuvre anonyme sans date est écartée. Bibliothèque standard de
 Python seulement.
 """
@@ -22,6 +24,7 @@ import json
 import re
 import sys
 import time
+import unicodedata
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -35,10 +38,13 @@ SANS_MORT = 1875
 SMITHSONIAN = "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/metadata/edan/"
 FINLANDE = "https://kokoelma.kansallisgalleria.fi/api/v1/objects"
 WALTERS = "https://raw.githubusercontent.com/WaltersArtMuseum/api-thewalters-org/main/"
+WASHINGTON = "https://raw.githubusercontent.com/NationalGalleryOfArt/opendata/main/data/"
+GETTY = "https://data.getty.edu/museum/collection/"
 # Le code du musée chez le Smithsonian (ou sa fonction, plus bas), et le nombre d'œuvres au plus (la mémoire d'un téléphone).
 MUSEES = {"art-asiatique": ("fsg", 20_000), "art-africain": ("nmafa", 20_000), "cooper-hewitt": ("chndm", 20_000),
           "portraits-smithsonian": ("npg", 20_000), "hirshhorn": ("hmsg", 20_000), "walters-objets": ("walters", 20_000),
-          "kansallisgalleria": ("finlande", 20_000)}
+          "kansallisgalleria": ("finlande", 20_000), "washington-estampes": ("washington", 20_000),
+          "getty-ouvert": ("getty", 60_000)}
 AUTEURS = re.compile(r"artist|author|calligrapher|designer|engraver|etcher|maker|painter|photographer|potter|sculptor", re.I)
 INCERTAIN = re.compile(r"attributed|after |possibly|probably|style of|school|workshop|follower|circle|manner|copy|unknown|unidentified|undetermined|anonymous|\bartists?\b|orthodox", re.I)
 
@@ -87,7 +93,7 @@ def annees(texte):
 def personne(texte):
     """« Kenyon Cox, American, 1856–1919 » → (« Kenyon Cox », « 1856 », « 1919 »)."""
     # « 1834 - 12 Nov 1904 », « c. 1750 - c. 1828 » : le jour et le mois ne comptent pas.
-    vie = re.search(r"(\d{4})\s*[-–—]\s*(?:(?:ca?\. ?|after |before |\d{1,2} |[A-Z][a-z]{2,8}\.? ))*(\d{4})", texte)
+    vie = re.search(r"(\d{4})\s*[-–—]\s*(?:(?:ca?\. ?|about |after |before |\d{1,2} |[A-Z][a-z]{2,8}\.? ))*(\d{4})", texte)
     nom = re.split(r"\s*\(|,", texte, maxsplit=1)[0].strip()
     # « Katsushika Hokusai 葛飾北斎 » : sans les caractères, pour retrouver le même artiste ailleurs.
     nom = re.sub(r"(?<=[A-Za-zÀ-ÿ.'])\s+[\u3000-\u9fff\uac00-\ud7af\uf900-\ufaff]+$", "", nom)
@@ -219,6 +225,141 @@ def finlande(dossier, plafond):
     return reduire(oeuvres, plafond)
 
 
+def washington(dossier, plafond):
+    """La National Gallery of Art (Washington) : les œuvres que Wikidata ne connaît pas (<dossier>/washington,
+    au même numéro), surtout des estampes, des photographies et des dessins."""
+    csv.field_size_limit(10_000_000)
+
+    def tableau(nom):
+        return csv.DictReader(io.StringIO(demander(f"{WASHINGTON}{nom}.csv", 120)))
+
+    with ThreadPoolExecutor(4) as fils:
+        fiches, images, personnes, liens = fils.map(tableau, ("objects", "published_images", "constituents", "objects_constituents"))
+    connues = {o[0] for f in (dossier / "washington").glob("*.json") for o in json.loads(f.read_text(encoding="utf-8"))["oeuvres"]}
+    vues = {}
+    for i in images:
+        if i["openaccess"] == "1" and i["viewtype"] == "primary" and i["depictstmsobjectid"] not in connues:
+            vues.setdefault(i["depictstmsobjectid"], i["uuid"])
+    gens = {p["constituentid"]: p for p in personnes}
+    auteurs = {}
+    for l in liens:
+        # L'imprimeur, l'éditeur et l'auteur du livre n'ont pas fait l'image.
+        if l["objectid"] in vues and l["roletype"] == "artist" and not re.search(
+                r"printer|publisher|author|editor|edition|translat|workshop|process|proof|technic|supervis|dedicat|compiler|bookbind|related", l["role"], re.I):
+            auteurs.setdefault(l["objectid"], []).append((int(l["displayorder"] or 0), l, gens[l["constituentid"]]))
+    oeuvres = {}
+    for o in fiches:
+        numero, titre = o["objectid"], re.sub(r"<[^>]+>|\s+", " ", o["title"]).strip()
+        if numero not in vues or not titre or o["isvirtual"] == "1" or o["classification"] == "Technical Material":
+            continue
+        signe, peuple, recent = [], "", False
+        for _, lien, p in sorted(auteurs.get(numero, []), key=lambda a: a[0]):
+            if p["constituenttype"] == "anonymous":
+                peuple = peuple or ("" if INCERTAIN.search(p["forwarddisplayname"]) else p["forwarddisplayname"])
+                continue
+            _, ne, mort = personne(f"{'&' if p['constituenttype'] == 'corporate' else 'X'}, {p['displaydate']}")
+            recent |= bool(mort and int(mort) > DERNIERE_MORT or p["endyear"].isdigit() and int(p["endyear"]) > DERNIERE_MORT
+                           or not mort and ne and int(ne) > DERNIERE_MORT - 90)
+            # « after », « Follower of »… : l'œuvre reste, sans l'attribuer.
+            if lien["prefix"] in ("", "and", ",", "with") and "after" not in lien["role"]:
+                signe.append((p["forwarddisplayname"], ne, mort, p["constituenttype"]))
+        artiste, ne, mort, genre = signe[0] if signe else ("", "", "", "")
+        debut, fin = (int(o[c]) if re.fullmatch(r"-?\d+", o[c]) else None for c in ("beginyear", "endyear"))
+        if (recent or fin is not None and fin > DERNIERE_ANNEE or fin is None and not mort
+                or fin is not None and fin > SANS_MORT and any(not m and g != "corporate" for _, _, m, g in signe)):
+            continue
+        # Sans date, le musée donne les années de vie de l'artiste.
+        date = "" if o["displaydate"].strip() in ("", "n.d.", "unknown date") else o["displaydate"].strip()[:60]
+        oeuvres[numero] = [numero, titre[:200], artiste, ne, mort, "" if debut is None or not date else str(debut),
+                           "" if fin is None else str(fin), ", ".join(t for t in (o["classification"], o["subclassification"]) if t),
+                           o["medium"][:120], vues[numero], "" if signe else peuple[:80], date]
+    return reduire(oeuvres, plafond)
+
+
+def getty(dossier, plafond):
+    """Le J. Paul Getty Museum (Los Angeles) : ses objets dont l'image est libre, sans ceux déjà venus de
+    Wikidata (<dossier>/getty) : le même titre et le même artiste, ou, pour
+    un tableau, presque (« Portrait of Omai », « Portrait of Mai (“Omai”) »)."""
+    def poser(debut, choix, motif):
+        """Les lignes d'une question, pour les objets libres dont l'identifiant commence par `debut`."""
+        requete = f"""PREFIX crm: <http://www.cidoc-crm.org/cidoc-crm/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+            PREFIX aat: <http://vocab.getty.edu/aat/> SELECT DISTINCT ?o {choix} WHERE {{
+            ?o crm:P104_is_subject_to/crm:P2_has_type <http://creativecommons.org/publicdomain/zero/1.0/> .
+            FILTER(STRSTARTS(STR(?o), "{GETTY}object/{debut}")) {motif} }}"""
+        reponse = json.loads(demander(f"{GETTY}sparql?format=json&query=" + urllib.parse.quote(" ".join(requete.split())), 120))
+        return [{k: v["value"] for k, v in l.items()} for l in reponse["results"]["bindings"]]
+
+    texte = "crm:P67i_is_referred_to_by ?d . ?d crm:P2_has_type {} ; crm:P190_has_symbolic_content ?v"
+    questions = {
+        "image": ("?v", "?o crm:P138i_has_representation ?v"),
+        "titre": ("?v", "?o rdfs:label ?v"),
+        "page": ("?v", '?o crm:P129i_is_subject_of ?v . FILTER(CONTAINS(STR(?v), "getty.edu/art/collection/object/"))'),
+        "auteur": ("?v", "?o crm:P108i_was_produced_by ?p . ?p " + texte.format("<https://data.getty.edu/local/thesaurus/producer-description>")),
+        "type": ("?v", "?o crm:P2_has_type ?t . ?t crm:P2_has_type aat:300435444 ; rdfs:label ?v"),
+        "technique": ("?v", "?o " + texte.format("aat:300435429")),
+        "lieu": ("?v", "?o " + texte.format("aat:300435448")),
+        "culture": ("?v", "?o " + texte.format("aat:300055768")),
+        "date": ("?v ?a ?b", """?o crm:P108i_was_produced_by/crm:P4_has_time-span ?t . ?t crm:P82a_begin_of_the_begin ?a ; crm:P82b_end_of_the_end ?b .
+            OPTIONAL { ?t crm:P1_is_identified_by/crm:P190_has_symbolic_content ?v }"""),
+    }
+
+    def plat(texte):
+        return re.sub(r"[\W_]+", "", texte.lower())
+
+    def mots(texte):
+        return set(re.findall(r"[a-z]{4,}", unicodedata.normalize("NFD", texte).encode("ascii", "ignore").decode().lower()))
+
+    def presque(titre, artiste, annee, autre):
+        a, b = mots(titre), mots(autre[1])
+        return (plat(artiste.split()[-1]) == plat((autre[2].split() or ["-"])[-1]) and a and b and len(a & b) >= 0.6 * min(len(a), len(b))
+                and (annee is None or not autre[5] or abs(annee - int(autre[5])) <= 10))
+
+    avant = [o for f in (dossier / "getty").glob("*.json") for o in json.loads(f.read_text(encoding="utf-8"))["oeuvres"]]
+    connues = {(plat(o[1]), plat(o[2])) for o in avant}
+
+    def part(debut):
+        fiches = {}
+        for nom, question in questions.items():
+            for l in poser(debut, *question):
+                fiches.setdefault(l["o"], {}).setdefault(nom, []).append(l)
+        return [f for f in fiches.values() if {"image", "titre", "page"} <= f.keys()]
+
+    oeuvres = {}
+    # Deux questions à la fois, pas plus : le service est partagé.
+    with ThreadPoolExecutor(2) as fils:
+        for f in (f for fiches in fils.map(part, "0123456789abcdef") for f in fiches):
+            def dire(nom):
+                return re.sub(r"<[^>]+>|\s+", " ", f[nom][0]["v"]).strip() if nom in f and "v" in f[nom][0] else ""
+
+            image = re.fullmatch(r"https://media\.getty\.edu/iiif/image/([\w-]+)/full/full/0/default\.jpg", f["image"][0]["v"])
+            numero = f["page"][0]["v"].rsplit("/", 1)[-1]
+            # « Irises (90.PA.20) », « Canon Table Page (Ms. 119 (2017.41), fol. 3) » : le titre, puis la cote.
+            # « [Tepee] » : un titre donné par le musée.
+            titre = re.sub(r"\s*\((?:Mss?\. |[\w.]*\d[\w.]*)(?:[^()]|\([^()]*\))*\)$", "", dire("titre"))
+            titre = re.sub(r"^\[([^\[\]]*)\]$", r"\1", titre).strip()
+            types = sorted({l["v"].split(" (")[0] for l in f.get("type", [])})
+            if not image or not titre or not re.fullmatch(r"\w+", numero) or types == ["Miscellaneous"]:
+                continue
+            noms = [l["v"] for l in f.get("auteur", [])]
+            gens = [personne(n) for n in noms if not INCERTAIN.search(n) and not re.match(r"(shop|manufactory|studio|assistant)s? of", n, re.I)]
+            if any(mort and int(mort) > DERNIERE_MORT or not mort and ne and int(ne) > DERNIERE_MORT - 90 for _, ne, mort in map(personne, noms)):
+                continue
+            artiste, ne, mort = gens[0] if gens else ("", "", "")
+            if (plat(titre), plat(artiste)) in connues:
+                continue
+            debut, fin = (int(m[0]) if (m := re.match(r"-?\d+", f["date"][0][c])) else None for c in "ab") if "date" in f else (None, None)
+            if (fin is not None and fin > DERNIERE_ANNEE or fin is None and not mort
+                    or fin is not None and fin > SANS_MORT and any(nom and not mort and not ENTREPRISE.search(nom) for nom, _, mort in gens)):
+                continue
+            if "Paintings" in types and artiste and any(presque(titre, artiste, debut, o) for o in avant):
+                continue
+            # « Nadar [Gaspard Félix Tournachon] ».
+            artiste = re.sub(r"\s*\[.*\]$", "", artiste) or artiste
+            oeuvres[numero] = [numero, titre[:200], artiste, ne, mort, "" if debut is None else str(debut), "" if fin is None else str(fin),
+                               ", ".join(types[:3]), dire("technique")[:120], image[1], (dire("lieu") or dire("culture"))[:80], dire("date")[:60]]
+    return reduire(oeuvres, plafond)
+
+
 def deja_la(oeuvres, dossier, cle):
     """Les portraits déjà venus de Wikidata (<dossier>/<cle>) : le même numéro d'inventaire dans le
     nom de leur image (« … - NPG.76.6 - … »), ou un tableau du même titre et du même artiste."""
@@ -271,7 +412,7 @@ def main():
             continue
         try:
             code, plafond = MUSEES[cle]
-            autres = {"walters": walters, "finlande": finlande}
+            autres = {"walters": walters, "finlande": finlande, "washington": washington, "getty": getty}
             lignes, trouvees = autres[code](sortie.parent, plafond) if code in autres else smithsonian(code, plafond, sortie.parent)
         except OSError as erreur:
             print(f"::warning::{cle} : {erreur}", flush=True)

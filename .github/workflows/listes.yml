@@ -18,8 +18,10 @@ on:
     paths:
       - "outils/listes_wikidata.py"
       - "outils/listes_ouvertes.py"
+      - "outils/listes_api.py"
       - "outils/publier_listes.sh"
       - "outils/monde/wikidata.json"
+      - "outils/monde/api.json"
       - ".github/workflows/listes.yml"
 
 # Une seule à la fois, toutes branches confondues : Wikidata limite le rythme.
@@ -50,6 +52,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 outils/listes_ouvertes.py "$RUNNER_TEMP/listes" || echo "::warning::Une liste ouverte manque"
+          outils/publier_listes.sh "$RUNNER_TEMP/listes" wikidata
+
+      # Un quart d'heure environ, au rythme de chaque musée ; ce qui est fait est publié même s'il en manque un.
+      - name: Les musées qui ont une API ouverte
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 outils/listes_api.py "$RUNNER_TEMP/listes" || echo "::warning::Une liste d'API manque"
           outils/publier_listes.sh "$RUNNER_TEMP/listes" wikidata
 
       # Publiées toutes les vingt minutes : ce qui est fait sert tout de suite, et n'est pas perdu

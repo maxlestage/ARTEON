@@ -246,8 +246,8 @@ extension HarvestMuseum {
             artist: artist.isEmpty ? "Artiste inconnu" : artist,
             // Une année seule avant notre ère (« -562 », Wikidata) : le siècle le dit mieux.
             date: v("date").isEmpty || v("date").hasPrefix("-") ? year.flatMap { $0 < 0 ? centuryLabel($0) : nil } : v("date"), year: year,
-            // La technique n'est gardée que si le musée n'a pas de fiche où la relire.
-            medium: self.record == nil && !v("technique").isEmpty ? v("technique") : nil,
+            // Elle range l'œuvre dans la section « Techniques », même quand le musée a une fiche où la relire.
+            medium: v("technique").isEmpty ? nil : String(v("technique").prefix(160)),
             category: rules.category(type: known.isEmpty ? "\(type) \(v("classement"))" : known, technique: v("technique"),
                                      title: title, origin: v("origine")),
             origin: v("origine").isEmpty ? nil : String(v("origine").prefix(80)),

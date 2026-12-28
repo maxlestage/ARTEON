@@ -67,6 +67,14 @@ Règles, pour chaque tâche :
   Égypte 3 208, Inde 1 011, Turquie 529, Corée 363. Choix mesuré sur le catalogue entier, 600 images essayées,
   toutes trouvées (27 décembre 2026) ; publiées en entier
   le 28 : 38 386 œuvres.
+- [ ] Le Getty (Los Angeles) par ses données liées CC0 : 85 657 œuvres libres, 60 000 au plus dans l'application
+  (photographies, manuscrits, dessins, antiquités ; 758 avant). La National Gallery of Art (Washington) par
+  son catalogue CC0 : 10 404 estampes, photographies et dessins que Wikidata ne connaît pas (28 décembre
+  2026). Cochée une fois les listes publiées et sur `master`.
+- [ ] Les musées à API ouverte (Chicago, Cleveland, Minneapolis, Wellcome) relevés chaque semaine par
+  GitHub (`outils/listes_api.py`, `outils/monde/api.json`) : quelques fichiers au lieu de centaines de demandes
+  par téléphone. Cleveland rendait une page vide à la 500e œuvre et la moisson s'y arrêtait : 41 906
+  œuvres au lieu de 4 257. Le SMK reste en direct tant que GitHub ne l'a pas relevé.
 - [x] Les titres absents en anglais (1 658 des 1 877 œuvres du Petit Palais, 1 448 à Tallinn, 1 007 à
   Bratislava…) : ceux de Wikidata dans une autre langue, le français d'abord, sinon le nom de la photo sur
   Commons (`nommer`, `outils/listes_wikidata.py`). Essayé sur 500 œuvres : toutes ont un titre.

@@ -1,0 +1,94 @@
+{
+ "_": "Les musées qui ont une API ouverte : les adresses relevées chaque semaine par outils/listes_api.py (.github/workflows/listes.yml), écrites comme dans moisson.json. curseur : le champ, dans la réponse, dont la dernière valeur donne la page suivante. Les champs gardés sont ceux de moisson.json. total : le nombre d'œuvres annoncé dans la réponse ; sans lui, une page incomplète est la dernière.",
+ "musees": [
+  {
+   "cle": "chicago",
+   "lots": [
+    "https://api.artic.edu/api/v1/artworks/search?query[bool][must][0][term][is_public_domain]=true&query[bool][must][1][exists][field]=image_id&query[bool][must][2][range][id][gt]={apres}&query[bool][must][3][term][artwork_type_id]=1&sort[id]=asc&fields=id,title,artist_title,artist_display,date_display,date_start,date_end,medium_display,artwork_type_title,classification_title,place_of_origin,image_id&limit={n}",
+    "https://api.artic.edu/api/v1/artworks/search?query[bool][must][0][term][is_public_domain]=true&query[bool][must][1][exists][field]=image_id&query[bool][must][2][range][id][gt]={apres}&sort[id]=asc&fields=id,title,artist_title,artist_display,date_display,date_start,date_end,medium_display,artwork_type_title,classification_title,place_of_origin,image_id&limit={n}"
+   ],
+   "par_page": 100,
+   "curseur": "id",
+   "pause": 1,
+   "liste": "data"
+  },
+  {
+   "cle": "cleveland",
+   "lots": [
+    "https://openaccess-api.clevelandart.org/api/artworks/?cc0=1&has_image=1&type=Painting&limit={n}&skip={offset}&fields=id,title,creators,culture,creation_date,creation_date_earliest,creation_date_latest,type,technique,images,url",
+    "https://openaccess-api.clevelandart.org/api/artworks/?cc0=1&has_image=1&limit={n}&skip={offset}&fields=id,title,creators,culture,creation_date,creation_date_earliest,creation_date_latest,type,technique,images,url"
+   ],
+   "par_page": 500,
+   "pause": 1,
+   "delai": 60,
+   "liste": "data",
+   "total": "info.total"
+  },
+  {
+   "cle": "mia",
+   "lots": [
+    "https://search.artsmia.org/image:valid%20AND%20rights_type:%22Public%20Domain%22%20AND%20id:{v}?size={n}&from={offset}"
+   ],
+   "valeurs": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10*",
+    "11*",
+    "12*",
+    "13*",
+    "14*",
+    "15*",
+    "16*",
+    "17*",
+    "18*",
+    "19*",
+    "2*",
+    "3*",
+    "4*",
+    "5*",
+    "6*",
+    "7*",
+    "8*",
+    "9*"
+   ],
+   "par_page": 500,
+   "pause": 1,
+   "liste": "hits.hits",
+   "total": "hits.total.value"
+  },
+  {
+   "cle": "smk",
+   "lots": [
+    "https://api.smk.dk/api/v1/art/search/?keys=*&filters=%5Bhas_image:true%5D,%5Bpublic_domain:true%5D&offset={offset}&rows={n}"
+   ],
+   "par_page": 500,
+   "pause": 1,
+   "delai": 60,
+   "liste": "items",
+   "total": "found"
+  },
+  {
+   "cle": "wellcome",
+   "lots": [
+    "https://api.wellcomecollection.org/catalogue/v2/works?items.locations.license=pdm,cc-0&workType=k&include=production,contributors,genres&genres.label=Paintings%2COil%20paintings%2CWatercolors%2CWatercolor%20painting%2CGouaches%2CDrawings%2CEngraving%20and%20Engravings%2CEngravings%2CEtching%2CEtchings%2CLithography%2CLithographs%2CChromolithographs%2CPortrait%20prints%2CPrints%2CWood%20engravings%2CCaricature%2CIntaglio%20prints%2CStipple%20engraving%2CWoodcuts%2CAquatint%2CMezzotints%2CBook%20Illustrations&production.dates.from={v}&pageSize={n}&page={page}"
+   ],
+   "valeurs": [
+    "0001-01-01&production.dates.to=1749-12-31",
+    "1750-01-01&production.dates.to=1799-12-31",
+    "1800-01-01&production.dates.to=1829-12-31",
+    "1830-01-01&production.dates.to=1869-12-31",
+    "1870-01-01&production.dates.to=1930-12-31"
+   ],
+   "par_page": 100,
+   "pause": 1,
+   "liste": "results"
+  }
+ ]
+}
