@@ -278,7 +278,7 @@ struct MuseumIndex: Sendable {
         self.centuries = centuries
         self.undated = undated
 
-        themes = Self.groups(catalogue) { $0.notice.themes }
+        themes = Self.groups(catalogue, key: Self.themeKey) { $0.notice.themes }
         collections = Self.groups(catalogue) { w in
             w.collection.isEmpty ? [] : [w.collection]
         }
@@ -291,27 +291,39 @@ struct MuseumIndex: Sendable {
         wings = Self.wings(catalogue)
     }
 
-    /// Les groupes d'œuvres qui partagent une valeur, les plus fournis d'abord.
-    private static func groups(_ catalogue: Catalogue, _ values: (Work) -> [String]) -> [WorkGroup] {
+    /// « femme » et « femmes », « cheval » et « chevaux », « woman » et « women » : un seul thème.
+    static func themeKey(_ theme: String) -> String {
+        let name = folded(theme)
+        // « Les Lumières » ne sont pas la lumière, ni « Paris » un pari.
+        guard name.count > 3, !name.hasSuffix("ss"), !["lumieres", "paris"].contains(name) else { return name }
+        for (many, one) in [("women", "woman"), ("horsemen", "horseman"), ("eaux", "eau"), ("aux", "al"), ("ales", "al")] where name.hasSuffix(many) {
+            return name.dropLast(many.count) + one
+        }
+        return name.hasSuffix("s") ? String(name.dropLast()) : name
+    }
+
+    /// Les groupes d'œuvres qui partagent une valeur, les plus fournis d'abord ; un groupe porte le
+    /// nom le plus employé.
+    private static func groups(_ catalogue: Catalogue, key: (String) -> String = folded, _ values: (Work) -> [String]) -> [WorkGroup] {
         var map: [String: [WorkKey]] = [:]
         // Les œuvres déjà rangées dans chaque groupe (un ensemble : pas de recherche dans la liste).
         var members: [String: Set<WorkKey>] = [:]
-        var display: [String: String] = [:]
+        var names: [String: [String: Int]] = [:]
         for (ex, w) in catalogue.allWorks {
             for value in values(w) {
                 let clean = value.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !clean.isEmpty else { continue }
-                let id = folded(clean)
-                display[id] = display[id] ?? clean
-                let key = ex.key(w)
-                if members[id, default: []].insert(key).inserted {
-                    map[id, default: []].append(key)
+                let id = key(clean)
+                names[id, default: [:]][clean, default: 0] += 1
+                let work = ex.key(w)
+                if members[id, default: []].insert(work).inserted {
+                    map[id, default: []].append(work)
                 }
             }
         }
         // Les titres pliés une fois chacun, pas à chaque comparaison du tri.
         let sortable: [(group: WorkGroup, sort: String)] = map.map { id, works in
-            let group = WorkGroup(title: display[id] ?? id, works: works)
+            let group = WorkGroup(title: names[id]?.max { ($0.value, $1.key) < ($1.value, $0.key) }?.key ?? id, works: works)
             return (group, folded(group.title))
         }
         return sortable
@@ -334,6 +346,12 @@ struct MuseumIndex: Sendable {
         if t.first?.isNumber == true { return "" }
         guard let first = t.first else { return "" }
         return first.uppercased() + t.dropFirst()
+    }
+
+    /// Le thème d'une œuvre, sous le nom de son groupe (« femme » → « femmes »).
+    func theme(named name: String) -> WorkGroup? {
+        let key = Self.themeKey(name)
+        return themes.first { Self.themeKey($0.title) == key }
     }
 
     func artist(named name: String) -> ArtistEntry? {

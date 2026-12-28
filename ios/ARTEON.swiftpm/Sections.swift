@@ -156,13 +156,13 @@ struct SectionPlan: Sendable {
         // les thèmes qui portent ce nom prêtent leurs mots.
         var named: [String: Set<String>] = [:]
         for theme in lexicon.themes {
-            for name in theme.n { named[Self.plain(name), default: []].formUnion(theme.m) }
+            for name in theme.n { named[MuseumIndex.themeKey(Self.plain(name)), default: []].formUnion(theme.m) }
         }
         var themeWords = WordTable()
         for (i, group) in themes.enumerated() {
             let name = Self.plain(group.title)
             // Un thème que le fichier ne connaît pas encore se cherche tel quel, s'il est assez long.
-            for word in named[name] ?? (name.count > 4 ? [name] : []) { themeWords.add(word, i) }
+            for word in named[MuseumIndex.themeKey(name)] ?? (name.count > 4 ? [name] : []) { themeWords.add(word, i) }
         }
         self.themeWords = themeWords
 

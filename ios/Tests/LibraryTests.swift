@@ -92,6 +92,13 @@ private let live: Catalogue? = embedded.answer("catalogue.json").flatMap { try? 
     #expect(years == years.sorted())
     // Les thèmes et les collections, les plus fournis d'abord.
     #expect(!index.themes.isEmpty)
+    // « femme » et « femmes » : un seul thème, sans confondre la lumière et les Lumières.
+    #expect(Set(index.themes.map { MuseumIndex.themeKey($0.title) }).count == index.themes.count)
+    #expect(c.allWorks.prefix(200).flatMap(\.1.notice.themes).allSatisfy { index.theme(named: $0) != nil })
+    #expect(MuseumIndex.themeKey("Chevaux") == MuseumIndex.themeKey("cheval"))
+    #expect(MuseumIndex.themeKey("Women") == MuseumIndex.themeKey("woman"))
+    #expect(MuseumIndex.themeKey("lumières") != MuseumIndex.themeKey("lumière"))
+    #expect(MuseumIndex.themeKey("Paris") != MuseumIndex.themeKey("pari"))
     #expect(zip(index.themes, index.themes.dropFirst()).allSatisfy { $0.works.count >= $1.works.count })
     #expect(!index.collections.isEmpty)
     #expect(MuseumIndex.material("Huile sur toile, 73 × 92 cm") == "Huile sur toile")

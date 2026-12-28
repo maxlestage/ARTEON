@@ -164,11 +164,14 @@ struct WorkText: View {
                 heading(L("Thèmes", "Themes", "Temas"))
                 FlowLayout {
                     ForEach(work.notice.themes, id: \.self) { theme in
-                        Text(theme)
-                            .font(.subheadline)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .background(accent.opacity(0.12), in: .capsule)
+                        NavigationLink(value: Route.group(.themes, store.index?.theme(named: theme)?.id ?? theme)) {
+                            Text(theme)
+                                .font(.subheadline)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 6)
+                                .background(accent.opacity(0.12), in: .capsule)
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
             }

@@ -67,21 +67,21 @@ Règles, pour chaque tâche :
   Égypte 3 208, Inde 1 011, Turquie 529, Corée 363. Choix mesuré sur le catalogue entier, 600 images essayées,
   toutes trouvées (27 décembre 2026) ; publiées en entier
   le 28 : 38 386 œuvres.
-- [ ] Le Getty (Los Angeles) par ses données liées CC0 : 85 657 œuvres libres, 60 000 au plus dans l'application
+- [x] Le Getty (Los Angeles) par ses données liées CC0 : 85 657 œuvres libres, 60 000 au plus dans l'application
   (photographies, manuscrits, dessins, antiquités ; 758 avant). La National Gallery of Art (Washington) par
   son catalogue CC0 : 10 404 estampes, photographies et dessins que Wikidata ne connaît pas (28 décembre
-  2026). Cochée une fois les listes publiées et sur `master`.
-- [ ] La New York Public Library, par son catalogue CC0 : 19 675 estampes, planches d'histoire naturelle, photographies,
+  2026).
+- [x] La New York Public Library, par son catalogue CC0 : 19 675 estampes, planches d'histoire naturelle, photographies,
   manuscrits peints et cartes, signées (Goya, Whistler, Audubon, Redouté, Anna Atkins, David Roberts). Les menus,
   les vues stéréoscopiques, les papiers et les œuvres sans auteur nommé sont laissés. Une catégorie de plus :
-  « Cartes et plans » (28 décembre 2026). Cochée une fois la liste publiée et sur `master`.
+  « Cartes et plans » (28 décembre 2026).
 - [ ] La Yale University Art Gallery, par ses données liées CC0 : 222 945 fiches, dont environ 58 000 œuvres libres
   d'après 2 000 fiches prises au hasard (estampes, orfèvrerie, textiles, antiques), récoltées par `yale.yml` en six
   heures, puis chaque semaine. Cochée une fois la liste complète et sur `master`.
-- [ ] Le Smithsonian American Art Museum, par ses données ouvertes CC0 : 6 477 œuvres que Wikidata ne connaît pas,
+- [x] Le Smithsonian American Art Museum, par ses données ouvertes CC0 : 6 477 œuvres que Wikidata ne connaît pas,
   surtout des estampes, des dessins, des pastels et des photographies ; 107 artistes de plus, 44 037 dans l'annuaire (puis 44 109 après relecture des cas incertains)
-  (28 décembre 2026). Cochée une fois la liste publiée et sur `master`.
-- [ ] Les musées à API ouverte (Chicago, Cleveland, Minneapolis, Wellcome, SMK) relevés chaque semaine par
+  (28 décembre 2026).
+- [x] Les musées à API ouverte (Chicago, Cleveland, Minneapolis, Wellcome, SMK) relevés chaque semaine par
   GitHub (`outils/listes_api.py`, `outils/monde/api.json`) : quelques fichiers au lieu de centaines de demandes
   par téléphone. Cleveland rendait une page vide à la 500e œuvre et la moisson s'y arrêtait : 41 906
   œuvres au lieu de 4 257. Le SMK : 39 550 œuvres.
@@ -110,11 +110,12 @@ Règles, pour chaque tâche :
 
 ## 2. L'application
 
-- [ ] Le direct, visible : un bandeau sur Expositions, Musées, Explorer, Collections et Réglages (« En direct ·
+- [x] Le direct, visible (vu sur l'iPhone simulé le 28 décembre 2026) : un bandeau sur Expositions, Musées, Explorer, Collections et Réglages (« En direct ·
   +5 000 œuvres », puis l'heure de la dernière visite), les compteurs qui défilent, « Elles viennent
   d'arriver ». Application ouverte, les empreintes des listes sont relues toutes les cinq minutes. Données
   testées sous Linux (27 décembre 2026) ; l'affichage reste à compiler sur le Mac et à voir sur un iPhone.
-- [ ] Toutes les sections suivent les œuvres qui arrivent : thèmes, techniques, siècles, musées, expositions,
+- [x] Toutes les sections suivent les œuvres qui arrivent (vu sur l'iPhone simulé le 28 décembre 2026 : Van Gogh et 655 œuvres du
+  monde, Pastel 1 063, Architecture 12 408) : thèmes, techniques, siècles, musées, expositions,
   jeu et œuvre au hasard. Mesuré sous Linux avec 558 284 œuvres (28 décembre 2026) : 290 000 ont au moins un
   thème, 388 000 une technique ; 1,3 s de plus pour l'index, 7,5 s à part pour les expositions. Reste à voir
   sur un iPhone.
