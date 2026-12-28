@@ -176,6 +176,10 @@ créé que lorsqu'il a un premier usage réel, dans cet ordre :
 - [ ] Le nouveau moteur sur un vrai iPhone : l'essayer, puis le comparer à la galerie actuelle. L'aile des
   collections du monde (`Musee::agrandir`) n'y est pas encore.
 - [ ] Alpha : une exposition, trois plateformes, un seul moteur.
-- [ ] Flutter : relever ce qui n'existe que dans `flutter/`, le reprendre, puis retirer le dossier.
+- [x] Flutter, l'inventaire (28 décembre 2026) : aucun contenu ni écran n'existe que dans `flutter/`. Expositions,
+  notices, recherche, favoris, image en grand, galerie 3D et lecture hors ligne sont tous dans `ios/`, et le
+  catalogue vient du site. Il n'apporte qu'une chose : une application Android.
+- [ ] Flutter, le retrait du dossier, d'`ipad.yml` et des icônes d'`outils/icones.py` : au titulaire d'en décider,
+  puisque ARTEON n'aurait alors plus d'application Android.
 
 Ensuite : Studio, atlas et chronologie du monde, communauté, éducation et conservation.
