@@ -19,7 +19,7 @@ let package = Package(
                 "MainView.swift", "Narrator.swift", "FloorPlanView.swift", "MuseumsView.swift", "CollectionsView.swift", "QuizView.swift", "SearchView.swift",
                 "SettingsView.swift", "SlideshowView.swift", "Theme.swift", "WorkView.swift", "LiveGallery.swift", "LiveView.swift", "PhotoCreditView.swift", "StylesView.swift",
             ],
-            sources: ["Models.swift", "Library.swift", "CatalogueStore.swift", "Collections.swift", "WorkList.swift", "Api.swift", "LocalServer.swift", "Harvest.swift", "WorkCache.swift", "PhotoCredit.swift", "Language.swift", "Interface.swift"]
+            sources: ["Models.swift", "Library.swift", "CatalogueStore.swift", "Collections.swift", "Sections.swift", "WorkList.swift", "Api.swift", "LocalServer.swift", "Harvest.swift", "WorkCache.swift", "PhotoCredit.swift", "Language.swift", "Interface.swift"]
         ),
         .testTarget(
             name: "ARTEONTests",

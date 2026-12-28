@@ -6,9 +6,10 @@ struct ExploreView: View {
     let catalogue: Catalogue
 
     @Environment(CatalogueStore.self) private var store
-    @State private var random: WorkKey?
+    @State private var random: Route?
 
     var body: some View {
+        let sections = store.sections
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 LiveBar()
@@ -19,7 +20,7 @@ struct ExploreView: View {
                 ) {
                     ExploreCard(
                         title: L("La chronologie", "The timeline", "La cronología"),
-                        subtitle: Lcount(store.index?.centuries.count ?? 0, ("siècle", "siècles"), ("century", "centuries"), ("siglo", "siglos"))
+                        subtitle: Lcount(sections.centuries.count, ("siècle", "siècles"), ("century", "centuries"), ("siglo", "siglos"))
                             + L(", des fossiles aux avant-gardes", ", from fossils to the avant-gardes", ", de los fósiles a las vanguardias"),
                         systemImage: "calendar",
                         color: .arteonBlue,
@@ -38,9 +39,9 @@ struct ExploreView: View {
                     )
                     ExploreCard(
                         title: L("Les artistes", "Artists", "Los artistas"),
-                        subtitle: L("\(store.index?.artists.count ?? 0) artistes, ateliers et cultures des expositions, de A à Z",
-                                    "\(store.index?.artists.count ?? 0) artists, workshops and cultures from the exhibitions, from A to Z",
-                                    "\(store.index?.artists.count ?? 0) artistas, talleres y culturas de las exposiciones, de la A a la Z"),
+                        subtitle: L("\(store.artistTotal.formatted()) artistes, ateliers et cultures, de A à Z",
+                                    "\(store.artistTotal.formatted()) artists, workshops and cultures, from A to Z",
+                                    "\(store.artistTotal.formatted()) artistas, talleres y culturas, de la A a la Z"),
                         systemImage: "person.2",
                         color: .indigo,
                         image: store.index?.artist(named: "Vincent van Gogh")?.works.first ?? store.index?.artists.first?.works.first,
@@ -58,36 +59,38 @@ struct ExploreView: View {
                     )
                     ExploreCard(
                         title: L("Les thèmes", "Themes", "Los temas"),
-                        subtitle: L("\(store.index?.themes.count ?? 0) thèmes : la nuit, la mer, l'amour…",
-                                    "\(store.index?.themes.count ?? 0) themes: night, the sea, love…",
-                                    "\(store.index?.themes.count ?? 0) temas: la noche, el mar, el amor…"),
+                        subtitle: L("\(sections.themes.count.formatted()) thèmes · \(placed(sections.themes))",
+                                    "\(sections.themes.count.formatted()) themes · \(placed(sections.themes))",
+                                    "\(sections.themes.count.formatted()) temas · \(placed(sections.themes))"),
                         systemImage: "tag",
                         color: .pink,
                         image: store.index?.themes.first?.works.first,
-                        route: .themes
+                        route: .sections(.themes)
                     )
                     ExploreCard(
                         title: L("Les musées du monde", "Museums of the world", "Los museos del mundo"),
-                        subtitle: L("\(store.index?.collections.count ?? 0) collections où voir les œuvres en vrai",
-                                    "\(store.index?.collections.count ?? 0) collections where you can see the works for real",
-                                    "\(store.index?.collections.count ?? 0) colecciones donde ver las obras en persona"),
+                        subtitle: L("\(sections.museums.count) collections où voir les œuvres en vrai",
+                                    "\(sections.museums.count) collections where you can see the works for real",
+                                    "\(sections.museums.count) colecciones donde ver las obras en persona"),
                         systemImage: "building.2",
                         color: .teal,
                         image: store.index?.collections.first?.works.first,
-                        route: .collections
+                        route: .sections(.museums)
                     )
                     ExploreCard(
                         title: L("Les techniques", "Techniques", "Las técnicas"),
-                        subtitle: L("Huile, tempera, estampe, bronze, porcelaine…", "Oil, tempera, print, bronze, porcelain…", "Óleo, temple, estampa, bronce, porcelana…"),
+                        subtitle: L("\(sections.techniques.count) techniques · \(placed(sections.techniques))",
+                                    "\(sections.techniques.count) techniques · \(placed(sections.techniques))",
+                                    "\(sections.techniques.count) técnicas · \(placed(sections.techniques))"),
                         systemImage: "paintbrush.pointed",
                         color: .purple,
                         image: store.index?.techniques.first?.works.dropFirst(3).first,
-                        route: .techniques
+                        route: .sections(.techniques)
                     )
                 }
 
                 Button {
-                    random = catalogue.allWorks.randomElement().map { $0.0.key($0.1) }
+                    random = anyWork()
                 } label: {
                     Label(L("Une œuvre au hasard", "A random work", "Una obra al azar"), systemImage: "dice")
                         .font(.headline)
@@ -101,9 +104,26 @@ struct ExploreView: View {
         }
         .background(Color(uiColor: .systemGroupedBackground))
         .navigationTitle(L("Explorer", "Explore", "Explorar"))
-        .navigationDestination(item: $random) { key in
-            RouteView(route: .work(key), catalogue: catalogue)
+        .navigationDestination(item: $random) { route in
+            RouteView(route: route, catalogue: catalogue)
         }
+    }
+
+    /// Une œuvre du musée ou des collections du monde, toutes avec la même chance.
+    private func anyWork() -> Route? {
+        let shown = catalogue.allWorks
+        let world = store.collections?.collections.works
+        let total = shown.count + (world?.count ?? 0)
+        guard total > 0 else { return nil }
+        let i = Int.random(in: 0..<total)
+        if i < shown.count { return .work(shown[i].0.key(shown[i].1)) }
+        return world.map { .collectionWork($0[i - shown.count].id) }
+    }
+
+    /// Le nombre d'œuvres rangées dans ces groupes (une œuvre peut être dans plusieurs).
+    private func placed(_ groups: [LiveGroup]) -> String {
+        let n = groups.reduce(0) { $0 + $1.total }
+        return Lcount(n, ("œuvre rangée", "œuvres rangées"), ("work placed", "works placed"), ("obra clasificada", "obras clasificadas"))
     }
 }
 
@@ -130,6 +150,9 @@ struct ExploreCard: View {
                         .font(.title2.bold())
                     Text(subtitle)
                         .font(.subheadline)
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                        .animation(.snappy, value: subtitle)
                         .opacity(0.9)
                         .lineLimit(2)
                 }
@@ -152,19 +175,31 @@ struct TimelineView: View {
     @Environment(CatalogueStore.self) private var store
 
     var body: some View {
-        let centuries = store.index?.centuries ?? []
+        let centuries = store.sections.centuries
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 26, pinnedViews: [.sectionHeaders]) {
                     ForEach(centuries) { century in
                         Section {
-                            WorkRow(items: catalogue.works(century.works))
+                            VStack(alignment: .leading, spacing: 14) {
+                                if !century.works.isEmpty { WorkRow(items: catalogue.works(century.works)) }
+                                if !century.samples.isEmpty {
+                                    CollectionRow(works: century.samples).padding(.horizontal)
+                                    NavigationLink(value: Route.group(.centuries, century.id)) {
+                                        Label(L("Tout le siècle", "The whole century", "Todo el siglo"), systemImage: "square.grid.2x2")
+                                    }
+                                    .buttonStyle(.glass)
+                                    .padding(.horizontal)
+                                }
+                            }
                         } header: {
                             HStack(alignment: .firstTextBaseline) {
                                 Text(century.title)
                                     .font(.title2.bold())
                                 Spacer()
-                                Text(worksCount(century.works.count))
+                                Text(worksCount(century.total))
+                                    .monospacedDigit()
+                                    .contentTransition(.numericText(value: Double(century.total)))
                                     .font(.subheadline)
                                     .foregroundStyle(.secondary)
                             }
@@ -206,55 +241,46 @@ struct TimelineView: View {
     }
 }
 
-/// Des groupes d'œuvres : les thèmes, les collections ou les techniques.
+/// Des groupes d'œuvres : les thèmes, les musées ou les techniques, avec les œuvres qui arrivent.
 struct GroupsView: View {
-    enum Kind {
-        case themes, collections, techniques
-
-        var title: String {
-            switch self {
-            case .themes: L("Les thèmes", "Themes", "Los temas")
-            case .collections: L("Les musées du monde", "Museums of the world", "Los museos del mundo")
-            case .techniques: L("Les techniques", "Techniques", "Las técnicas")
-            }
-        }
-
-        var prompt: String {
-            switch self {
-            case .themes: L("Un thème : nuit, mer, portrait…", "A theme: night, sea, portrait…", "Un tema: noche, mar, retrato…")
-            case .collections: L("Un musée, une ville…", "A museum, a city…", "Un museo, una ciudad…")
-            case .techniques: L("Huile, bronze, estampe…", "Oil, bronze, print…", "Óleo, bronce, estampa…")
-            }
-        }
-    }
-
     let catalogue: Catalogue
-    let kind: Kind
+    let kind: SectionKind
 
     @Environment(CatalogueStore.self) private var store
     @State private var filter = ""
 
-    private var groups: [WorkGroup] {
-        let all: [WorkGroup] = switch kind {
-        case .themes: store.index?.themes ?? []
-        case .collections: store.index?.collections ?? []
-        case .techniques: store.index?.techniques ?? []
+    private var title: String {
+        switch kind {
+        case .themes: L("Les thèmes", "Themes", "Los temas")
+        case .museums: L("Les musées du monde", "Museums of the world", "Los museos del mundo")
+        case .techniques: L("Les techniques", "Techniques", "Las técnicas")
+        case .centuries: L("Chronologie", "Timeline", "Cronología")
         }
-        let q = folded(filter.trimmingCharacters(in: .whitespaces))
-        return q.isEmpty ? all : all.filter { folded($0.title).contains(q) }
+    }
+
+    private var prompt: String {
+        switch kind {
+        case .themes: L("Un thème : nuit, mer, portrait…", "A theme: night, sea, portrait…", "Un tema: noche, mar, retrato…")
+        case .museums: L("Un musée, une ville…", "A museum, a city…", "Un museo, una ciudad…")
+        case .techniques: L("Huile, bronze, estampe…", "Oil, bronze, print…", "Óleo, bronce, estampa…")
+        case .centuries: L("Un siècle…", "A century…", "Un siglo…")
+        }
     }
 
     var body: some View {
+        let all = store.sections.groups(kind)
+        let q = folded(filter.trimmingCharacters(in: .whitespaces))
+        let groups = q.isEmpty ? all : all.filter { folded(localizedCollectionText($0.title)).contains(q) }
         ScrollView {
+            LiveBar()
+                .padding([.horizontal, .top])
             if kind == .themes {
                 FlowLayout(spacing: 10) {
                     ForEach(groups) { group in
-                        NavigationLink(value: route(group)) {
+                        NavigationLink(value: Route.group(kind, group.id)) {
                             HStack(spacing: 6) {
                                 Text(group.title)
-                                Text("\(group.works.count)")
-                                    .foregroundStyle(.secondary)
-                                    .monospacedDigit()
+                                count(group)
                             }
                             .font(.callout)
                             .padding(.horizontal, 14)
@@ -268,17 +294,15 @@ struct GroupsView: View {
             } else {
                 LazyVStack(spacing: 0) {
                     ForEach(groups) { group in
-                        NavigationLink(value: route(group)) {
+                        NavigationLink(value: Route.group(kind, group.id)) {
                             HStack(spacing: 14) {
-                                RemoteImage(path: group.works.first.flatMap { catalogue.work($0)?.1.image }, maxPixels: 160)
+                                thumbnail(group)
                                     .frame(width: 56, height: 56)
                                     .clipShape(.rect(cornerRadius: 10))
-                                Text(group.title)
+                                Text(localizedCollectionText(group.title))
                                     .multilineTextAlignment(.leading)
                                 Spacer(minLength: 8)
-                                Text("\(group.works.count)")
-                                    .foregroundStyle(.secondary)
-                                    .monospacedDigit()
+                                count(group)
                                 Image(systemName: "chevron.right")
                                     .font(.caption.bold())
                                     .foregroundStyle(.tertiary)
@@ -301,48 +325,82 @@ struct GroupsView: View {
             }
         }
         .background(Color(uiColor: .systemGroupedBackground))
-        .navigationTitle(kind.title)
-        .searchable(text: $filter, prompt: kind.prompt)
+        .navigationTitle(title)
+        .searchable(text: $filter, prompt: prompt)
     }
 
-    private func route(_ group: WorkGroup) -> Route {
-        .works(
-            title: group.title,
-            subtitle: worksCount(group.works.count),
-            keys: group.works
-        )
+    private func count(_ group: LiveGroup) -> some View {
+        Text(group.total.formatted())
+            .foregroundStyle(.secondary)
+            .monospacedDigit()
+            .contentTransition(.numericText(value: Double(group.total)))
+            .animation(.snappy, value: group.total)
+    }
+
+    @ViewBuilder
+    private func thumbnail(_ group: LiveGroup) -> some View {
+        if let key = group.works.first {
+            RemoteImage(path: catalogue.work(key)?.1.image, maxPixels: 160)
+        } else if let work = group.samples.first {
+            CollectionThumb(work: work)
+        } else {
+            Color.secondary.opacity(0.15)
+        }
     }
 }
 
-/// Une liste d'œuvres de toutes les expositions.
-struct WorkListView: View {
+/// La page d'un groupe : ses œuvres dans les expositions, puis toutes celles des musées du monde.
+struct LiveGroupView: View {
     let catalogue: Catalogue
-    let title: String
-    let subtitle: String
-    let keys: [WorkKey]
+    let kind: SectionKind
+    let id: String
 
+    @Environment(CatalogueStore.self) private var store
     @State private var slideshow = false
 
     var body: some View {
-        let items = catalogue.works(keys)
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(subtitle)
-                    .foregroundStyle(.secondary)
-                WorkGrid(items: items, showExhibition: true)
+        if let group = store.sections.groups(kind).first(where: { $0.id == id }) {
+            let items = catalogue.works(group.works)
+            let title = localizedCollectionText(group.title)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    if kind == .museums, case .museums(let keys) = group.filter, let museum = keys.first.flatMap({ store.collections?.collections.museum($0) }) {
+                        MuseumHeader(museum: museum)
+                    }
+                    if !items.isEmpty {
+                        if group.world > 0 {
+                            Text(L("Dans les expositions", "In the exhibitions", "En las exposiciones"))
+                                .font(.title2.bold())
+                        }
+                        Text(worksCount(items.count))
+                            .foregroundStyle(.secondary)
+                        WorkGrid(items: items, showExhibition: true)
+                    }
+                    if let filter = group.filter, let works = store.collections?.works(filter), !works.isEmpty {
+                        if !items.isEmpty {
+                            Text(L("Dans les musées du monde", "In the world's museums", "En los museos del mundo"))
+                                .font(.title2.bold())
+                                .padding(.top, 14)
+                        }
+                        CollectionBrowser(works: works)
+                    }
+                }
+                .padding()
             }
-            .padding()
-        }
-        .background(Color(uiColor: .systemGroupedBackground))
-        .navigationTitle(title)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button(L("Diaporama", "Slideshow", "Diapositivas"), systemImage: "play.rectangle") { slideshow = true }
-                    .disabled(items.isEmpty)
+            .background(Color(uiColor: .systemGroupedBackground))
+            .navigationTitle(title)
+            .toolbar {
+                if !items.isEmpty {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button(L("Diaporama", "Slideshow", "Diapositivas"), systemImage: "play.rectangle") { slideshow = true }
+                    }
+                }
             }
-        }
-        .fullScreenCover(isPresented: $slideshow) {
-            SlideshowView(title: title, items: items.map { ($0.1, $0.2) })
+            .fullScreenCover(isPresented: $slideshow) {
+                SlideshowView(title: title, items: items.map { ($0.1, $0.2) })
+            }
+        } else {
+            ContentUnavailableView(L("Introuvable", "Not found", "No encontrado"), systemImage: "questionmark.square.dashed")
         }
     }
 }

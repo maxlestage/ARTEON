@@ -88,6 +88,10 @@ Règles, pour chaque tâche :
   +5 000 œuvres », puis l'heure de la dernière visite), les compteurs qui défilent, « Elles viennent
   d'arriver ». Application ouverte, les empreintes des listes sont relues toutes les cinq minutes. Données
   testées sous Linux (27 décembre 2026) ; l'affichage reste à compiler sur le Mac et à voir sur un iPhone.
+- [ ] Toutes les sections suivent les œuvres qui arrivent : thèmes, techniques, siècles, musées, expositions,
+  jeu et œuvre au hasard. Mesuré sous Linux avec 558 284 œuvres (28 décembre 2026) : 290 000 ont au moins un
+  thème, 388 000 une technique ; 1,3 s de plus pour l'index, 7,5 s à part pour les expositions. Reste à voir
+  sur un iPhone.
 - [x] L'aile des œuvres liées dans la galerie 3D : l'application la compose avec les œuvres récoltées des
   artistes de l'exposition, et sert leurs vignettes ; « Sa page » ouvre la fiche dans l'application.
   Vérifié sous Linux avec les vraies œuvres (27 décembre 2026) ; à revoir sur un iPad.

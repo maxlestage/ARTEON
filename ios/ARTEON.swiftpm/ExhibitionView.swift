@@ -4,6 +4,7 @@ import SwiftUI
 struct ExhibitionView: View {
     let exhibition: Exhibition
 
+    @Environment(CatalogueStore.self) private var store
     @Environment(Narrator.self) private var narrator
     @State private var slideshow = false
 
@@ -95,6 +96,22 @@ struct ExhibitionView: View {
                                     .buttonStyle(.plain)
                                 }
                             }
+                        }
+                        .padding(.top, 18)
+                    }
+
+                    if let world = store.collections?.works(.exhibition(exhibition.slug)), !world.isEmpty {
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack(alignment: .firstTextBaseline) {
+                                Text(L("Dans les musées du monde", "In the world's museums", "En los museos del mundo"))
+                                    .font(.title2.bold())
+                                Spacer()
+                                NavigationLink(value: Route.collection(.exhibition(exhibition.slug))) {
+                                    Text(L("Tout voir (\(world.count.formatted()))", "See all (\(world.count.formatted()))", "Ver todo (\(world.count.formatted()))"))
+                                        .monospacedDigit()
+                                }
+                            }
+                            CollectionRow(works: Sections.spread(world, 20))
                         }
                         .padding(.top, 18)
                     }

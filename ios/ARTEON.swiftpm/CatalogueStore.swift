@@ -31,6 +31,20 @@ final class CatalogueStore {
     private(set) var index: MuseumIndex?
     /// Les collections du monde (des dizaines de milliers d'œuvres), lues après le musée.
     private(set) var collections: CollectionIndex?
+    /// Les thèmes, les techniques, les siècles, les musées et les expositions, avec les œuvres du
+    /// monde : refaits à chaque index des collections.
+    private(set) var sections = Sections.empty
+    /// Tous les artistes : ceux des expositions et ceux des collections du monde. Compté avec les
+    /// index, sans recopier leurs dizaines de milliers de clés à chaque affichage.
+    var artistTotal: Int {
+        let world = collections?.artistKeys ?? []
+        return world.count + (index?.artistKeys ?? []).count { !world.contains($0) }
+    }
+    private var plan: SectionPlan?
+    /// Les fichiers dont vient `plan`.
+    private var planned: [Data?] = []
+    private var relating: Task<Void, Never>?
+    private var relatedAt = Date.distantPast
     /// Les expositions éphémères de la semaine, composées avec ces collections, et leur dernier jour.
     private(set) var weekly: [WeeklyShow] = []
     private(set) var weekEnd = Date()
@@ -84,6 +98,7 @@ final class CatalogueStore {
             do {
                 let catalogue = try await Self.decode(try await Api.museum(AppLanguage.current.catalogueFile))
                 index = await Task.detached(priority: .userInitiated) { MuseumIndex(catalogue) }.value
+                await planSections(catalogue)
                 phase = .ready(catalogue)
             } catch {
                 phase = .failed(L("Le musée embarqué est absent ou illisible : réinstallez ARTEON.",
@@ -93,6 +108,22 @@ final class CatalogueStore {
             }
         }
         await loadCollections()
+    }
+
+    /// Prépare les sections, au lancement, puis quand leurs mots ont changé (sinon rien n'est refait).
+    @discardableResult
+    private func planSections(_ catalogue: Catalogue) async -> Bool {
+        guard let index else { return false }
+        let done = await Task.detached(priority: .userInitiated) { [collections, planned] () -> (SectionPlan, Sections?, [Data?])? in
+            let files = ["monde/sections.json", "monde/liens_expositions.json"].map { LocalServer.shared.answer($0)?.data }
+            guard files != planned else { return nil }
+            let plan = SectionPlan(index, catalogue, lexicon: files[0].flatMap(SectionLexicon.parse) ?? SectionLexicon(), links: files[1])
+            return (plan, collections == nil ? Sections(plan) : nil, files)
+        }.value
+        guard let (plan, sections, files) = done else { return false }
+        (self.plan, planned) = (plan, files)
+        if let sections { self.sections = sections }
+        return true
     }
 
     // MARK: Les collections du monde
@@ -193,6 +224,7 @@ final class CatalogueStore {
                 outdated = plan.museums.map { [$0.key, $0.name] } != harvester.plan.museums.map { [$0.key, $0.name] }
                 harvester.plan = plan
             }
+            if let catalogue, await planSections(catalogue) { outdated = true }
             if !directory.isEmpty {
                 directory = [:]
                 await loadDirectory()
@@ -218,7 +250,7 @@ final class CatalogueStore {
                 let grown = harvested >= max(400, shown * 4 / 3)
                 if grown || (harvested >= shown + 400 && Date().timeIntervalSince(shownAt) > 30) {
                     shown = harvested
-                    await showCollections(harvester)
+                    await showCollections(harvester, last: false)
                     shownAt = Date()
                 }
             }
@@ -241,23 +273,43 @@ final class CatalogueStore {
         collectionsError = collections == nil
     }
 
-    private func showCollections(_ harvester: Harvester) async {
+    private func showCollections(_ harvester: Harvester, last: Bool = true) async {
         let week = WeeklyShow.week(of: Date())
-        let (index, shows) = await Task.detached(priority: .utility) { () -> (CollectionIndex?, [WeeklyShow]) in
-            let collections = harvester.collected()
-            guard !collections.works.isEmpty else { return (nil, []) }
-            let index = CollectionIndex(collections)
-            return (index, index.weeklyShows(week: week.number))
+        await relating?.value
+        let (index, shows, sections) = await Task.detached(priority: .utility) { [plan, collections] () -> (CollectionIndex?, [WeeklyShow], Sections?) in
+            let works = harvester.collected()
+            guard !works.works.isEmpty else { return (nil, [], plan.map { Sections($0) }) }
+            let index = CollectionIndex(works, plan: plan, previous: collections)
+            return (index, index.weeklyShows(week: week.number), plan.map { Sections($0, index) })
         }.value
         guard !Task.isCancelled else { return }
         collections = index
+        if let sections { self.sections = sections }
+        // À la fin d'une moisson ; pendant, au plus toutes les deux minutes.
+        if let index, let plan, last || Date().timeIntervalSince(relatedAt) > 120 { relate(index, plan) }
         (weekly, weekEnd) = (shows, week.end)
         harvested = max(harvested, index?.count ?? 0)
+    }
+
+    /// Rattache les œuvres du monde aux expositions, une fois l'index montré.
+    private func relate(_ index: CollectionIndex, _ plan: SectionPlan) {
+        relatedAt = Date()
+        relating = Task {
+            let work = Task.detached(priority: .utility) { () -> (CollectionIndex, Sections)? in
+                let related = await index.related(to: plan)
+                return Task.isCancelled ? nil : (related, Sections(plan, related))
+            }
+            let done = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
+            guard let done, !Task.isCancelled else { return }
+            (collections, sections) = done
+        }
     }
 
     /// Efface les œuvres gardées sur l'appareil et recommence la moisson.
     func restartCollections() async {
         await stopCollections()
+        relating?.cancel()
+        await relating?.value
         await Task.detached { [source] in source.files.erase() }.value
         collections = nil
         harvested = 0

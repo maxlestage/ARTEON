@@ -57,6 +57,9 @@ propre serveur** : aucun service d'ARTEON n'est nécessaire.
   Wikidata), les **thèmes** (la nuit, la mer, le portrait…), les **musées du monde** où
   voir les œuvres en vrai, les **techniques**, une œuvre au hasard, et le jeu
   **« Qui l'a fait ? »** (une œuvre, quatre artistes de la même époque, une série et un record).
+  Chaque section grandit avec les œuvres qui arrivent des musées (`Sections.swift`) : les mots
+  de `outils/monde/sections.json` (écrits par `outils/sections.py`) rangent chaque œuvre par thème
+  et par technique ; les expositions montrent aussi les œuvres du monde qui s'y rattachent.
 - **Favoris** et **œuvres vues**, avec diaporama ; **recherche** dans tout le musée (œuvres,
   artistes, expositions, thèmes), sans tenir compte des accents, mot par mot
   (« monet nuit »).

@@ -22,16 +22,6 @@ struct HomeView: View {
         }
     }
 
-    /// Tous les artistes : ceux des expositions et ceux des collections du monde (le même
-    /// nombre que sur le site).
-    private var artistTotal: Int {
-        // Les deux ensembles de clés sont calculés une fois, avec les index ; on compte sans
-        // recopier les dizaines de milliers de clés des collections à chaque affichage.
-        let museum = store.index?.artistKeys ?? []
-        let world = store.collections?.artistKeys ?? []
-        return world.count + museum.filter { !world.contains($0) }.count
-    }
-
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
@@ -58,7 +48,7 @@ struct HomeView: View {
                 StatsPanel(items: [
                     (catalogue.exhibitions.count, L("expositions", "exhibitions", "exposiciones"), Color.arteonBlue),
                     (catalogue.workCount + store.harvested, L("œuvres", "works", "obras"), Color.arteonSun),
-                    (artistTotal, L("artistes", "artists", "artistas"), Color.purple),
+                    (store.artistTotal, L("artistes", "artists", "artistas"), Color.purple),
                     (catalogue.roomCount, L("salles en 3D", "3D rooms", "salas en 3D"), Color.green),
                 ])
                 .padding(.horizontal)
@@ -192,6 +182,8 @@ struct SectionTitle: View {
 struct ExhibitionCard: View {
     let exhibition: Exhibition
 
+    @Environment(CatalogueStore.self) private var store
+
     var body: some View {
         ZStack(alignment: .bottomLeading) {
             RemoteImage(path: exhibition.coverImage, tint: exhibition.accentColor.opacity(0.25))
@@ -220,8 +212,13 @@ struct ExhibitionCard: View {
                     .font(.system(.title2, design: .serif).weight(.semibold))
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
-                Text(worksCount(exhibition.works.count))
+                let world = store.sections.exhibitions[exhibition.slug] ?? 0
+                Text(worksCount(exhibition.works.count)
+                    + (world > 0 ? L(" · +\(world.formatted()) dans les musées du monde", " · +\(world.formatted()) in the world's museums", " · +\(world.formatted()) en los museos del mundo") : ""))
                     .font(.caption)
+                    .monospacedDigit()
+                    .contentTransition(.numericText(value: Double(world)))
+                    .animation(.snappy, value: world)
                     .opacity(0.8)
             }
             .foregroundStyle(.white)

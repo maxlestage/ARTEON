@@ -136,7 +136,8 @@ private let live: Catalogue? = embedded.answer("catalogue.json").flatMap { try? 
         #expect(q.choices.count == 4)
         #expect(Set(q.choices).count == 4)
         #expect(q.choices.contains(q.answer))
-        #expect(c.work(q.work)?.1.artist == q.answer)
+        guard case .shown(let key) = q.work else { Issue.record("sans les musées du monde, une œuvre exposée"); return }
+        #expect(c.work(key)?.1.artist == q.answer)
     }
     #expect(Quiz.isNamed("Claude Monet"))
     #expect(!Quiz.isNamed("Japon, époque d'Edo"))

@@ -195,18 +195,86 @@ enum CollectionFilter: Hashable, Sendable {
     case category(String)
     case century(Int)
     case artist(String)
+    /// Un musée qui a plusieurs listes.
+    case museums([String])
+    /// Un thème ou une technique, par son rang dans `SectionPlan`.
+    case theme(Int)
+    case technique(Int)
+    /// Celles qui se rattachent à une exposition.
+    case exhibition(String)
     case search(String)
     case all
 }
 
+/// Une expression régulière sans majuscules, faite surtout de mots (« egypt|greek|\bedo\b ») :
+/// ils se cherchent tels quels, vingt fois plus vite, dans des centaines de milliers d'œuvres. Seules
+/// les autres branches (« st\.? petersburg ») passent par `NSRegularExpression`.
+struct TextPattern: @unchecked Sendable {
+    private typealias Word = (bytes: [UInt8], first: Bool, last: Bool)
+    private var words: [Word] = []
+    /// Ceux qui ont un accent le gardent : « vélo » n'est pas « velours ».
+    private var accented: [Word] = []
+    private var rest: NSRegularExpression?
+
+    init(_ pattern: String) {
+        var branches = [""]
+        var depth = 0, escaped = false
+        for c in pattern {
+            if c == "|", depth == 0, !escaped { branches.append(""); continue }
+            if !escaped { depth += c == "(" ? 1 : c == ")" ? -1 : 0 }
+            escaped = c == "\\" && !escaped
+            branches[branches.count - 1].append(c)
+        }
+        var others: [String] = []
+        for branch in branches {
+            var word = Substring(branch)
+            let first = word.hasPrefix("\\b"), last = word.hasSuffix("\\b") && word.count > 2
+            if first { word = word.dropFirst(2) }
+            if last { word = word.dropLast(2) }
+            if !word.isEmpty, word.allSatisfy({ $0.isLetter || $0.isNumber || " -'".contains($0) }) {
+                let word = word.lowercased()
+                if word.utf8.allSatisfy({ $0 < 0x80 }) { words.append((Array(word.utf8), first, last)) } else { accented.append((Array(word.utf8), first, last)) }
+            } else {
+                others.append(branch)
+            }
+        }
+        if !others.isEmpty { rest = try? NSRegularExpression(pattern: others.joined(separator: "|"), options: .caseInsensitive) }
+    }
+
+    func isFound(in text: String) -> Bool {
+        func found(_ words: [Word], _ text: String) -> Bool {
+            var text = text
+            return text.withUTF8 { bytes in words.contains { Self.find($0, in: UnsafeRawBufferPointer(bytes)) } }
+        }
+        if found(words, folded(text)) { return true }
+        if !accented.isEmpty, text.utf8.contains(where: { $0 >= 0x80 }), found(accented, text.lowercased()) { return true }
+        guard let rest else { return false }
+        return rest.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
+    }
+
+    private static func find(_ word: Word, in text: UnsafeRawBufferPointer) -> Bool {
+        func isWord(_ byte: UInt8) -> Bool {
+            byte >= 0x80 || byte == 0x5F || (0x61...0x7A).contains(byte) || (0x30...0x39).contains(byte)
+        }
+        guard let base = text.baseAddress else { return false }
+        var from = 0
+        while from < text.count, let place = memmem(base + from, text.count - from, word.bytes, word.bytes.count) {
+            let start = UnsafeRawPointer(place) - base, end = start + word.bytes.count
+            if (!word.first || start == 0 || !isWord(text[start - 1])) && (!word.last || end == text.count || !isWord(text[end])) { return true }
+            from = start + 1
+        }
+        return false
+    }
+}
+
 /// Ce qui rattache une œuvre du monde à une exposition, au-delà de ses artistes
 /// (outils/monde/liens_expositions.json, les règles du site) : les armures n'ont pas d'auteur.
-struct WingRule: @unchecked Sendable {
+struct WingRule: Sendable {
     var artists: [String]
     /// Seulement les conditions : les artistes de l'exposition ne comptent pas.
     var conditionsOnly: Bool
     private var categories: Set<String>
-    private var words, origin: NSRegularExpression?
+    private var words, origin: TextPattern?
     private var inTitle: Bool
     private var from, to: Int?
 
@@ -222,9 +290,7 @@ struct WingRule: @unchecked Sendable {
     ]
 
     init(_ json: [String: Any]) {
-        func pattern(_ key: String) -> NSRegularExpression? {
-            (json[key] as? String).flatMap { try? NSRegularExpression(pattern: $0, options: .caseInsensitive) }
-        }
+        func pattern(_ key: String) -> TextPattern? { (json[key] as? String).map(TextPattern.init) }
         artists = json["artistes"] as? [String] ?? []
         conditionsOnly = json["seulement_conditions"] as? Bool ?? false
         let names = json["categories"] as? [String] ?? []
@@ -257,15 +323,12 @@ struct WingRule: @unchecked Sendable {
     }
 
     func matches(_ w: CollectionWork) -> Bool {
-        func found(_ pattern: NSRegularExpression, _ text: String) -> Bool {
-            pattern.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
-        }
         guard hasConditions, dates(w.year), categories.isEmpty || categories.contains(w.category ?? "Autres objets") else { return false }
         if let origin {
-            guard let place = w.origin, found(origin, "\(place) \(w.artist)") else { return false }
+            guard let place = w.origin, origin.isFound(in: "\(place) \(w.artist)") else { return false }
         }
         guard let words else { return true }
-        return found(words, inTitle ? w.title : "\(w.title) \(w.medium ?? "") \(w.origin ?? "")")
+        return words.isFound(in: inTitle ? w.title : "\(w.title) \(w.medium ?? "") \(w.origin ?? "")")
     }
 }
 
@@ -331,9 +394,22 @@ struct CollectionIndex: Sendable {
     /// avec ceux des expositions (`ArtistKey`). Calculées une fois : l'accueil les compte à
     /// chaque affichage, et elles sont des dizaines de milliers.
     let artistKeys: Set<String>
+    /// Les sections du musée, et le rang des œuvres du monde qui vont dans chacune.
+    private let plan: SectionPlan?
+    private let themes, techniques: [[UInt32]]
+    private let byCentury: [Int: [UInt32]]
+    /// Les œuvres qui se rattachent à chaque exposition (`relate`).
+    private(set) var related: [String: [UInt32]] = [:]
 
-    init(_ collections: WorldCollections) {
+    /// `previous` : l'index d'avant, dont les œuvres des expositions sont reprises en attendant `related(to:)`.
+    init(_ collections: WorldCollections, plan: SectionPlan? = nil, previous: CollectionIndex? = nil) {
         self.collections = collections
+        self.plan = plan
+        var themes: [[UInt32]] = Array(repeating: [], count: plan?.themes.count ?? 0)
+        var techniques: [[UInt32]] = Array(repeating: [], count: plan?.techniques.count ?? 0)
+        // Les techniques de chaque façon de l'écrire : des dizaines de milliers, pas une par œuvre.
+        var techniquesOf: [[String?]: [Int]] = [:]
+        var byCentury: [Int: [UInt32]] = [:]
         var searchText = SearchText()
         var byArtist: [String: [UInt32]] = [:]
         var centuries: [Int: (title: String, count: Int)] = [:]
@@ -355,14 +431,35 @@ struct CollectionIndex: Sendable {
                 "\(w.title) \(w.artist) \(w.date ?? "") \(w.medium ?? "") \(category) \(w.origin ?? "") \(w.museum)"
             ))
             byArtist[artist, default: []].append(UInt32(i))
+            if let plan {
+                // Une œuvre va une seule fois dans un thème, même si deux de ses mots le disent.
+                func add(_ theme: Int) { if themes[theme].last != UInt32(i) { themes[theme].append(UInt32(i)) } }
+                plan.themeWords.forEach(in: folded(w.title), add)
+                if let origin = w.origin { plan.themeWords.forEach(in: folded(origin), add) }
+                let written = [w.medium, w.medium == nil ? w.category : nil]
+                let found: [Int]
+                if let known = techniquesOf[written] {
+                    found = known
+                } else {
+                    found = plan.techniques(medium: w.medium, category: w.category)
+                    techniquesOf[written] = found
+                }
+                for technique in found { techniques[technique].append(UInt32(i)) }
+            }
             if let y = w.year {
                 let rank = centuryRank(y)
+                byCentury[rank, default: []].append(UInt32(i))
                 centuries[rank, default: (centuryLabel(y), 0)].count += 1
             }
         }
         searchText.finish()
         self.searchText = searchText
         self.byArtist = byArtist
+        (self.themes, self.techniques, self.byCentury) = (themes, techniques, byCentury)
+        if let previous, !previous.related.isEmpty {
+            let ranks = collections.works.packed.ranks(of: previous.collections.works.packed)
+            related = previous.related.mapValues { $0.map { ranks[Int($0)] }.filter { $0 != .max } }
+        }
         self.categories = collections.works.categories
         self.centuries = centuries.map { ($0.key, $0.value.title, $0.value.count) }.sorted { $0.rank < $1.rank }
         self.artistKeys = Set(byArtist.keys).subtracting(["", ArtistKey.of("Artiste inconnu")])
@@ -443,8 +540,10 @@ struct CollectionIndex: Sendable {
             return all.of(museum: key, limit: limit)
         case .category(let name):
             return all.of(categories: [name], limit: limit)
-        case .century(let rank):
-            return all.of(year: { $0.map(centuryRank) == rank }, limit: limit)
+        case .museums(let keys):
+            return all.of(museums: Set(keys))
+        case .theme, .technique, .exhibition, .century:
+            return all.at(ranks(filter).prefix(limit))
         case .artist(let name):
             return all.at((byArtist[ArtistKey.of(name)] ?? []).prefix(limit))
         case .search(let query):
@@ -455,6 +554,56 @@ struct CollectionIndex: Sendable {
             }
             return all.at(found)
         }
+    }
+
+    /// Le rang des œuvres d'une section.
+    private func ranks(_ filter: CollectionFilter) -> [UInt32] {
+        switch filter {
+        case .theme(let i): themes.indices.contains(i) ? themes[i] : []
+        case .technique(let i): techniques.indices.contains(i) ? techniques[i] : []
+        case .exhibition(let slug): related[slug] ?? []
+        case .century(let rank): byCentury[rank] ?? []
+        default: []
+        }
+    }
+
+    /// Le même index, avec les œuvres de chaque exposition : celles de ses artistes, et celles que
+    /// ses règles y rattachent. Il faut lire beaucoup d'œuvres : c'est fait après avoir montré l'index.
+    func related(to plan: SectionPlan) async -> CollectionIndex {
+        // Trois expositions à la fois : quelques secondes pour des centaines de milliers d'œuvres.
+        let queues = 3
+        let found = await withTaskGroup(of: [(String, [UInt32])].self) { group in
+            for first in 0..<queues {
+                group.addTask {
+                    stride(from: first, to: plan.exhibitions.count, by: queues).map { i in
+                        let exhibition = plan.exhibitions[i]
+                        return (exhibition.slug, Task.isCancelled ? [] : relatives(of: exhibition, rule: plan.rules[exhibition.slug]))
+                    }
+                }
+            }
+            var all: [String: [UInt32]] = [:]
+            for await some in group { for (slug, ranks) in some { all[slug] = ranks } }
+            return all
+        }
+        var index = self
+        index.related = found
+        return index
+    }
+
+    private func relatives(of exhibition: Exhibition, rule: WingRule?) -> [UInt32] {
+        var ranks = Set<UInt32>()
+        if rule?.conditionsOnly != true {
+            let names = exhibition.works.map(\.artist) + [exhibition.artist] + (rule?.artists ?? [])
+            for key in Set(names.map(ArtistKey.of)).intersection(artistKeys) {
+                let works = collections.works.at(byArtist[key] ?? [])
+                ranks.formUnion((rule.map { rule in works.of(year: rule.dates) } ?? works).ranks)
+            }
+        }
+        if let rule, rule.hasConditions {
+            let near = rule.near(collections.works)
+            for (rank, work) in zip(near.ranks, near) where rule.matches(work) { ranks.insert(rank) }
+        }
+        return ranks.sorted()
     }
 
     /// Les mots d'une recherche, sans accents ni majuscules.
@@ -470,6 +619,8 @@ struct CollectionIndex: Sendable {
         case .category(let name): return categories.first { $0.name == name }?.count ?? 0
         case .century(let rank): return centuries.first { $0.rank == rank }?.count ?? 0
         case .artist(let name): return byArtist[ArtistKey.of(name)]?.count ?? 0
+        case .museums(let keys): return keys.reduce(0) { $0 + (collections.museum($1)?.count ?? 0) }
+        case .theme, .technique, .exhibition: return ranks(filter).count
         case .search(let query):
             // Compter sans copier les œuvres trouvées.
             let words = Self.searchWords(query)
@@ -488,6 +639,10 @@ struct CollectionIndex: Sendable {
         case .category(let name): CollectionCategory.display(name)
         case .century(let rank): centuries.first { $0.rank == rank }?.title ?? L("Un siècle", "A century", "Un siglo")
         case .artist(let name): displayArtist(name)
+        case .museums(let keys): keys.first.flatMap(collections.museum)?.name ?? ""
+        case .theme(let i): plan.flatMap { $0.themes.indices.contains(i) ? $0.themes[i].title : nil } ?? ""
+        case .technique(let i): plan.flatMap { $0.techniques.indices.contains(i) ? $0.techniques[i].group.title : nil } ?? ""
+        case .exhibition(let slug): plan?.exhibitions.first { $0.slug == slug }?.name ?? ""
         case .search(let query): Lquote(query)
         }
     }

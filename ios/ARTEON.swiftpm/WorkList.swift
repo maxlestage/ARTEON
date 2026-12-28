@@ -180,6 +180,19 @@ final class PackedWorks: Sendable {
         }
     }
 
+    /// Le rang ici de chaque œuvre d'une autre liste (`UInt32.max` : elle n'y est plus).
+    func ranks(of other: PackedWorks) -> [UInt32] {
+        other.rows.map { row in
+            let id = Self.field(row.start, other.texts)
+            var slot = Self.hash(id) & (slots.count - 1)
+            while slots[slot] != .max {
+                if Self.same(Self.field(rows[Int(slots[slot])].start, texts), id) { return slots[slot] }
+                slot = (slot + 1) & (slots.count - 1)
+            }
+            return .max
+        }
+    }
+
     fileprivate func work(_ i: Int) -> CollectionWork {
         let row = rows[i]
         var at = Int(row.start)
@@ -275,6 +288,9 @@ struct WorkList: RandomAccessCollection, Sendable {
         return list
     }
 
+    /// Le rang de chaque œuvre de la liste parmi toutes.
+    var ranks: [UInt32] { chosen ?? packed.rows.indices.map(UInt32.init) }
+
     private func matching(limit: Int, _ matches: (PackedWorks.Row) -> Bool) -> WorkList {
         var found: [UInt32] = []
         for i in indices where found.count < limit {
@@ -289,6 +305,11 @@ struct WorkList: RandomAccessCollection, Sendable {
     func of(museum: String, limit: Int = .max) -> WorkList {
         guard let place = packed.groups[museum] else { return at([]) }
         return matching(limit: limit) { $0.museum == place }
+    }
+
+    func of(museums: Set<String>) -> WorkList {
+        let places = Set(museums.compactMap { packed.groups[$0] })
+        return places.isEmpty ? at([]) : matching(limit: .max) { places.contains($0.museum) }
     }
 
     /// Une œuvre sans catégorie est dans les « Autres objets ».

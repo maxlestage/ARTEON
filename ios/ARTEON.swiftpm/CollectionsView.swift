@@ -282,54 +282,20 @@ struct CollectionListView: View {
     let filter: CollectionFilter
 
     @Environment(CatalogueStore.self) private var store
-    @State private var category: String?
-    @State private var shown = 300
 
     var body: some View {
         if let index = store.collections {
-            let all = index.works(filter)
-            let works = category.map { all.of(categories: [$0]) } ?? all
-            let categories = all.categories
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     if case .museum(let key) = filter, let museum = index.collections.museum(key) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(localizedCollectionText(museum.city)).font(.headline).foregroundStyle(.secondary)
-                            Text(localizedCollectionText(museum.licence)).font(.caption).foregroundStyle(.secondary)
-                            if let url = URL(string: museum.site) {
-                                Link(destination: url) { Label(L("Le site du musée", "The museum's website", "El sitio del museo"), systemImage: "arrow.up.right.square") }
-                                    .font(.subheadline)
-                            }
-                        }
+                        MuseumHeader(museum: museum)
                     }
-                    if categories.count > 1, !isCategory {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) {
-                                categoryButton(L("Tout", "All", "Todo"), nil, all.count)
-                                ForEach(categories, id: \.name) { categoryButton(CollectionCategory.display($0.name), $0.name, $0.count) }
-                            }
-                        }
-                        .scrollClipDisabled()
-                    }
-                    HStack {
-                        Text(worksCount(works.count))
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                    }
-                    CollectionGrid(works: Array(works.prefix(shown)))
-                    if works.count > shown {
-                        Button(L("Afficher plus (\((works.count - shown).formatted()) de plus)", "Show more (\((works.count - shown).formatted()) more)", "Mostrar más (\((works.count - shown).formatted()) más)")) {
-                            shown += 300
-                        }
-                        .buttonStyle(.glass)
-                        .frame(maxWidth: .infinity)
-                    }
+                    CollectionBrowser(works: index.works(filter), byCategory: !isCategory)
                 }
                 .padding()
             }
             .background(Color(uiColor: .systemGroupedBackground))
             .navigationTitle(index.title(filter))
-            .onChange(of: category) { shown = 300 }
         } else {
             ProgressView()
         }
@@ -337,6 +303,59 @@ struct CollectionListView: View {
 
     private var isCategory: Bool {
         if case .category = filter { true } else { false }
+    }
+}
+
+/// La ville d'un musée, sa licence et son site.
+struct MuseumHeader: View {
+    let museum: CollectionMuseum
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(localizedCollectionText(museum.city)).font(.headline).foregroundStyle(.secondary)
+            Text(localizedCollectionText(museum.licence)).font(.caption).foregroundStyle(.secondary)
+            if let url = URL(string: museum.site) {
+                Link(destination: url) { Label(L("Le site du musée", "The museum's website", "El sitio del museo"), systemImage: "arrow.up.right.square") }
+                    .font(.subheadline)
+            }
+        }
+    }
+}
+
+/// Une liste d'œuvres du monde : ses catégories, son nombre, et la grille qui s'allonge.
+struct CollectionBrowser: View {
+    let works: WorkList
+    var byCategory = true
+
+    @State private var category: String?
+    @State private var shown = 300
+
+    var body: some View {
+        let all = works
+        let works = category.map { all.of(categories: [$0]) } ?? all
+        let categories = all.categories
+        VStack(alignment: .leading, spacing: 14) {
+            if categories.count > 1, byCategory {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        categoryButton(L("Tout", "All", "Todo"), nil, all.count)
+                        ForEach(categories, id: \.name) { categoryButton(CollectionCategory.display($0.name), $0.name, $0.count) }
+                    }
+                }
+                .scrollClipDisabled()
+            }
+            Text(worksCount(works.count))
+                .foregroundStyle(.secondary)
+            CollectionGrid(works: Array(works.prefix(shown)))
+            if works.count > shown {
+                Button(L("Afficher plus (\((works.count - shown).formatted()) de plus)", "Show more (\((works.count - shown).formatted()) more)", "Mostrar más (\((works.count - shown).formatted()) más)")) {
+                    shown += 300
+                }
+                .buttonStyle(.glass)
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .onChange(of: category) { shown = 300 }
     }
 
     @ViewBuilder

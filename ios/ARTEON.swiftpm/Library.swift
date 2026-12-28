@@ -101,7 +101,8 @@ private func romanCentury(in chars: [Character]) -> (value: Int, offset: Int)? {
 /// « 5th century BC », « Prehistory » ; « Siglo XIX », « Siglo V a. C. », « Prehistoria »
 /// (comme le site, outils/monde/commun.js).
 func centuryLabel(_ year: Int, in language: AppLanguage = .current) -> String {
-    if year <= -100_000 { return language.pick("Avant l'histoire", "Prehistory", "Prehistoria") }
+    // Avant l'écriture : un nom pour tous ces siècles, que peu d'œuvres se partagent.
+    if year < -4000 { return language.pick("Avant l'histoire", "Prehistory", "Prehistoria") }
     let before = year < 0
     let n = max(before ? (-year - 1) / 100 + 1 : (year - 1) / 100 + 1, 1)
     let roman = romanNumeral(n)
@@ -140,7 +141,7 @@ func romanNumeral(_ n: Int) -> String {
 
 /// Le rang d'un siècle pour le tri (`centuryLabel` d'une année).
 func centuryRank(_ year: Int) -> Int {
-    if year <= -100_000 { return Int.min / 2 }
+    if year < -4000 { return Int.min / 2 }
     return year < 0 ? -((-year - 1) / 100 + 1) : (year - 1) / 100 + 1
 }
 
@@ -170,6 +171,8 @@ struct ArtistEntry: Identifiable, Hashable, Sendable {
 struct WorkGroup: Identifiable, Hashable, Sendable {
     var title: String
     var works: [WorkKey]
+    /// Pour un siècle : son rang (`centuryRank`).
+    var rank: Int?
 
     var id: String { title }
 }
@@ -267,7 +270,7 @@ struct MuseumIndex: Sendable {
         for (year, key) in dated {
             let rank = centuryRank(year)
             if rank != lastRank {
-                centuries.append(WorkGroup(title: centuryLabel(year), works: []))
+                centuries.append(WorkGroup(title: centuryLabel(year), works: [], rank: rank))
                 lastRank = rank
             }
             centuries[centuries.count - 1].works.append(key)
@@ -487,37 +490,52 @@ extension MuseumIndex {
 // MARK: - Le jeu : « Qui l'a fait ? »
 
 struct QuizQuestion: Hashable, Sendable {
-    var work: WorkKey
+    /// Une œuvre des expositions, ou une œuvre des musées du monde.
+    enum Subject: Hashable, Sendable {
+        case shown(WorkKey)
+        case world(CollectionWork)
+    }
+
+    var work: Subject
     var answer: String
     var choices: [String]
 }
 
 enum Quiz {
     /// Une question : une œuvre et quatre artistes, dont le bon. Seules comptent les
-    /// œuvres d'artistes nommés (pas « Atelier anonyme »).
+    /// œuvres d'artistes nommés (pas « Atelier anonyme »). Une fois sur deux, l'œuvre vient des
+    /// musées du monde : le jeu grandit avec elles.
     static func question(
         from catalogue: Catalogue,
         index: MuseumIndex,
+        world: CollectionIndex? = nil,
         using rng: inout some RandomNumberGenerator
     ) -> QuizQuestion? {
         let artists = index.artists.map(\.name).filter(isNamed)
         guard artists.count >= 4 else { return nil }
         let works = catalogue.allWorks.filter { isNamed($0.1.artist) }
-        guard let (ex, work) = works.randomElement(using: &rng) else { return nil }
-        var choices = [work.artist]
+        guard let (ex, shown) = works.randomElement(using: &rng) else { return nil }
+        var subject = QuizQuestion.Subject.shown(ex.key(shown))
+        var (answer, date) = (shown.artist, yearValue(shown.year))
+        // L'artiste d'abord, l'œuvre ensuite : les plus représentés ne prennent pas toute la place.
+        if let world, Bool.random(using: &rng),
+           let artist = artists.filter({ world.count(.artist($0)) > 0 }).randomElement(using: &rng),
+           let work = world.works(.artist(artist)).randomElement(using: &rng) {
+            (subject, answer, date) = (.world(work), artist, work.year)
+        }
+        var choices = [answer]
         // Des artistes de la même époque, de préférence : la question est moins facile.
-        let year = yearValue(work.year)
         let near = index.artists.filter { entry in
-            guard isNamed(entry.name), entry.name != work.artist else { return false }
-            guard let year else { return true }
-            return entry.years.contains { abs($0 - year) < 120 }
+            guard isNamed(entry.name), entry.name != answer else { return false }
+            guard let date else { return true }
+            return entry.years.contains { abs($0 - date) < 120 }
         }.map(\.name)
-        var pool = (near.count >= 3 ? near : artists.filter { $0 != work.artist }).shuffled(using: &rng)
+        var pool = (near.count >= 3 ? near : artists.filter { $0 != answer }).shuffled(using: &rng)
         while choices.count < 4, let next = pool.popLast() {
             if !choices.contains(next) { choices.append(next) }
         }
         guard choices.count == 4 else { return nil }
-        return QuizQuestion(work: ex.key(work), answer: work.artist, choices: choices.shuffled(using: &rng))
+        return QuizQuestion(work: subject, answer: answer, choices: choices.shuffled(using: &rng))
     }
 
     /// Un artiste nommé, pas un atelier ni une culture.

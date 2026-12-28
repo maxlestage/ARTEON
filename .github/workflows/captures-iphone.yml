@@ -12,6 +12,10 @@ on:
         description: "Seulement le nouveau moteur, et ses pannes"
         type: boolean
         default: false
+      sections:
+        description: "Seulement les sections, avec les œuvres du monde"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -22,6 +26,7 @@ env:
   XCODEGEN_VERSION: "2.48.0"
   IOS: "26.5"
   MOTEUR: ${{ inputs.moteur }}
+  SECTIONS: ${{ inputs.sections }}
 
 jobs:
   musee:
@@ -96,6 +101,20 @@ jobs:
             sleep "${wait:-10}"
             limit 60 xcrun simctl io "$udid" screenshot "captures/iphone-$name.png" || echo "capture $name impossible"
           }
+          if [ "$SECTIONS" = true ]; then
+            name=20-moisson wait=240 shoot -ouvrir collections
+            name=21-explorer wait=60 shoot -onglet explorer
+            name=22-techniques wait=45 shoot -ouvrir techniques
+            name=23-themes wait=45 shoot -ouvrir themes
+            name=24-theme-nuit wait=45 shoot -ouvrir theme:nuit
+            name=25-musees-du-monde wait=45 shoot -ouvrir collections-du-monde
+            name=26-chronologie wait=45 shoot -ouvrir chronologie
+            name=27-exposition wait=60 shoot -ouvrir van-gogh
+            name=28-jeu wait=45 shoot -ouvrir jeu
+            name=29-accueil wait=60 shoot
+            cp ~/Library/Logs/DiagnosticReports/ARTEON*.ips captures/ 2>/dev/null || true
+            ls -la captures; exit 0
+          fi
           # Le nouveau moteur : une exposition de tableaux, puis des sculptures ; et ce qu'il dit s'il tombe.
           name=12-moteur wait=25 shoot -ouvrir moteur:van-gogh
           limit 60 xcrun simctl io "$udid" screenshot captures/iphone-13-moteur-plus-tard.png || true

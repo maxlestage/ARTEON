@@ -119,6 +119,13 @@ struct MainView: View {
         } else if target == "chronologie" {
             tab = .explore
             explorePath.append(Route.timeline)
+        } else if let kind = ["themes": SectionKind.themes, "techniques": .techniques, "collections-du-monde": .museums][target] {
+            tab = .explore
+            explorePath.append(Route.sections(kind))
+        } else if target.hasPrefix("theme:") {
+            tab = .explore
+            explorePath.append(Route.sections(.themes))
+            explorePath.append(Route.group(.themes, String(target.dropFirst(6))))
         } else if target == "styles" {
             tab = .explore
             explorePath.append(Route.styles)
@@ -181,16 +188,12 @@ struct RouteView: View {
             #endif
         case .artist(let name):
             ArtistView(catalogue: catalogue, name: name)
-        case .works(let title, let subtitle, let keys):
-            WorkListView(catalogue: catalogue, title: title, subtitle: subtitle, keys: keys)
         case .timeline:
             TimelineView(catalogue: catalogue)
-        case .themes:
-            GroupsView(catalogue: catalogue, kind: .themes)
-        case .collections:
-            GroupsView(catalogue: catalogue, kind: .collections)
-        case .techniques:
-            GroupsView(catalogue: catalogue, kind: .techniques)
+        case .sections(let kind):
+            GroupsView(catalogue: catalogue, kind: kind)
+        case .group(let kind, let id):
+            LiveGroupView(catalogue: catalogue, kind: kind, id: id)
         case .styles:
             StylesView()
         case .subject(let key, let name, let family):

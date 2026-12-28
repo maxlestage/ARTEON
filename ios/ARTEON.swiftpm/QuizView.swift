@@ -27,9 +27,8 @@ struct QuizView: View {
                         .foregroundStyle(.secondary)
                 }
 
-                if let question, let found = catalogue.work(question.work) {
-                    RemoteImage(path: found.1.image, contentMode: .fit, tint: .clear, maxPixels: 1600)
-                        .aspectRatio(found.1.aspect, contentMode: .fit)
+                if let question, let found = subject(question.work) {
+                    picture(question.work)
                         .frame(maxHeight: 420)
                         .padding(8)
                         .background(Color.galleryWall, in: .rect(cornerRadius: 12))
@@ -40,8 +39,8 @@ struct QuizView: View {
 
                     if chosen != nil {
                         VStack(spacing: 4) {
-                            Text(found.1.title).font(.headline)
-                            Text("\(found.1.year) · \(found.0.name)")
+                            Text(found.title).font(.headline)
+                            Text(found.detail)
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
                         }
@@ -79,7 +78,7 @@ struct QuizView: View {
 
                     if chosen != nil {
                         HStack(spacing: 12) {
-                            NavigationLink(value: Route.work(question.work)) {
+                            NavigationLink(value: found.route) {
                                 Label(L("Voir la notice", "See the notice", "Ver la ficha"), systemImage: "book")
                             }
                             .buttonStyle(.glass)
@@ -105,6 +104,31 @@ struct QuizView: View {
             return new == question.answer ? .success : .error
         }
         .task { if question == nil { next() } }
+    }
+
+    /// Le titre de l'œuvre, sa date et où elle est, et sa page.
+    private func subject(_ work: QuizQuestion.Subject) -> (title: String, detail: String, route: Route)? {
+        switch work {
+        case .shown(let key):
+            return catalogue.work(key).map { ($0.1.title, "\($0.1.year) · \($0.0.name)", .work(key)) }
+        case .world(let work):
+            let museum = store.collections?.collections.museum(work.museum)?.name
+            let detail = [work.date ?? work.year.map(String.init), museum.map(localizedCollectionText)].compactMap { $0 }.filter { !$0.isEmpty }
+            return (work.title, detail.joined(separator: " · "), .collectionWork(work.id))
+        }
+    }
+
+    @ViewBuilder
+    private func picture(_ work: QuizQuestion.Subject) -> some View {
+        switch work {
+        case .shown(let key):
+            if let found = catalogue.work(key) {
+                RemoteImage(path: found.1.image, contentMode: .fit, tint: .clear, maxPixels: 1600)
+                    .aspectRatio(found.1.aspect, contentMode: .fit)
+            }
+        case .world(let work):
+            CollectionImage(work: work).frame(height: 380)
+        }
     }
 
     private func color(of choice: String, in question: QuizQuestion) -> Color {
@@ -134,7 +158,7 @@ struct QuizView: View {
         }
         withAnimation {
             chosen = nil
-            question = Quiz.question(from: catalogue, index: index, using: &generator)
+            question = Quiz.question(from: catalogue, index: index, world: store.collections, using: &generator)
         }
     }
 }

@@ -27,11 +27,10 @@ enum Route: Hashable {
     /// La même exposition, dessinée par le nouveau moteur (EngineView).
     case engine(String)
     case artist(String)
-    case works(title: String, subtitle: String, keys: [WorkKey])
     case timeline
-    case themes
-    case collections
-    case techniques
+    case sections(SectionKind)
+    /// Un thème, une technique, un siècle ou un musée : sa page suit les œuvres qui arrivent.
+    case group(SectionKind, String)
     case styles
     case subject(key: String, name: String, family: String)
     case quiz
