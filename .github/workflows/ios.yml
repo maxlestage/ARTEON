@@ -307,11 +307,11 @@ jobs:
                 -authenticationKeyPath "$key"
                 -authenticationKeyID "$ASC_KEY_ID"
                 -authenticationKeyIssuerID "$ASC_ISSUER_ID")
-          # L'archive signée par Xcode (signature automatique avec la clé d'API).
+          # L'archive n'est pas signée : la signer créerait ici un certificat de développement de plus à
+          # chaque build, jusqu'à la limite du compte. C'est l'envoi, plus bas, qui signe pour TestFlight.
           xcodebuild archive -project ARTEON.xcodeproj -scheme ARTEON -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/ARTEON.xcarchive" \
-            "${auth[@]}" DEVELOPMENT_TEAM="$EQUIPE" CODE_SIGN_STYLE=Automatic \
-            \
+            CODE_SIGNING_ALLOWED=NO DEVELOPMENT_TEAM="$EQUIPE" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}"
           # L'export envoie directement l'application à App Store Connect (TestFlight).
           cat > "$RUNNER_TEMP/export.plist" <<PLIST
