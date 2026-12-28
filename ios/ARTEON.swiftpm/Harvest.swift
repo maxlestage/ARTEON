@@ -230,6 +230,10 @@ extension HarvestMuseum {
         if let artistCut, let cut = artist.range(of: artistCut) { artist = String(artist[..<cut.lowerBound]) }
         artist = Self.withoutRole(artist)
         if artistReversed { artist = Self.ordered(artist) }
+        // « Unknown Florentine » n'est pas un artiste ; son origine sert si la fiche n'en dit pas.
+        let unknownFrom = Self.unknown(artist)
+        if unknownFrom != nil { artist = "" }
+        let origin = v("origine").isEmpty ? unknownFrom ?? "" : v("origine")
         var (birth, death) = (LiveWorks.year(v("ne")), LiveWorks.year(v("mort")))
         if birth == nil, death == nil { (birth, death) = LiveWorks.life(v("vie")) }
         let year = Self.year(v("annee")) ?? Self.year(v("date"))
@@ -250,8 +254,8 @@ extension HarvestMuseum {
             // Elle range l'œuvre dans la section « Techniques », même quand le musée a une fiche où la relire.
             medium: v("technique").isEmpty ? nil : String(v("technique").prefix(160)),
             category: rules.category(type: known.isEmpty ? "\(type) \(v("classement"))" : known, technique: v("technique"),
-                                     title: title, origin: v("origine")),
-            origin: v("origine").isEmpty ? nil : String(v("origine").prefix(80)),
+                                     title: title, origin: origin),
+            origin: origin.isEmpty ? nil : String(origin.prefix(80)),
             imageURL: self.record == nil ? full : nil,
             museum: key, thumbURL: thumb,
             remoteID: clean == v("id") ? nil : v("id")
@@ -270,6 +274,32 @@ extension HarvestMuseum {
         let isRole = role.split(separator: " ").count <= 2 && role.allSatisfy { $0.isLetter || $0 == " " }
         return isRole && colon.upperBound < name.endIndex ? String(name[colon.upperBound...]) : name
     }
+
+    /// « Unknown », « Unidentified artist, Italy », « Ubekendt dansk » : un auteur que le musée ne connaît pas. Ce qu'il
+    /// en dit d'autre (« Italy »), ou `nil` si c'est un nom (« Anonymous Master M. Z. » en reste un).
+    static func unknown(_ name: String) -> String? {
+        var words = name.split { " ,()".contains($0) }.map(String.init)
+        func drop(_ list: Set<String>) -> Bool {
+            guard let first = words.first, list.contains(first.lowercased()) else { return false }
+            words.removeFirst()
+            return true
+        }
+        let nobody: Set = ["unknown", "unidentified", "anonymous", "ubekendt"], role: Set = ["artist", "maker", "illuminator", "kunstner"]
+        if drop(role) { return words.count == 1 && drop(nobody) ? "" : nil }
+        guard drop(nobody), words.first?.lowercased() != "master" else { return nil }
+        _ = drop(role)
+        // « KKS » : le cabinet des estampes ; « 1700-tallet » : une époque.
+        if words.contains(where: { $0 == "KKS" || $0.contains(where: \.isNumber) }) { return "" }
+        let place = words.joined(separator: " ").lowercased()
+        return danish[place] ?? words.joined(separator: " ")
+    }
+
+    private static let danish = [
+        "dansk": "Danish", "tysk": "German", "italiensk": "Italian", "florentinsk": "Italian, Florentine", "norditaliensk": "Northern Italian",
+        "nederlandsk": "Netherlandish", "venetiansk": "Italian, Venetian", "romersk": "Italian, Roman", "hollandsk": "Dutch",
+        "napolitansk": "Italian, Neapolitan", "fransk": "French", "flamsk": "Flemish", "sienesisk": "Italian, Sienese",
+        "lombardisk": "Italian, Lombard", "genuesisk": "Italian, Genoese", "bolognesisk": "Italian, Bolognese", "engelsk": "English",
+    ]
 
     /// « Goya, Francisco, 1746-1828. » → « Francisco Goya » ; un nom déjà dans l'ordre reste tel quel.
     static func ordered(_ name: String) -> String {

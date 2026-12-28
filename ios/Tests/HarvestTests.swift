@@ -601,6 +601,16 @@ private func harvester(_ museum: FakeMuseum, _ folder: URL, version: Int = 1, li
         for name in ["Hiroshige", "Master of the Prayer Book: Bruges", "Editor: "] { #expect(HarvestMuseum.withoutRole(name) == name) }
     }
 
+    @Test func unknownArtistsAreNotNames() {
+        for name in ["Unknown", "Artist unknown", "Unknown Maker", "Unidentified", "Anonymous", "Ubekendt KKS", "Ubekendt slutningen af 1700-tallet"] {
+            #expect(HarvestMuseum.unknown(name) == "", "\(name)")
+        }
+        #expect(HarvestMuseum.unknown("Unidentified artist, Italy (Florence)") == "Italy Florence")
+        #expect(HarvestMuseum.unknown("Unknown Florentine") == "Florentine")
+        #expect(HarvestMuseum.unknown("Ubekendt dansk") == "Danish")
+        for name in ["Anonymous Master M. Z.", "Rembrandt van Rijn", "Abraham Rademaker", "Artist Smith", ""] { #expect(HarvestMuseum.unknown(name) == nil, "\(name)") }
+    }
+
     @Test func categoriesAreRefined() throws {
         let rules = try plan().categories
         #expect(rules.category(type: "Print", technique: "color woodblock print", title: "La Vague", origin: "Japan") == "Estampe japonaise")

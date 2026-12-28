@@ -75,10 +75,10 @@ Règles, pour chaque tâche :
   manuscrits peints et cartes, signées (Goya, Whistler, Audubon, Redouté, Anna Atkins, David Roberts). Les menus,
   les vues stéréoscopiques, les papiers et les œuvres sans auteur nommé sont laissés. Une catégorie de plus :
   « Cartes et plans » (28 décembre 2026). Cochée une fois la liste publiée et sur `master`.
-- [ ] Les musées à API ouverte (Chicago, Cleveland, Minneapolis, Wellcome) relevés chaque semaine par
+- [ ] Les musées à API ouverte (Chicago, Cleveland, Minneapolis, Wellcome, SMK) relevés chaque semaine par
   GitHub (`outils/listes_api.py`, `outils/monde/api.json`) : quelques fichiers au lieu de centaines de demandes
   par téléphone. Cleveland rendait une page vide à la 500e œuvre et la moisson s'y arrêtait : 41 906
-  œuvres au lieu de 4 257. Le SMK reste en direct tant que GitHub ne l'a pas relevé.
+  œuvres au lieu de 4 257. Le SMK : 39 550 œuvres.
 - [x] Les titres absents en anglais (1 658 des 1 877 œuvres du Petit Palais, 1 448 à Tallinn, 1 007 à
   Bratislava…) : ceux de Wikidata dans une autre langue, le français d'abord, sinon le nom de la photo sur
   Commons (`nommer`, `outils/listes_wikidata.py`). Essayé sur 500 œuvres : toutes ont un titre.
@@ -97,7 +97,9 @@ Règles, pour chaque tâche :
 - [x] Les artistes du Getty, de Cleveland, de Minneapolis et de Chicago (28 décembre 2026) : 1 208 formes réunies
   (11 112 œuvres) et 2 202 artistes ajoutés (Julia Margaret Cameron, Felice Beato, Charles Marville…), 43 425
   dans l'annuaire. Les métiers (« Silversmith: ») sont retirés des noms, dans l'application aussi.
-- [x] Ceux de la New York Public Library (28 décembre 2026) : 281 artistes de plus, 43 706 dans l'annuaire.
+- [x] Ceux de la New York Public Library, de la Wellcome et du SMK (28 décembre 2026) : 505 artistes de plus,
+  43 930 dans l'annuaire. « Unknown », « Ubekendt dansk », « Unidentified artist, Italy » ne passent plus pour des
+  artistes : 3 300 œuvres sous « Artiste inconnu », leur origine gardée.
 - [ ] 960 cas incertains restent à relire (`python3 outils/noms_artistes.py <listes> --essai` les montre).
 
 ## 2. L'application

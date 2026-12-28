@@ -18,6 +18,7 @@ Bibliothèque standard de Python seulement.
 """
 
 import difflib
+import itertools
 import json
 import re
 import sys
@@ -50,7 +51,7 @@ AUTRES = {("aldin veranus brown", "grafton tyler brown"), ("thomas walter wilson
           ("johann baptiste isenring", "jean baptiste bizard"), ("theobald senefelder", "clemens senefelder"),
           ("henriette brown", "hannah brown skeele"), ("anton krafft", "johann august krafft"),
           ("francois louis watteau fils", "louis joseph watteau"), ("pierre auguste raffaelli", "jean francois raffaelli"),
-          ("flaminio allegrini", "francesco allegrini da gubbio"), ("koseki hisashi", "nakanishi koseki"),
+          ("flaminio allegrini", "francesco allegrini da gubbio"), ("koseki hisashi", "nakanishi koseki"), ("herbert williams", "john insco williams"),
           ("hyacinthe louis victor jean baptiste aubry lecomte", "hippolyte jean baptiste garnerey")}
 
 
@@ -97,7 +98,7 @@ def siecle(ne, mort):
 
 
 # « Studio of Hans Burgkmair », « Imitator of Corot » : pas l'œuvre du maître.
-DOUTEUX = re.compile(r"imitator|pupil of|studio of|forger|signature|claims to|copied|written|designed by|\bmade by|manufactured|\battr\w*uted", re.I)
+DOUTEUX = re.compile(r"imitator|pupil of|studio of|forger|signature|spurious|claims to|copied|written|designed by|\bmade by|manufactured|\battr\w*uted", re.I)
 
 
 def signatures(dossier):
@@ -110,8 +111,6 @@ def signatures(dossier):
         for o in json.loads(fichier.read_text(encoding="utf-8"))["oeuvres"]:
             if isinstance(o, list):
                 nom, ne, mort = o[2:5]
-            elif m.get("artiste_inverse"):
-                continue
             else:
                 nom, ne, mort = (champ(o, champs[c]) if c in champs else "" for c in ("artiste", "ne", "mort"))
                 nom = nom.split(m.get("artiste_jusqua", "\0"))[0].strip()
@@ -119,8 +118,16 @@ def signatures(dossier):
                     _, ne, mort = personne("X, " + champ(o, champs["vie"]))
                 # « Silversmith: Paul Revere » : comme l'application (Harvest.swift, withoutRole).
                 nom = re.sub(r"^[^\W\d_]+(?: [^\W\d_]+)?: (?=.)", "", nom)
-                if INCERTAIN.search(nom):
+                if INCERTAIN.search(nom) or nom.startswith("Ubekendt"):
                     continue
+                if m.get("artiste_inverse"):  # « Goya, Francisco, 1746-1828. », comme Harvest.swift (ordered)
+                    if not ne:
+                        _, ne, mort = personne("X, " + nom)
+                    morceaux = list(itertools.takewhile(lambda x: not re.search(r"\d", x), nom.split(", ")))
+                    if not morceaux:
+                        continue
+                    morceaux = [re.sub(r"(?<=\w{2})\.$", "", x) for x in morceaux]
+                    nom = " ".join([*morceaux[1:2], morceaux[0], *morceaux[2:]])
             if nom and not nom.startswith("http") and not DOUTEUX.search(nom):
                 yield nom, ne, mort
 
@@ -193,7 +200,7 @@ def main():
         if choix or douteux or len(siens) == 1 and prenoms[siens[0]] >= 12:
             doutes.append((n, nom, ne, mort))
         elif mort <= 1955 and 15 < mort - ne < 110 and nom[0].isupper() and not re.search(r"\d|\((?-i:[a-zà-ÿ])|\b(after|circle|school|workshop|company|studio)\b", nom, re.I) \
-                and not ENTREPRISE.search(nom) and not re.search(r"\bhouse of\b|glass(house|works)|porcelain|workshops?", nom, re.I):
+                and not re.search(r"[()]", nom) and not ENTREPRISE.search(nom) and not re.search(r"\bhouse of\b|glass(house|works)|porcelain|workshops?", nom, re.I):
             nouveaux.append([nom, ne, mort, n])
             connus[cle] = nouveaux[-1]
             par_vie[ne, mort].append(cle)
