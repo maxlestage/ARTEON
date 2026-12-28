@@ -75,6 +75,9 @@ Règles, pour chaque tâche :
   manuscrits peints et cartes, signées (Goya, Whistler, Audubon, Redouté, Anna Atkins, David Roberts). Les menus,
   les vues stéréoscopiques, les papiers et les œuvres sans auteur nommé sont laissés. Une catégorie de plus :
   « Cartes et plans » (28 décembre 2026). Cochée une fois la liste publiée et sur `master`.
+- [ ] Le Smithsonian American Art Museum, par ses données ouvertes CC0 : 6 477 œuvres que Wikidata ne connaît pas,
+  surtout des estampes, des dessins, des pastels et des photographies ; 107 artistes de plus, 44 037 dans l'annuaire
+  (28 décembre 2026). Cochée une fois la liste publiée et sur `master`.
 - [ ] Les musées à API ouverte (Chicago, Cleveland, Minneapolis, Wellcome, SMK) relevés chaque semaine par
   GitHub (`outils/listes_api.py`, `outils/monde/api.json`) : quelques fichiers au lieu de centaines de demandes
   par téléphone. Cleveland rendait une page vide à la 500e œuvre et la moisson s'y arrêtait : 41 906

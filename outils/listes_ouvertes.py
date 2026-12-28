@@ -45,7 +45,7 @@ NEW_YORK = "https://raw.githubusercontent.com/NYPL-publicdomain/data-and-utiliti
 GETTY = "https://data.getty.edu/museum/collection/"
 # Le code du musée chez le Smithsonian (ou sa fonction, plus bas), et le nombre d'œuvres au plus (la mémoire d'un téléphone).
 MUSEES = {"art-asiatique": ("fsg", 20_000), "art-africain": ("nmafa", 20_000), "cooper-hewitt": ("chndm", 20_000),
-          "portraits-smithsonian": ("npg", 20_000), "hirshhorn": ("hmsg", 20_000), "walters-objets": ("walters", 20_000),
+          "portraits-smithsonian": ("npg", 20_000), "hirshhorn": ("hmsg", 20_000), "art-americain": ("saam", 20_000), "walters-objets": ("walters", 20_000),
           "kansallisgalleria": ("finlande", 20_000), "washington-estampes": ("washington", 20_000),
           "getty-ouvert": ("getty", 60_000), "nypl": ("new_york", 30_000)}
 AUTEURS = re.compile(r"artist|author|calligrapher|designer|engraver|etcher|maker|painter|photographer|potter|sculptor", re.I)
@@ -100,7 +100,7 @@ def personne(texte):
     nom = re.split(r"\s*\(|,", texte, maxsplit=1)[0].strip()
     # « Katsushika Hokusai 葛飾北斎 » : sans les caractères, pour retrouver le même artiste ailleurs.
     nom = re.sub(r"(?<=[A-Za-zÀ-ÿ.'])\s+[\u3000-\u9fff\uac00-\ud7af\uf900-\ufaff]+$", "", nom)
-    ne = vie[1] if vie else (re.search(r"(?:born|b\.)\s*(\d{4})", texte) or ["", ""])[1]
+    ne = vie[1] if vie else (re.search(r"\b(?:born\b[^\d;()]{0,60}?|b\.\s*)(\d{4})", texte) or ["", ""])[1]
     # « died 1019 AH/AD 1610 » : l'année de notre ère.
     fin = re.search(r"\b(?:died|d\.)[^()]*?AD (\d{4})", texte) or re.search(r"\b(?:died|d\.)\D*(\d{4})", texte)
     mort = vie[2] if vie else fin[1] if fin else ""
@@ -454,15 +454,17 @@ def auteur_new_york(texte):
 
 def deja_la(oeuvres, dossier, cle):
     """Les portraits déjà venus de Wikidata (<dossier>/<cle>) : le même numéro d'inventaire dans le
-    nom de leur image (« … - NPG.76.6 - … »), ou un tableau du même titre et du même artiste."""
+    nom de leur image (« … - NPG.76.6 - … », « … - 1985.66.326,784 - Smithsonian … »), ou un tableau, une
+    sculpture ou un objet du même titre et du même artiste."""
     def plat(texte):
         return re.sub(r"[\W_]+", "", texte.lower())
 
     connues = [o for f in (dossier / cle).glob("*.json") for o in json.loads(f.read_text(encoding="utf-8"))["oeuvres"]]
-    numeros = {plat(n) for o in connues for n in re.findall(r"(?:S[/_ .])?NPG[ ._]\d+[ ._]\w+", urllib.parse.unquote(o[9]))}
+    numeros = {plat(n) for o in connues for n in re.findall(r"(?:S[/_ .])?NPG[ ._]\d+[ ._]\w+|(?<= - )[\w.,]+(?= - Smithsonian American)", urllib.parse.unquote(o[9]))}
     titres = {(plat(o[1]), plat(o[2])) for o in connues}
     return {k: o for k, o in oeuvres.items() if plat(k.removeprefix("npg_")) not in numeros
-            and not ("Painting" in o[7] and (plat(o[1]), plat(o[2])) in titres)}
+            and plat(re.sub(r"^SAAM-|_\d+$", "", o[9])) not in numeros
+            and not (re.match("Painting|Sculpture|Decorative", o[7]) and (plat(o[1]), plat(o[2])) in titres)}
 
 
 def reduire(oeuvres, plafond):
@@ -484,8 +486,9 @@ def smithsonian(code, plafond, dossier):
     with ThreadPoolExecutor(8) as fils:
         for lignes in fils.map(lire, adresses):
             oeuvres.update((o[0], o) for o in lignes)
-    if code == "npg":
-        oeuvres = deja_la(oeuvres, dossier, "portraits-washington")
+    connu = {"npg": "portraits-washington", "saam": "smithsonian"}.get(code)
+    if connu:
+        oeuvres = deja_la(oeuvres, dossier, connu)
     return reduire(oeuvres, plafond)
 
 

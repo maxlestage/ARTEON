@@ -254,7 +254,7 @@ TECHNIQUES = [
 MUSEES = [
     ("met met-asie met-islam met-afrique-ameriques", "Metropolitan Museum of Art"),
     ("chicago", "Art Institute of Chicago"), ("cleveland", "Cleveland Museum of Art"), ("smk", "SMK – "),
-    ("washington washington-estampes", "National Gallery of Art, Washington"), ("smithsonian", "Smithsonian American Art Museum"),
+    ("washington washington-estampes", "National Gallery of Art, Washington"), ("smithsonian art-americain", "Smithsonian American Art Museum"),
     ("louvre", "Musée du Louvre, Paris"), ("orsay", "Musée d'Orsay, Paris"), ("rijksmuseum rijks", "Rijksmuseum, Amsterdam"),
     ("prado", "Musée du Prado"), ("londres", "National Gallery, Londres"), ("offices", "Galerie des Offices"),
     ("ermitage", "Musée de l'Ermitage"), ("vienne", "Kunsthistorisches Museum"), ("mauritshuis", "Mauritshuis"),
