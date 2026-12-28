@@ -261,6 +261,7 @@ enum CollectionCategory {
         "Masques": ("Masks", "Máscaras"),
         "Vannerie": ("Basketry", "Cestería"),
         "Mosaïques et vitraux": ("Mosaics and stained glass", "Mosaicos y vidrieras"),
+        "Cartes et plans": ("Maps and plans", "Mapas y planos"),
         "Horlogerie": ("Clocks and watches", "Relojería"),
         "Art funéraire égyptien": ("Egyptian funerary art", "Arte funerario egipcio"),
         "Sceaux et amulettes": ("Seals and amulets", "Sellos y amuletos"),

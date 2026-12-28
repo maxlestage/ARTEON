@@ -80,6 +80,15 @@ import Testing
     #expect(centuryLabel(1850, in: .it) == "XIX secolo")
 }
 
+/// Chaque catégorie des collections a son nom dans chaque langue ajoutée.
+@Test func lesCategoriesSontTraduites() {
+    for language in [AppLanguage.de, .it, .pt] {
+        for name in CollectionCategory.names.keys { #expect(InterfaceText.translate(name, in: language) != nil, "\(name) (\(language))") }
+    }
+    #expect(CollectionCategory.display("Cartes et plans", in: .de) == "Karten und Pläne")
+    #expect(CollectionCategory.display("Cartes et plans", in: .en) == "Maps and plans")
+}
+
 @Test func lesPaysDesMuseesSontTraduits() {
     #expect(localizedCountry("Royaume-Uni", in: .en) == "United Kingdom")
     #expect(localizedCountry("Pays-Bas", in: .es) == "Países Bajos")

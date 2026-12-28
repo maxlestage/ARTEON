@@ -173,7 +173,7 @@ def extraire():
             ajoute(fr, en, es, "site")
     for f in sorted((RACINE / "ios" / "ARTEON.swiftpm").glob("*.swift")):
         src = f.read_text(encoding="utf-8")
-        for fr, en, es in appels(src, r"(?<![\w.])L\(", swift_litteral):
+        for fr, en, es in appels(src, r"(?<![\w.])L\(|(?<!func )\bpick\(", swift_litteral):
             ajoute(fr, en, es, "app")
     for f in sorted((RACINE / "outils" / "monde").glob("*.js")):
         if f.name == "traductions.js":
@@ -188,6 +188,10 @@ def extraire():
             fr1, fr2, en1, en2, es1, es2 = m.groups()
             ajoute(fr1, en1, es1, "app (singulier)")
             ajoute(fr2, en2, es2, "app (pluriel)")
+    # Les catégories des collections du monde : "Dessin": ("Drawing", "Dibujo").
+    noms = (RACINE / "ios" / "ARTEON.swiftpm" / "Language.swift").read_text(encoding="utf-8").split("enum CollectionCategory")[1].split("\n    ]")[0]
+    for fr, en, es in re.findall(r'"([^"]+)": \("([^"]+)", "([^"]+)"\)', noms):
+        textes.setdefault(fr, {"en": en, "es": es, "ou": ["catégorie"]})
     DOSSIER.mkdir(exist_ok=True)
     (DOSSIER / "textes.json").write_text(
         json.dumps(dict(sorted(textes.items())), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

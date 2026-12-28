@@ -71,6 +71,10 @@ Règles, pour chaque tâche :
   (photographies, manuscrits, dessins, antiquités ; 758 avant). La National Gallery of Art (Washington) par
   son catalogue CC0 : 10 404 estampes, photographies et dessins que Wikidata ne connaît pas (28 décembre
   2026). Cochée une fois les listes publiées et sur `master`.
+- [ ] La New York Public Library, par son catalogue CC0 : 19 675 estampes, planches d'histoire naturelle, photographies,
+  manuscrits peints et cartes, signées (Goya, Whistler, Audubon, Redouté, Anna Atkins, David Roberts). Les menus,
+  les vues stéréoscopiques, les papiers et les œuvres sans auteur nommé sont laissés. Une catégorie de plus :
+  « Cartes et plans » (28 décembre 2026). Cochée une fois la liste publiée et sur `master`.
 - [ ] Les musées à API ouverte (Chicago, Cleveland, Minneapolis, Wellcome) relevés chaque semaine par
   GitHub (`outils/listes_api.py`, `outils/monde/api.json`) : quelques fichiers au lieu de centaines de demandes
   par téléphone. Cleveland rendait une page vide à la 500e œuvre et la moisson s'y arrêtait : 41 906
@@ -90,7 +94,11 @@ Règles, pour chaque tâche :
 - [x] Repassé sur le Rijksmuseum et le Met complets (28 décembre 2026) : un parent ou un homonyme (autre prénom,
   autres dates) n'écarte plus un artiste ; 1 356 de plus (Anna Atkins, Francis Frith, William Henry Fox
   Talbot, Samuel Bourne…), 41 223 dans l'annuaire.
-- [ ] 610 cas incertains restent à relire (`python3 outils/noms_artistes.py <listes> --essai` les montre).
+- [x] Les artistes du Getty, de Cleveland, de Minneapolis et de Chicago (28 décembre 2026) : 1 208 formes réunies
+  (11 112 œuvres) et 2 202 artistes ajoutés (Julia Margaret Cameron, Felice Beato, Charles Marville…), 43 425
+  dans l'annuaire. Les métiers (« Silversmith: ») sont retirés des noms, dans l'application aussi.
+- [x] Ceux de la New York Public Library (28 décembre 2026) : 281 artistes de plus, 43 706 dans l'annuaire.
+- [ ] 960 cas incertains restent à relire (`python3 outils/noms_artistes.py <listes> --essai` les montre).
 
 ## 2. L'application
 
@@ -125,6 +133,10 @@ Règles, pour chaque tâche :
   bout à bout. Une recherche prend 16 à 34 ms, avec les mêmes résultats. Avec les listes du même jour :
   419 109 œuvres, 337 Mo ; avec le Met, la Finlande et le Smithsonian : 482 640 œuvres, 373 Mo ; avec le
   Rijksmuseum : 542 429 œuvres, 411 Mo.
+- [x] Les 44 catégories des collections et quatre textes des fiches (« né en »…) sont traduits en allemand, italien
+  et portugais : ils s'affichaient en anglais. Un test le vérifie (28 décembre 2026).
+- [x] L'index se calcule par tranches sur tous les cœurs (28 décembre 2026) : 733 455 œuvres en 5,1 s au lieu de
+  10,2 sur quatre cœurs, sous Linux, même résultat.
 - [x] Les œuvres rangées bout à bout dans un fichier que le système lit à la demande (`WorkList.swift`, 27 décembre
   2026) : 542 429 œuvres prennent 55 Mo au lieu de 382, et 292 Mo au plus au lieu de 829 pendant que l'index
   est refait (mesuré sous Linux, mêmes résultats). À voir encore sur un vrai iPhone ; le plafond du Rijksmuseum

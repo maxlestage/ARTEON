@@ -11,7 +11,8 @@ Smithsonian Open Access (https://www.si.edu/openaccess, CC0) : 256 fichiers par 
 ligne. Walters Art Museum (https://github.com/WaltersArtMuseum/api-thewalters-org, CC0) : un tableau.
 Galerie nationale de Finlande (https://kokoelma.kansallisgalleria.fi, CC0) : un fichier. National Gallery
 of Art (https://github.com/NationalGalleryOfArt/opendata, CC0) : quatre tableaux. J. Paul Getty Museum
-(https://data.getty.edu/museum/collection, CC0) : ses données liées, demandées en seize parts. Ne sont gardées que les œuvres dont l'image est libre, d'avant 1931, dont tous les auteurs connus
+(https://data.getty.edu/museum/collection, CC0) : ses données liées, demandées en seize parts.
+New York Public Library (https://github.com/NYPL-publicdomain/data-and-utilities, CC0) : quatre fichiers. Ne sont gardées que les œuvres dont l'image est libre, d'avant 1931, dont tous les auteurs connus
 sont morts en 1955 ou avant ; une œuvre anonyme sans date est écartée. Bibliothèque standard de
 Python seulement.
 """
@@ -19,6 +20,7 @@ Python seulement.
 import csv
 import gzip
 import hashlib
+import html
 import io
 import json
 import re
@@ -39,12 +41,13 @@ SMITHSONIAN = "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/metada
 FINLANDE = "https://kokoelma.kansallisgalleria.fi/api/v1/objects"
 WALTERS = "https://raw.githubusercontent.com/WaltersArtMuseum/api-thewalters-org/main/"
 WASHINGTON = "https://raw.githubusercontent.com/NationalGalleryOfArt/opendata/main/data/"
+NEW_YORK = "https://raw.githubusercontent.com/NYPL-publicdomain/data-and-utilities/master/items/"
 GETTY = "https://data.getty.edu/museum/collection/"
 # Le code du musée chez le Smithsonian (ou sa fonction, plus bas), et le nombre d'œuvres au plus (la mémoire d'un téléphone).
 MUSEES = {"art-asiatique": ("fsg", 20_000), "art-africain": ("nmafa", 20_000), "cooper-hewitt": ("chndm", 20_000),
           "portraits-smithsonian": ("npg", 20_000), "hirshhorn": ("hmsg", 20_000), "walters-objets": ("walters", 20_000),
           "kansallisgalleria": ("finlande", 20_000), "washington-estampes": ("washington", 20_000),
-          "getty-ouvert": ("getty", 60_000)}
+          "getty-ouvert": ("getty", 60_000), "nypl": ("new_york", 30_000)}
 AUTEURS = re.compile(r"artist|author|calligrapher|designer|engraver|etcher|maker|painter|photographer|potter|sculptor", re.I)
 INCERTAIN = re.compile(r"attributed|after |possibly|probably|style of|school|workshop|follower|circle|manner|copy|unknown|unidentified|undetermined|anonymous|\bartists?\b|orthodox", re.I)
 
@@ -360,6 +363,95 @@ def getty(dossier, plafond):
     return reduire(oeuvres, plafond)
 
 
+# À la bibliothèque de New York : ceux qui ont fait l'image (ni le collectionneur, ni l'auteur du livre)…
+IMAGIERS = ("Artist", "Illuminator", "Calligrapher", "Illustrator", "Photographer", "Etcher", "Printmaker", "Wood engraver", "Engraver",
+            "Lithographer", "Costume designer", "Architect", "Sculptor", "Cartographer")
+# … et ce qui n'est pas une œuvre à regarder seule : planches d'atlas, menus, vues stéréoscopiques, papiers, partitions, plans de travaux.
+DOCUMENTS = re.compile(r"stereo|menus?\b|post ?cards?|^atlas|sheet music|songs|papers|records|directory|Spezialkarte|gazetteer|baseball|"
+                       r"museum of modern art|scrapbook|construction|water supply|subway|cable road|theatre collection|magazine|forum", re.I)
+
+
+def new_york(dossier, plafond):
+    """La New York Public Library : estampes, photographies, planches d'histoire naturelle, manuscrits peints et
+    cartes anciennes, signées, que la bibliothèque dit sans droits connus."""
+    del dossier
+
+    def lire(n):
+        oeuvres = {}
+        for ligne in demander(f"{NEW_YORK}pd_items_{n}.ndjson", 180).split("\n"):
+            if not ligne.strip():
+                continue
+            o = json.loads(ligne)
+            vue = re.search(r"[?&]id=(\w+)", (o["captures"] or [""])[0])
+            titre = re.sub(r"<[^>]+>|\s+", " ", re.sub(r"\[cont[^\]]*\]", "", html.unescape(o["title"] or ""))).strip(" .")
+            titre = titre.replace("]]", "]")
+            # « Chichi] = [About to breastfeed] » : un crochet sans son pareil.
+            titre = re.sub(r"^([^\[]*)\]|\[([^\]]*)$", lambda m: (m[1] or "") + (m[2] or ""), titre)
+            titre = titre[1:-1].strip(" .") if re.fullmatch(r"\[[^\[\]]*\]", titre) else titre
+            fonds = re.sub(r"\s+", " ", html.unescape(o["parentHierarchy"] or "").split(" / ")[0])
+            types = " ".join(o["resourceType"])
+            genres = [g["text"] for g in o["genre"] if g["text"]]
+            if (not vue or not titre or not re.search("image|cartographic|dimensional", types)
+                    or any(DOCUMENTS.search(t) for t in (fonds, *genres))):
+                continue
+            gens = []
+            for c in o["contributor"]:
+                rang = min((IMAGIERS.index(r) for r in c["contributorRole"] if r in IMAGIERS), default=None)
+                if rang is not None and c["contributorType"] == "personal" and isinstance(c["contributorName"], str) \
+                        and not INCERTAIN.search(c["contributorName"]):
+                    gens.append((rang, *auteur_new_york(c["contributorName"])))
+            gens.sort(key=lambda g: g[0])
+            dates = [int(a) for a in (o["dateStart"], o["dateEnd"]) if a and 1000 <= int(a) <= 2100]
+            # « Tarjumah-i Shâhnâmah », 1026 : l'an 1026 de l'hégire, soit 1617.
+            if re.search("Tarjumah|Shâhnâmah", fonds):
+                dates = [round(a * 0.970224 + 621.57) if a < 1300 else a for a in dates]
+            debut, fin = (min(dates), max(dates)) if dates else (None, None)
+            # Un livre réimprimé, une photographie d'une œuvre : la date doit aller avec la vie de l'auteur.
+            if (not gens or fin is not None and fin > DERNIERE_ANNEE or fin is None and not gens[0][3]
+                    or any(m and int(m) > DERNIERE_MORT or not m and n and int(n) > DERNIERE_MORT - 90 for _, _, n, m in gens)
+                    or (fin is None or fin > SANS_MORT) and any(not m for _, _, _, m in gens)):
+                continue
+            # Une gravure faite longtemps après la mort du peintre est au graveur.
+            rang, artiste, ne, mort = next((g for g in gens if g[2] and g[3] and debut and int(g[2]) + 12 <= debut <= int(g[3]) + 10), gens[0])
+            genre = "Map" if IMAGIERS[rang] == "Cartographer" or re.search(r"cartographic|\bmaps\b", f"{types} {fonds} {genres}", re.I) else ""
+            formes = [f for f in o["physicalDescriptionForm"] if f and not re.search("digital|born", f, re.I)]
+            technique = "; ".join(dict.fromkeys([*genres, *formes]))
+            # « Indian photographs » : l'Amérique, et non l'Inde.
+            fonds = "" if re.search(r"\bIndians?\b", fonds) else fonds.strip(" .[]")[:120]
+            numero = o["UUID"]
+            oeuvres[numero] = [numero, titre[:200], artiste, ne, mort, "" if debut is None else str(debut), "" if fin is None else str(fin),
+                               genre or ("Manuscript" if "manuscripts collection" in fonds else TYPES_NEW_YORK.get(IMAGIERS[rang], "")), technique[:120], vue[1], fonds]
+        return oeuvres
+
+    oeuvres = {}
+    with ThreadPoolExecutor(2) as fils:
+        for lot in fils.map(lire, range(1, 5)):
+            oeuvres.update(lot)
+    return reduire(oeuvres, plafond)
+
+
+TYPES_NEW_YORK = {"Photographer": "Photograph", "Etcher": "Print", "Printmaker": "Print", "Wood engraver": "Print", "Engraver": "Print",
+                  "Lithographer": "Print", "Artist": "Print", "Illustrator": "Print", "Illuminator": "Manuscript",
+                  "Calligrapher": "Manuscript", "Costume designer": "Drawing", "Architect": "Drawing", "Sculptor": "Sculpture"}
+
+
+def auteur_new_york(texte):
+    """« Sander, F. (Frederick) (1847-1920) » → (« Frederick Sander », « 1847 », « 1920 »)."""
+    vie = re.search(r"\(([^()]*\d{4}[^()]*)\)\s*$", texte)
+    nom = texte[:vie.start()] if vie else re.sub(r",\s*(?:b\.|ca\.|fl\.)?\s*\d{4}.*$", "", texte)
+    entier = re.search(r"\((?!active|fl\.)([^()\d?]+)\)", nom)
+    nom = re.sub(r"\s*\([^()]*\)", "", nom).strip(" ,")
+    morceaux = [m for m in re.split(r"\s*,\s*", nom) if m and not re.search(r"\d|\?|\bca\.|\bactive\b", m)]
+    if len(morceaux) > 1 and morceaux[1][0].islower():
+        nom = f"{morceaux[0]} {morceaux[1]}"  # « Leonardo, da Vinci »
+    elif morceaux:
+        prenom = [entier[1] if entier else morceaux[1]] if len(morceaux) > 1 else []
+        nom = " ".join([*prenom, morceaux[0], *(m for m in morceaux[2:] if re.fullmatch(r"(Jr|Sr|I+)\.?", m))])
+    nom = " ".join(nom.split())
+    _, ne, mort = personne(f"X, {vie[1] if vie else texte}")
+    return nom, ne, mort
+
+
 def deja_la(oeuvres, dossier, cle):
     """Les portraits déjà venus de Wikidata (<dossier>/<cle>) : le même numéro d'inventaire dans le
     nom de leur image (« … - NPG.76.6 - … »), ou un tableau du même titre et du même artiste."""
@@ -412,7 +504,7 @@ def main():
             continue
         try:
             code, plafond = MUSEES[cle]
-            autres = {"walters": walters, "finlande": finlande, "washington": washington, "getty": getty}
+            autres = {"walters": walters, "finlande": finlande, "washington": washington, "getty": getty, "new_york": new_york}
             lignes, trouvees = autres[code](sortie.parent, plafond) if code in autres else smithsonian(code, plafond, sortie.parent)
         except OSError as erreur:
             print(f"::warning::{cle} : {erreur}", flush=True)

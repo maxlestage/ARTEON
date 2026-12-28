@@ -20,6 +20,8 @@ import re
 
 # Les grandes catégories, d'après ce que dit le musée (type, technique) : la première qui convient.
 CATEGORIES = [
+    # « map », « topographic map » ; pas « Map sampler », une broderie.
+    ("Cartes et plans", r"^\W*(\w+ )?maps?\b(?! sampler)"),
     ("Peinture", r"painting|paintings|tempera|oil on|fresco|icon"),
     ("Dessin", r"drawing|watercolor|watercolour|pastel|sketch|graphite|chalk|silhouette"),
     ("Estampe", r"\bprint|etching|engraving|woodcut|lithograph|woodblock|aquatint|mezzotint|ukiyo"),

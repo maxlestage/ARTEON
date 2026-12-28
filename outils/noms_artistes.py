@@ -50,7 +50,8 @@ AUTRES = {("aldin veranus brown", "grafton tyler brown"), ("thomas walter wilson
           ("johann baptiste isenring", "jean baptiste bizard"), ("theobald senefelder", "clemens senefelder"),
           ("henriette brown", "hannah brown skeele"), ("anton krafft", "johann august krafft"),
           ("francois louis watteau fils", "louis joseph watteau"), ("pierre auguste raffaelli", "jean francois raffaelli"),
-          ("flaminio allegrini", "francesco allegrini da gubbio"), ("koseki hisashi", "nakanishi koseki")}
+          ("flaminio allegrini", "francesco allegrini da gubbio"), ("koseki hisashi", "nakanishi koseki"),
+          ("hyacinthe louis victor jean baptiste aubry lecomte", "hippolyte jean baptiste garnerey")}
 
 
 def son(mot):
