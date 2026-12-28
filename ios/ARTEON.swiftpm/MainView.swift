@@ -126,6 +126,12 @@ struct MainView: View {
             tab = .explore
             explorePath.append(Route.sections(.themes))
             explorePath.append(Route.group(.themes, String(target.dropFirst(6))))
+        } else if target.hasPrefix("technique:") {
+            tab = .explore
+            explorePath.append(Route.sections(.techniques))
+            if let group = store.sections.techniques.first(where: { $0.title == target.dropFirst(10) }) {
+                explorePath.append(Route.group(.techniques, group.id))
+            }
         } else if target == "styles" {
             tab = .explore
             explorePath.append(Route.styles)

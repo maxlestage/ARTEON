@@ -97,6 +97,7 @@ struct HomeView: View {
             }
             .padding(.vertical)
         }
+        .openedAtBottomForScreenshots()
         .background(Color(uiColor: .systemGroupedBackground))
         .navigationTitle("ARTEON")
         // Le nom est dans l'en-tête de la page : la barre ne garde que les réglages.

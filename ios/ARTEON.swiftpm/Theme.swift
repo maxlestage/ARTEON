@@ -45,6 +45,13 @@ enum Route: Hashable {
     case collectionWork(String)
 }
 
+extension View {
+    /// `-bas YES` au lancement : la page s'ouvre sur sa fin (pour les captures d'écran de la CI).
+    func openedAtBottomForScreenshots() -> some View {
+        defaultScrollAnchor(UserDefaults.standard.bool(forKey: "bas") ? .bottom : nil)
+    }
+}
+
 /// Les images, demandées au site (ou au musée) et décodées à la taille où elles
 /// s'affichent : les vignettes restent légères, l'image en grand garde tous ses pixels.
 /// Décodées, elles restent en mémoire le temps de la visite ; leurs fichiers restent sur

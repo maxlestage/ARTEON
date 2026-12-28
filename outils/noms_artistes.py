@@ -31,6 +31,9 @@ PETITS = set("the elder younger the le la les de des du der den van von di da de
              "junior senior jr sr fils pere and et y zu ten ter of saint st san master maitre meister meester monogrammist".split())
 SONS = [("tsch", "ch"), ("sch", "ch"), ("tch", "ch"), ("sh", "ch"), ("kh", "h"), ("zh", "j"), ("ph", "f"), ("ou", "u"),
         ("ck", "k"), ("c", "k"), ("w", "v"), ("y", "i"), ("ß", "ss"), ("ł", "l"), ("ø", "o")]
+# Au Japon et en Chine, le nom de famille vient d'abord : le partager n'est pas un hasard.
+FAMILLES = set("kano utagawa katsushika tosa torii kitagawa utamaro ando suzuki watanabe tani mori maruyama matsumura kikugawa "
+               "keisai totoya yashima wang zhang chen li liu zhao shen wu xu yang huang zhou kim yi".split())
 # Les surnoms trop différents pour être devinés, avec les mêmes dates (relus un par un).
 SURS = {"domenichino": "le dominiquin", "pietro perugino": "le perugin", "antonio da correggio": "le correge",
         "henry fuseli": "johann heinrich fussli", "quinten massijs": "quentin metsys"}
@@ -73,6 +76,9 @@ def meme_personne(cle, autre, vie, sa_vie):
     if ages[0] * ages[1] >= 0 and ecarts[0] == 0 and ecarts[1] <= 10 and len(a) > 1 and len(b) > 1 and (
             famille >= 0.85 and prenom >= 0.75 and not (seuls(a, b) and seuls(b, a)) or sorted(map(son, a)) == sorted(map(son, b))):
         return 1
+    # Un parent ou un homonyme : le nom de famille en commun, mais ni le prénom, ni la naissance, ni la mort.
+    if len(a) > 1 and len(b) > 1 and (ecarts[0] > 0 or ecarts[1] > 10) and a[0] in seuls(a, b) and b[0] in seuls(b, a):
+        return 0
     if famille >= 0.7 or prenom >= 0.8 and ecarts[1] <= 3 or set(map(son, a)) <= set(map(son, b)):
         return None
     return 0
@@ -80,7 +86,7 @@ def meme_personne(cle, autre, vie, sa_vie):
 
 def siecle(ne, mort):
     """« 1501–1600 » : un siècle, pas une vie."""
-    return ne % 50 <= 1 and mort % 50 == 0
+    return ne % 50 <= 1 and mort % 50 in (0, 49)
 
 
 def main():
@@ -120,7 +126,8 @@ def main():
                 continue
             autres = mots(autre)
             if not autres:
-                douteux = True
+                # « Gu Xu » et « Xugu » ; un monogramme, lui, ne dit rien.
+                douteux |= sorted(cle.replace(" ", "")) == sorted(autre.replace(" ", ""))
                 continue
             if any(prenoms[m] < 12 for m in set(siens) & set(autres)):
                 meme_nom.append(autre)
@@ -128,6 +135,9 @@ def main():
             famille, prenom = proche(siens[-1], autres[-1]), proche(siens[0], autres[0])
             if famille >= 0.8 and prenom >= 0.6:
                 meme_son.append(autre)
+            elif prenom >= 0.8 and famille <= 0.4 and len(siens) > 1 and siens[0] not in FAMILLES and prenoms[cle.split()[0]] >= 12 and len(seuls(siens, autres)) >= len(siens) - 1:
+                # Un prénom courant et les mêmes dates, mais un tout autre nom : une rencontre de hasard.
+                continue
             elif famille >= 0.8 or prenom >= 0.8 or famille >= 0.6 and prenom >= 0.5:
                 douteux = True
         choix = meme_nom or meme_son
@@ -145,7 +155,8 @@ def main():
             oeuvres += n
             continue
         nom = noms.most_common(1)[0][0]
-        if choix or douteux:
+        # Un prénom seul (« Benjamin ») ne dit pas qui c'est.
+        if choix or douteux or len(siens) == 1 and prenoms[siens[0]] >= 12:
             doutes.append((n, nom, ne, mort))
         elif mort <= 1955 and 15 < mort - ne < 110 and nom[0].isupper() and not re.search(r"\d|\((?-i:[a-zà-ÿ])|\b(after|circle|school|workshop|company|studio)\b", nom, re.I):
             nouveaux.append([nom, ne, mort, n])

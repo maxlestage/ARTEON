@@ -112,6 +112,10 @@ jobs:
             name=27-exposition wait=60 shoot -ouvrir van-gogh
             name=28-jeu wait=45 shoot -ouvrir jeu
             name=29-accueil wait=60 shoot
+            # Le bas des pages : les œuvres du monde de chaque exposition, une fois la moisson bien avancée.
+            name=30-accueil-expositions wait=90 shoot -bas YES
+            name=31-exposition-monde wait=90 shoot -ouvrir van-gogh -bas YES
+            name=32-technique wait=45 shoot -ouvrir technique:Pastel
             cp ~/Library/Logs/DiagnosticReports/ARTEON*.ips captures/ 2>/dev/null || true
             ls -la captures; exit 0
           fi

@@ -79,8 +79,10 @@ Règles, pour chaque tâche :
   (1 478 œuvres : Olga Boznańska, Hiram Powers…) ; 33 085 artistes dans l'annuaire.
 - [x] Les artistes du Met, de Finlande et du Smithsonian (27 décembre 2026) : 288 formes réunies et 805 artistes
   ajoutés (William Bache, Carle van Loo, Gustav Vigeland…) ; 33 890 artistes dans l'annuaire.
-- [ ] Repasser `outils/noms_artistes.py` quand le Rijksmuseum et les deux derniers musées sont là ; 673 cas
-  incertains restent à relire (`--essai` les montre).
+- [x] Repassé sur le Rijksmuseum et le Met complets (28 décembre 2026) : un parent ou un homonyme (autre prénom,
+  autres dates) n'écarte plus un artiste ; 1 356 de plus (Anna Atkins, Francis Frith, William Henry Fox
+  Talbot, Samuel Bourne…), 41 223 dans l'annuaire.
+- [ ] 610 cas incertains restent à relire (`python3 outils/noms_artistes.py <listes> --essai` les montre).
 
 ## 2. L'application
 

@@ -138,6 +138,7 @@ struct ExhibitionView: View {
                 .padding(.bottom, 32)
             }
         }
+        .openedAtBottomForScreenshots()
         .background(Color(uiColor: .systemGroupedBackground))
         .navigationTitle(exhibition.name)
         .navigationBarTitleDisplayMode(.inline)
