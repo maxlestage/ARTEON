@@ -251,6 +251,8 @@ final class CatalogueStore {
                 if grown || (harvested >= shown + 400 && Date().timeIntervalSince(shownAt) > 30) {
                     shown = harvested
                     await showCollections(harvester, last: false)
+                    // Fermée au milieu d'une moisson, l'application garde le compte du jour.
+                    keepArrivals()
                     shownAt = Date()
                 }
             }
