@@ -217,7 +217,7 @@ struct LivingRibbon: View {
                         .padding(.horizontal)
                 }
                 // Toujours là, même vide : c'est elle qui dit si le fil est à l'écran.
-                TimelineView(.animation(paused: started == nil || !visible || phase != .active)) { time in
+                SwiftUI.TimelineView(.animation(paused: started == nil || !visible || phase != .active)) { time in
                     row(at: started.map { time.date.timeIntervalSince($0) * Self.speed } ?? 0)
                 }
                 .frame(maxWidth: .infinity, minHeight: started == nil ? 1 : 226, alignment: .topLeading)
@@ -298,7 +298,7 @@ struct RisingNumber: View {
 
     private struct Rising: View, Animatable {
         var value: Double
-        var animatableData: Double {
+        nonisolated var animatableData: Double {
             get { value }
             set { value = newValue }
         }
