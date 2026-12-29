@@ -66,6 +66,49 @@ private func harvester(_ museum: FakeMuseum, _ folder: URL, version: Int = 1, li
 }
 
 @Suite struct LocalServerTests {
+    /// L'adresse directe d'une image de Commons, et l'officielle en secours.
+    @Test func imagesOfCommonsAreAskedDirectly() async throws {
+        #expect(Commons.md5([]) == "d41d8cd98f00b204e9800998ecf8427e")
+        #expect(Commons.md5(Array("The quick brown fox jumps over the lazy dog".utf8)) == "9e107d9d372bb6826bd81d3542a419d6")
+        #expect(Commons.md5(Array(String(repeating: "x", count: 64).utf8)).count == 32)
+        let old = try #require(URL(string: "https://commons.wikimedia.org/wiki/Special:FilePath/Paul%20Bril%20-%20Pan%20and%20Syrinx%20-%20WGA3198.jpg?width=250"))
+        let direct = "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Paul_Bril_-_Pan_and_Syrinx_-_WGA3198.jpg/250px-Paul_Bril_-_Pan_and_Syrinx_-_WGA3198.jpg"
+        #expect(Commons.direct(old)?.absoluteString == direct)
+        #expect(Commons.direct(URL(string: "https://met.org/a.jpg?width=250")!) == nil)
+        #expect(Commons.direct(URL(string: "https://commons.wikimedia.org/wiki/Special:FilePath/Plan.tif?width=250")!) == nil)
+        actor Asked { var all: [String] = []; func add(_ url: URL) { all.append(url.host ?? "") } }
+        let asked = Asked()
+        let data = try await Commons.data(old) { url in
+            await asked.add(url)
+            if url.host == "thumb.wikimedia.org" { throw HTTPFailure(status: 429, retryAfter: 0) }
+            return Data([1])
+        }
+        #expect(await asked.all == ["thumb.wikimedia.org", "commons.wikimedia.org"] && data == Data([1]))
+    }
+
+    /// Ce qui est écrit se relit tel quel : guillemets, retours, accents, années d'avant notre ère.
+    @Test func writtenWorksAreReadBack() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let files = HarvestFiles(folder: folder)
+        let works = [
+            CollectionWork(id: "e-1", title: "Le \"Rêve\", \\ dit\nl'Œuvre\t\u{1}", artist: "Émile 葛飾", date: "vers 1890", year: 1890, medium: "huile",
+                           category: "Peinture", origin: "Japon", imageURL: "https://e.org/a,b]1.jpg", museum: "e", thumbURL: "https://e.org/1.jpg", remoteID: "1/2"),
+            CollectionWork(id: "e-2", title: "[]", artist: "", year: -562, museum: "e"),
+            CollectionWork(id: "e-3", title: "Sans titre", artist: "Artiste inconnu", museum: "e", thumbURL: "https://e.org/3.jpg"),
+        ]
+        try files.append(works, "e", pass: 1)
+        // Une écriture coupée net, puis la suite.
+        let file = folder.appendingPathComponent("e-1.jsonl"), handle = try FileHandle(forWritingTo: file)
+        try handle.seekToEnd(); try handle.write(contentsOf: Data("[\"e-4\",\"coup".utf8)); try handle.close()
+        try files.append([CollectionWork(id: "e-5", title: "Suite", artist: "", museum: "e")], "e", pass: 1)
+        let read = files.read("e", pass: 1)
+        #expect(read.map(\.id) == ["e-1", "e-2", "e-3", "e-5"] && Array(read.prefix(3)) == works)
+        // Et une ligne de l'ancienne écriture, avec ses barres et ses échappements.
+        try Data(#"["o-1","L\u00e9g\/ende \ud83d\ude00","A","",null,"","","","","",""]"#.utf8).write(to: folder.appendingPathComponent("o-1.jsonl"))
+        #expect(files.read("o", pass: 1).first?.title == "Lég/ende 😀")
+    }
+
     /// L'atlas : chaque musée a sa ville sur la carte, et une ville n'y est qu'une fois.
     @Test func everyMuseumIsOnTheAtlas() throws {
         let museums = try realPlan().museums.enumerated().map { i, m in

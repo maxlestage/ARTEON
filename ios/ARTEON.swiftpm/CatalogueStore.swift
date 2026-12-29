@@ -241,7 +241,8 @@ final class CatalogueStore {
             var shownAt = Date()
             // Seul le dernier état compte : ceux arrivés pendant qu'un index se fait sont sautés.
             let (states, continuation) = AsyncStream.makeStream(of: HarvestProgress.self, bufferingPolicy: .bufferingNewest(1))
-            let work = Task.detached(priority: .utility) { [harvester] in
+            // La toute première fois, on attend devant l'écran : à pleine vitesse.
+            let work = Task.detached(priority: start < 1000 ? .userInitiated : .utility) { [harvester] in
                 await harvester.run { continuation.yield($0) }
                 continuation.finish()
             }
@@ -249,10 +250,10 @@ final class CatalogueStore {
                 arrived(progress, since: harvest)
                 harvest = progress
                 harvested = start + progress.received
-                // L'index est refait quand la collection a grandi d'un tiers (souvent au début), puis
+                // L'index est refait quand la collection a doublé (souvent au début), puis
                 // toutes les trente secondes s'il y a du nouveau : il prend une seconde ou deux pour
                 // des centaines de milliers d'œuvres.
-                let grown = harvested >= max(400, shown * 4 / 3)
+                let grown = harvested >= max(400, shown * 2)
                 if grown || (harvested >= shown + 400 && Date().timeIntervalSince(shownAt) > 30) {
                     shown = harvested
                     await showCollections(harvester, last: false)

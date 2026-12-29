@@ -49,6 +49,8 @@ struct HarvestMuseum: Sendable {
     var version: Int
     /// Le nombre de jours après lequel ses œuvres sont relues (90 sans précision).
     var days: Double?
+    /// Les chemins des champs, découpés une fois pour toutes.
+    private var paths: [(name: String, choices: [[[PathStep]]])] = []
     /// L'adresse où est écrite l'empreinte de chaque liste : une liste qui n'a pas changé n'est
     /// pas retéléchargée.
     var summary: String?
@@ -103,6 +105,7 @@ struct HarvestMuseum: Sendable {
         version = json["version"] as? Int ?? 1
         days = number("jours")
         summary = json["etat"] as? String
+        paths = fields.map { ($0.key, Self.choices($0.value)) }
         if let r = json["fiche"] as? [String: Any], let address = r["adresse"] as? String {
             record = Record(address: address, root: r["racine"] as? String,
                             fields: r["champs"] as? [String: String] ?? [:], large: r["grande"] as? String ?? "")
@@ -144,6 +147,26 @@ struct CategoryRules: @unchecked Sendable {
 
     private let broad: [(name: String, pattern: NSRegularExpression)]
     private let fine: [Rule]
+    /// Pour chaque grande catégorie, tous les motifs de ses règles fines en un seul : la plupart des titres n'en
+    /// contiennent aucun, et une recherche suffit.
+    private let anyTitle, anyTechnique: [String: NSRegularExpression]
+    /// Ce qu'on a déjà répondu à un type ou à une technique : les mêmes reviennent sans cesse.
+    private final class Memory: @unchecked Sendable {
+        private let lock = NSLock()
+        private var known: [String: Substring?] = [:]
+        func value(_ key: String, _ find: () -> String?) -> String? {
+            lock.lock()
+            if let known = known[key] { lock.unlock(); return known.map(String.init) }
+            lock.unlock()
+            let found = find()
+            lock.lock()
+            if known.count > 30_000 { known.removeAll(keepingCapacity: true) }
+            known[key] = .some(found.map { $0[...] })
+            lock.unlock()
+            return found
+        }
+    }
+    private let memory = Memory()
     static let other = "Autres objets"
 
     var isEmpty: Bool { broad.isEmpty }
@@ -160,6 +183,15 @@ struct CategoryRules: @unchecked Sendable {
             guard rule.count == 5, let name = rule[0] as? String, let from = rule[1] as? [String] else { return nil }
             return Rule(name: name, from: Set(from), title: pattern(rule[2]), technique: pattern(rule[3]), origin: pattern(rule[4]))
         }
+        func any(_ part: KeyPath<Rule, NSRegularExpression?>, _ rules: [Rule]) -> [String: NSRegularExpression] {
+            var all: [String: NSRegularExpression] = [:]
+            for base in Set(rules.flatMap(\.from)) {
+                let patterns = rules.filter { $0.from.contains(base) }.compactMap { $0[keyPath: part]?.pattern }
+                if !patterns.isEmpty { all[base] = try? NSRegularExpression(pattern: patterns.map { "(?:\($0))" }.joined(separator: "|")) }
+            }
+            return all
+        }
+        (anyTitle, anyTechnique) = (any(\.title, fine), any(\.technique, fine))
     }
 
     func category(type: String, technique: String, title: String, origin: String) -> String {
@@ -169,11 +201,16 @@ struct CategoryRules: @unchecked Sendable {
         }
         let (type, technique, title, origin) = (type.lowercased(), technique.lowercased(), title.lowercased(), origin.lowercased())
         // Le type d'abord (« Print »), la technique seulement s'il ne dit rien (« ink on paper »).
-        let base = broad.first { matches($0.pattern, type) }?.name
-            ?? broad.first { matches($0.pattern, technique) }?.name ?? Self.other
+        func large(_ text: String) -> String? {
+            text.isEmpty ? nil : memory.value(text) { broad.first { matches($0.pattern, text) }?.name }
+        }
+        let base = large(type) ?? large(technique) ?? Self.other
+        let titled = matches(anyTitle[base], title)
+        let made = !technique.isEmpty && memory.value("\(base)\n\(technique)") { matches(anyTechnique[base], technique) ? "oui" : nil } != nil
+        guard titled || made else { return base }
         for rule in fine where rule.from.contains(base) {
             if rule.origin != nil, !matches(rule.origin, origin) { continue }
-            if matches(rule.title, title) || matches(rule.technique, technique) { return rule.name }
+            if titled && matches(rule.title, title) || made && matches(rule.technique, technique) { return rule.name }
         }
         return base
     }
@@ -197,6 +234,36 @@ extension HarvestMuseum {
         guard let records = body as? [Any] else { return nil }
         let last = cursor.flatMap { c in records.last.map { value($0, c) } } ?? ""
         return Page(works: records.compactMap { work($0, rules) }, received: records.count, last: last)
+    }
+
+    /// Un pas dans une fiche : une clé, et le rang qu'elle dit dans une liste.
+    private struct PathStep: Sendable {
+        var key: String
+        var index: Int?
+    }
+
+    private static func choices(_ spec: String) -> [[[PathStep]]] {
+        spec.split(separator: "|").map { choice in
+            choice.split(separator: "+").map { path in path.split(separator: ".").map { PathStep(key: String($0), index: Int($0)) } }
+        }
+    }
+
+    private static func read(_ record: Any, _ choices: [[[PathStep]]]) -> String {
+        for choice in choices {
+            var whole = ""
+            for path in choice {
+                var value: Any? = record
+                for step in path {
+                    if let i = step.index, let list = value as? [Any] { value = list.indices.contains(i) ? list[i] : nil } else {
+                        value = (value as? [String: Any])?[step.key]
+                    }
+                }
+                let text = LiveWorks.text(value)
+                if !text.isEmpty { whole = whole.isEmpty ? text : whole + " " + text }
+            }
+            if !whole.isEmpty { return whole }
+        }
+        return ""
     }
 
     /// La valeur d'un champ : « a.0.b » ; « a|b », b si a est vide ; « a+b », les deux.
@@ -225,7 +292,7 @@ extension HarvestMuseum {
     /// L'œuvre d'une fiche ; `nil` si elle n'est pas libre, ou sans image.
     func work(_ record: Any, _ rules: CategoryRules) -> CollectionWork? {
         var values: [String: String] = [:]
-        for name in fields.keys { values[name] = value(record, name) }
+        for (name, choices) in paths { values[name] = Self.read(record, choices) }
         func v(_ name: String) -> String { values[name] ?? "" }
         guard !v("id").isEmpty, required.allSatisfy({ !v($0).isEmpty && v($0) != "false" }),
               equals.allSatisfy({ v($0.key) == $0.value }) else { return nil }
@@ -322,22 +389,16 @@ extension HarvestMuseum {
     /// Un identifiant sans espace ni barre (« KMSB 39 103.4 »), le même que celui du site
     /// (`identifiant`, outils/collections_monde.py) : les favoris déjà choisis se retrouvent.
     static func identifier(_ text: String) -> String {
-        text.replacingOccurrences(of: "[^A-Za-z0-9._-]+", with: "-", options: .regularExpression)
+        // Presque tous le sont déjà.
+        if let first = text.utf8.first, let last = text.utf8.last, first != 0x2D, last != 0x2D, text.utf8.allSatisfy({
+            (0x30...0x39).contains($0) || (0x41...0x5A).contains($0) || (0x61...0x7A).contains($0) || $0 == 0x2E || $0 == 0x5F || $0 == 0x2D
+        }) { return text }
+        return text.replacingOccurrences(of: "[^A-Za-z0-9._-]+", with: "-", options: .regularExpression)
             .trimmingCharacters(in: CharacterSet(charactersIn: "-"))
     }
 }
 
 // MARK: - Ce qui est gardé sur l'appareil
-
-/// Exécute un petit travail et rend tout de suite la mémoire des objets d'Apple qu'il a créés
-/// (sous Linux, il n'y en a pas).
-private func releasing(_ body: () -> Void) {
-    #if canImport(ObjectiveC)
-    autoreleasepool(invoking: body)
-    #else
-    body()
-    #endif
-}
 
 /// Les œuvres moissonnées, dans un dossier de l'appareil : par musée, un fichier d'une ligne
 /// par œuvre (`met-1.jsonl`) et l'endroit atteint (`met.etat.json`).
@@ -388,15 +449,36 @@ struct HarvestFiles: Sendable {
         try JSONEncoder().encode(state).write(to: stateFile(museum), options: .atomic)
     }
 
+    /// Un texte en JSON, sans passer par `JSONSerialization` : quatre fois plus vite, pour des centaines de milliers de lignes.
+    private static func write(_ text: String, _ out: inout Data) {
+        out.append(0x22)
+        if text.utf8.contains(where: { $0 < 0x20 || $0 == 0x22 || $0 == 0x5C }) {
+            for byte in text.utf8 {
+                switch byte {
+                case 0x22: out.append(contentsOf: [0x5C, 0x22])
+                case 0x5C: out.append(contentsOf: [0x5C, 0x5C])
+                case 0x0A: out.append(contentsOf: [0x5C, 0x6E])
+                case ..<0x20: out.append(contentsOf: "\\u00\(byte < 16 ? "0" : "")\(String(byte, radix: 16))".utf8)
+                default: out.append(byte)
+                }
+            }
+        } else {
+            out.append(contentsOf: text.utf8)
+        }
+        out.append(0x22)
+    }
+
     /// Ajoute des œuvres à une moisson.
     func append(_ works: [CollectionWork], _ museum: String, pass: Int) throws {
         guard !works.isEmpty else { return }
         var lines = Data()
         for w in works {
-            let row: [Any] = [w.id, w.title, w.artist, w.date ?? "", w.year ?? NSNull(), w.category ?? "", w.thumbURL ?? "",
-                              w.imageURL ?? "", w.medium ?? "", w.remoteID ?? "", w.origin ?? ""]
-            lines.append(try JSONSerialization.data(withJSONObject: row, options: .withoutEscapingSlashes))
-            lines.append(0x0A)
+            lines.append(0x5B)
+            Self.write(w.id, &lines)
+            for text in [w.title, w.artist, w.date ?? ""] { lines.append(0x2C); Self.write(text, &lines) }
+            lines.append(contentsOf: ",\(w.year.map(String.init) ?? "null")".utf8)
+            for text in [w.category, w.thumbURL, w.imageURL, w.medium, w.remoteID, w.origin] { lines.append(0x2C); Self.write(text ?? "", &lines) }
+            lines.append(contentsOf: [0x5D, 0x0A])
         }
         let file = rows(museum, pass)
         if !FileManager.default.fileExists(atPath: file.path) { try Data().write(to: file) }
@@ -412,12 +494,14 @@ struct HarvestFiles: Sendable {
     /// sautée.
     func forEach(_ museum: String, pass: Int, _ body: (CollectionWork) -> Void) {
         guard let data = try? Data(contentsOf: rows(museum, pass), options: .mappedIfSafe) else { return }
-        var rest = data[...]
-        while !rest.isEmpty {
-            let end = rest.firstIndex(of: 0x0A) ?? rest.endIndex
-            // Des centaines de milliers de lignes : ce que chacune laisse est rendu aussitôt.
-            releasing { if end > rest.startIndex, let work = Self.work(rest[..<end], museum) { body(work) } }
-            rest = end < rest.endIndex ? rest[(end + 1)...] : rest[end...]
+        data.withUnsafeBytes { bytes in
+            var start = 0
+            while start < bytes.count {
+                var end = start
+                while end < bytes.count, bytes[end] != 0x0A { end += 1 }
+                if end > start, let work = Self.work(UnsafeRawBufferPointer(rebasing: bytes[start..<end]), museum) { body(work) }
+                start = end + 1
+            }
         }
     }
 
@@ -434,13 +518,53 @@ struct HarvestFiles: Sendable {
         return ids
     }
 
-    private static func work(_ line: Data, _ museum: String) -> CollectionWork? {
-        guard let row = try? JSONSerialization.jsonObject(with: Data(line)) as? [Any], row.count >= 10,
-              let id = row[0] as? String else { return nil }
-        func text(_ i: Int) -> String? { row.count > i ? (row[i] as? String).flatMap { $0.isEmpty ? nil : $0 } : nil }
+    /// Une ligne écrite par `append` : `["id","titre",…,1890,…]`, lue d'un trait (`JSONSerialization` mettait dix fois
+    /// plus de temps, à chaque ouverture de l'application).
+    private static func work(_ line: UnsafeRawBufferPointer, _ museum: String) -> CollectionWork? {
+        var texts: [String?] = []
+        texts.reserveCapacity(11)
+        var year: Int?
+        var i = 0
+        guard line.count > 2, line[0] == 0x5B, line[line.count - 1] == 0x5D else { return nil }
+        i = 1
+        while i < line.count {
+            if line[i] == 0x22 {
+                let start = i + 1
+                var end = start, escaped = false
+                while end < line.count, line[end] != 0x22 {
+                    if line[end] == 0x5C { escaped = true; end += 1 }
+                    end += 1
+                }
+                guard end < line.count else { return nil }
+                if escaped {
+                    // Rare (un guillemet dans un titre) : la lecture ordinaire.
+                    let quoted = Data(line[(start - 1)...end])
+                    guard let text = (try? JSONSerialization.jsonObject(with: quoted, options: .fragmentsAllowed)) as? String else { return nil }
+                    texts.append(text)
+                } else {
+                    texts.append(end == start ? nil : String(decoding: line[start..<end], as: UTF8.self))
+                }
+                i = end + 1
+            } else {
+                var value = 0, negative = false, isNumber = false
+                while i < line.count, line[i] != 0x2C, line[i] != 0x5D {
+                    if line[i] == 0x2D { negative = true }
+                    if (0x30...0x39).contains(line[i]) { (value, isNumber) = (value &* 10 &+ Int(line[i] - 0x30), true) }
+                    i += 1
+                }
+                if texts.count == 4, isNumber { year = negative ? -value : value }
+                texts.append(nil)
+            }
+            guard i < line.count else { return nil }
+            if line[i] == 0x5D { break }
+            guard line[i] == 0x2C else { return nil }
+            i += 1
+            while i < line.count, line[i] == 0x20 { i += 1 }
+        }
+        guard texts.count >= 10, let id = texts[0] else { return nil }
         return CollectionWork(
-            id: id, title: text(1) ?? "Sans titre", artist: text(2) ?? "", date: text(3), year: row[4] as? Int, medium: text(8),
-            category: text(5), origin: text(10), imageURL: text(7), museum: museum, thumbURL: text(6), remoteID: text(9)
+            id: id, title: texts[1] ?? "Sans titre", artist: texts[2] ?? "", date: texts[3], year: year, medium: texts[8],
+            category: texts[5], origin: texts.count > 10 ? texts[10] : nil, imageURL: texts[7], museum: museum, thumbURL: texts[6], remoteID: texts[9]
         )
     }
 
@@ -448,6 +572,8 @@ struct HarvestFiles: Sendable {
     /// cours y ajoute.
     func works(_ museum: String, _ body: (CollectionWork) -> Void) {
         guard let state = state(museum) else { return }
+        // Une liste complète n'a pas de doublon : `append` n'y écrit que des œuvres nouvelles.
+        if state.complete == state.pass { return forEach(museum, pass: state.pass, body) }
         var seen = Set<String>()
         for pass in Set([state.complete ?? state.pass, state.pass]).sorted() {
             forEach(museum, pass: pass) { if seen.insert($0.id).inserted { body($0) } }
@@ -560,25 +686,7 @@ struct Harvester: Sendable {
         await withTaskGroup(of: Void.self) { group in
             group.addTask {
                 await withTaskGroup(of: Void.self) { workers in
-                    for museums in hosts.values {
-                        workers.addTask {
-                            var summaries: [String: [String: String]] = [:]
-                            var unanswered: Set<String> = []
-                            for museum in museums where !Task.isCancelled {
-                                if let address = museum.summary, summaries[address] == nil, !unanswered.contains(address),
-                                   !isFresh(files.state(museum.key), museum, Date(), live: true) {
-                                    summaries[address] = await summary(address)
-                                    if summaries[address] == nil { unanswered.insert(address) } else { continuation.yield(.answered) }
-                                }
-                                let end = await harvest(museum, museum.summary.flatMap { summaries[$0] }) { continuation.yield(.page(museum.name, $0)) }
-                                continuation.yield(.end(museum.key, complete: end == .complete))
-                                if end == .slowDown { continuation.yield(.busy(museum.host)) }
-                                // Ce serveur demande de ralentir : ses autres musées attendront la
-                                // prochaine fois, plutôt que de le solliciter encore.
-                                if end == .slowDown { break }
-                            }
-                        }
-                    }
+                    for museums in hosts.values { workers.addTask { await visit(museums, continuation) } }
                 }
                 continuation.finish()
             }
@@ -592,6 +700,46 @@ struct Harvester: Sendable {
                 case .busy(let host): progress.busy.insert(host)
                 }
                 await report(progress)
+            }
+        }
+    }
+
+    /// Les listes préparées par GitHub se lisent plusieurs à la fois ; un musée, lui, une page après l'autre.
+    private static let together = 6
+
+    /// Les musées d'un même serveur.
+    private func visit(_ museums: [HarvestMuseum], _ events: AsyncStream<Event>.Continuation) async {
+        var waiting = museums.filter { !isFresh(files.state($0.key), $0, Date(), live: true) }
+        for museum in museums where !waiting.contains(where: { $0.key == museum.key }) { events.yield(.end(museum.key, complete: true)) }
+        // Les empreintes d'abord : quelques petits fichiers, qui disent aussi la taille de chaque liste.
+        var summaries: [String: [String: String]] = [:]
+        await withTaskGroup(of: (String, [String: String]?).self) { group in
+            for address in Set(waiting.compactMap(\.summary)) { group.addTask { (address, await summary(address)) } }
+            for await (address, content) in group where content != nil {
+                summaries[address] = content
+                events.yield(.answered)
+            }
+        }
+        func size(_ museum: HarvestMuseum) -> Int {
+            museum.summary.flatMap { summaries[$0]?[museum.key]?.split(separator: "-").last }.flatMap { Int($0) } ?? 0
+        }
+        let lists = waiting.allSatisfy { $0.summary != nil && $0.pause == 0 }
+        // Les plus longues d'abord : à la fin, aucune ne reste seule à se faire attendre.
+        if lists { waiting = waiting.map { ($0, size($0)) }.sorted { $0.1 > $1.1 }.map(\.0) }
+        await withTaskGroup(of: (HarvestMuseum, End).self) { group in
+            var next = waiting.makeIterator()
+            func start() {
+                guard !Task.isCancelled, let museum = next.next() else { return }
+                let content = museum.summary.flatMap { summaries[$0] }
+                group.addTask { (museum, await harvest(museum, content) { events.yield(.page(museum.name, $0)) }) }
+            }
+            for _ in 0..<(lists ? Self.together : 1) { start() }
+            var tired = false
+            for await (museum, end) in group {
+                events.yield(.end(museum.key, complete: end == .complete))
+                // Ce serveur demande de ralentir : ses autres musées attendront la prochaine fois.
+                if end == .slowDown, !tired { tired = true; events.yield(.busy(museum.host)) }
+                if !tired { start() }
             }
         }
     }

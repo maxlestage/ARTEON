@@ -15,11 +15,11 @@ let package = Package(
             path: "ARTEON.swiftpm",
             exclude: [
                 "Musee", "Assets.xcassets", "Package.swift", "ARTEONApp.swift", "ArtistsView.swift",
-                "ExhibitionView.swift", "ExploreView.swift", "GalleryView.swift", "EngineView.swift", "HomeView.swift",
+                "ExhibitionView.swift", "ExploreView.swift", "GalleryView.swift", "EngineView.swift", "HomeView.swift", "Alive.swift",
                 "MainView.swift", "Narrator.swift", "FloorPlanView.swift", "MuseumsView.swift", "CollectionsView.swift", "QuizView.swift", "SearchView.swift",
                 "SettingsView.swift", "SlideshowView.swift", "Theme.swift", "WorkView.swift", "LiveGallery.swift", "LiveView.swift", "PhotoCreditView.swift", "StylesView.swift",
             ],
-            sources: ["Models.swift", "Library.swift", "CatalogueStore.swift", "Collections.swift", "Sections.swift", "WorkList.swift", "Api.swift", "LocalServer.swift", "Harvest.swift", "WorkCache.swift", "PhotoCredit.swift", "Language.swift", "Interface.swift", "PersonalMuseum.swift"]
+            sources: ["Models.swift", "Library.swift", "CatalogueStore.swift", "Collections.swift", "Sections.swift", "WorkList.swift", "Api.swift", "LocalServer.swift", "Harvest.swift", "WorkCache.swift", "PhotoCredit.swift", "Language.swift", "Interface.swift", "PersonalMuseum.swift", "Commons.swift"]
         ),
         .testTarget(
             name: "ARTEONTests",

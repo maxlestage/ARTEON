@@ -37,23 +37,27 @@ struct HomeView: View {
                 }
                 .padding(.horizontal)
 
-                LiveBar()
+                LivingFrames(catalogue: catalogue)
                     .padding(.horizontal)
 
-                if let daily = catalogue.workOfTheDay() {
-                    DailyWorkCard(exhibition: daily.0, work: daily.1)
-                        .padding(.horizontal)
-                }
+                LiveBar()
+                    .padding(.horizontal)
 
                 StatsPanel(items: [
                     (catalogue.exhibitions.count, L("expositions", "exhibitions", "exposiciones"), Color.arteonBlue),
                     (catalogue.workCount + store.harvested, L("œuvres", "works", "obras"), Color.arteonSun),
                     (store.artistTotal, L("artistes", "artists", "artistas"), Color.purple),
                     (catalogue.roomCount, L("salles en 3D", "3D rooms", "salas en 3D"), Color.green),
+                    (store.collections?.collections.museums.count ?? 0, L("musées du monde", "museums of the world", "museos del mundo"), Color.orange),
                 ])
                 .padding(.horizontal)
 
-                ArrivalsRow()
+                LivingRibbon()
+
+                if let daily = catalogue.workOfTheDay() {
+                    DailyWorkCard(exhibition: daily.0, work: daily.1)
+                        .padding(.horizontal)
+                }
 
                 if !store.weekly.isEmpty {
                     WeeklyShowsRow(shows: store.weekly, end: store.weekEnd)
@@ -133,16 +137,14 @@ struct StatsPanel: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 16, alignment: .topLeading), count: sizeClass == .regular ? 4 : 2)
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 16, alignment: .topLeading), count: sizeClass == .regular ? max(4, items.count) : 2)
         LazyVGrid(columns: columns, alignment: .leading, spacing: 18) {
             ForEach(items.indices, id: \.self) { i in
                 let (value, label, color) = items[i]
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(value, format: .number)
+                    RisingNumber(value: value)
                         .font(.system(.title, design: .serif).weight(.semibold))
                         .monospacedDigit()
-                        .contentTransition(.numericText(value: Double(value)))
-                        .animation(.snappy, value: value)
                         .minimumScaleFactor(0.7)
                         .lineLimit(1)
                     // Un libellé long (« musées reproduits ») passe à la ligne au lieu de
@@ -187,7 +189,7 @@ struct ExhibitionCard: View {
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            RemoteImage(path: exhibition.coverImage, tint: exhibition.accentColor.opacity(0.25))
+            LivingCover(exhibition: exhibition)
                 .frame(height: 300)
                 .frame(maxWidth: .infinity)
                 .clipped()

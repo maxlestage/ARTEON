@@ -44,7 +44,9 @@ enum Api {
     static func data(_ url: URL, headers: [String: String] = [:], timeout: TimeInterval = 20) async throws -> Data {
         // Le musée embarqué : le serveur de l'application.
         if url.scheme == LocalServer.scheme { return try await museum(url.path) }
-        return try await data(url, cache: .shared) { try await network(url, headers: headers, timeout: timeout) }
+        return try await data(url, cache: .shared) {
+            try await Commons.data(url) { try await network($0, headers: headers, timeout: timeout) }
+        }
     }
 
     static func data(_ url: URL, cache: WorkCache, ask: () async throws -> Data) async throws -> Data {
@@ -396,7 +398,15 @@ enum LiveWorks {
     }
 
     static func fill(_ template: String, _ values: [String: String]) -> String {
-        values.reduce(template) { $0.replacingOccurrences(of: "{\($1.key)}", with: $1.value) }
+        // D'un trait, sans chercher chaque valeur dans le modèle : il sert des centaines de milliers de fois.
+        var filled = "", rest = template[...]
+        while let open = rest.firstIndex(of: "{") {
+            filled += rest[..<open]
+            guard let close = rest[open...].firstIndex(of: "}") else { return filled + rest[open...] }
+            if let value = values[String(rest[rest.index(after: open)..<close])] { filled += value } else { filled += rest[open...close] }
+            rest = rest[rest.index(after: close)...]
+        }
+        return filled + rest
     }
 
     /// Une valeur dans une adresse.
