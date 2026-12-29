@@ -142,6 +142,8 @@ Règles, pour chaque tâche :
   bout à bout. Une recherche prend 16 à 34 ms, avec les mêmes résultats. Avec les listes du même jour :
   419 109 œuvres, 337 Mo ; avec le Met, la Finlande et le Smithsonian : 482 640 œuvres, 373 Mo ; avec le
   Rijksmuseum : 542 429 œuvres, 411 Mo.
+- [ ] Les notices des œuvres en allemand, italien et portugais : elles y sont encore en anglais (environ 3 millions
+  de signes par langue).
 - [x] Les 44 catégories des collections et quatre textes des fiches (« né en »…) sont traduits en allemand, italien
   et portugais : ils s'affichaient en anglais. Un test le vérifie (28 décembre 2026).
 - [x] L'index se calcule par tranches sur tous les cœurs (28 décembre 2026) : 733 455 œuvres en 5,1 s au lieu de
@@ -223,7 +225,9 @@ créé que lorsqu'il a un premier usage réel, dans cet ordre :
   œuvre. La galerie du site reste dans le menu, pour l'éditeur du musée et si le moteur ne démarre pas.
 - [x] Le plan, la liste des œuvres et l'ouverture devant une œuvre dans la page web du nouveau moteur, pour les 57
   expositions (29 décembre 2026) : vu dans Chromium, sur ordinateur et sur téléphone.
-- [ ] Le nouveau moteur dans le site, à la place de la galerie actuelle : les six langues, les notices, l'aile.
+- [x] Les six langues et les notices dans la page web du nouveau moteur (29 décembre 2026) : elle suit la langue du
+  navigateur, ou `&langue=en` ; vue en allemand et en anglais.
+- [ ] Le nouveau moteur dans le site, à la place de la galerie actuelle : l'aile des collections du monde et l'export.
 - [ ] Alpha : une exposition, trois plateformes, un seul moteur. Faits : l'application et la page web ; reste la
   réalité virtuelle.
 - [x] Flutter est retiré (28 décembre 2026, décidé par le titulaire) : aucun contenu ni écran n'existait que là.

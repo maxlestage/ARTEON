@@ -11,6 +11,7 @@
     padding: 10px 14px; border-radius: 10px; background: rgb(20 18 15 / .78); }
   #cartel:empty { display: none; }
   #cartel strong { display: block; }
+  #cartel button { margin-top: 8px; background: #f4efe4; color: #14120f; }
   nav { position: fixed; left: 0; right: 0; bottom: max(16px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 8px; }
   button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: rgb(20 18 15 / .82); color: inherit; font: inherit; cursor: pointer; }
   button:disabled { opacity: .45; cursor: default; }
@@ -28,6 +29,9 @@
   #plan .porte { stroke: #f7f4ec; stroke-width: .5; }
   #plan .oeuvre { stroke: #b07a1e; stroke-width: .3; stroke-linecap: round; }
   #plan text { font: 700 2px system-ui, sans-serif; fill: rgb(51 48 46 / .75); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  #texte p, #texte ul { margin: 6px 0; white-space: pre-line; }
+  #texte .note { font-style: italic; }
+  #texte footer { margin-top: 16px; font-size: .85rem; opacity: .75; }
   #liste button { display: block; width: 100%; min-height: 44px; padding: 6px 12px; border-radius: 10px; background: none; color: inherit; text-align: left; }
   #liste button:hover, #liste button:focus-visible { background: rgb(29 26 22 / .08); }
   #liste button[aria-current=true] { background: #ecd9ab; }
@@ -37,26 +41,98 @@
 </style>
 </head>
 <body>
-<canvas id="toile" tabindex="0" aria-label="Le musée. Flèches pour marcher en visite libre, glisser pour regarder autour."></canvas>
+<canvas id="toile" tabindex="0"></canvas>
 <div id="cartel" role="status"></div>
 <div id="moteur"></div>
-<nav aria-label="Visite">
-  <button id="avant" aria-label="Œuvre précédente">←</button>
-  <button id="pause" aria-pressed="false">Pause</button>
-  <button id="apres" aria-label="Œuvre suivante">→</button>
-  <button id="libre" aria-pressed="false">Visite libre</button>
-  <button id="ouvrir-plan">Plan</button>
+<nav>
+  <button id="avant">←</button>
+  <button id="pause" aria-pressed="false"></button>
+  <button id="apres">→</button>
+  <button id="libre" aria-pressed="false"></button>
+  <button id="ouvrir-plan"></button>
 </nav>
 <dialog id="fenetre" aria-labelledby="titre-plan">
-  <header><h2 id="titre-plan">Plan et œuvres</h2><button id="fermer-plan">Fermer</button></header>
-  <svg id="plan" role="group" aria-label="Le plan du musée : choisir une salle y mène"></svg>
+  <header><h2 id="titre-plan"></h2><button class="fermer"></button></header>
+  <svg id="plan" role="group"></svg>
   <div id="liste"></div>
+</dialog>
+<dialog id="notice" aria-labelledby="titre-notice">
+  <header><h2 id="titre-notice"></h2><button class="fermer"></button></header>
+  <div id="texte"></div>
 </dialog>
 <script type="module">
 import init, { Visite } from "./arteon_web.js";
 
 const $ = (id) => document.getElementById(id);
 const toile = $("toile"), cartel = $("cartel");
+
+// Les mots de la page, dans l'ordre : français, anglais, espagnol, allemand, italien, portugais.
+const LANGUES = ["fr", "en", "es", "de", "it", "pt"];
+const MOTS = {
+  ouvre: ["Le musée ouvre…", "The museum is opening…", "El museo abre…", "Das Museum öffnet…", "Il museo apre…", "O museu está a abrir…"],
+  ferme: ["Le musée ne s'ouvre pas", "The museum does not open", "El museo no se abre", "Das Museum öffnet nicht", "Il museo non si apre", "O museu não abre"],
+  absente: ["cette exposition n'est pas ici", "this exhibition is not here", "esta exposición no está aquí", "diese Ausstellung ist nicht hier", "questa mostra non è qui", "esta exposição não está aqui"],
+  toile: ["Le musée. Flèches pour marcher en visite libre, glisser pour regarder autour.", "The museum. Arrow keys to walk on the free visit, drag to look around.", "El museo. Flechas para caminar en la visita libre, arrastrar para mirar alrededor.", "Das Museum. Pfeiltasten zum Gehen im freien Rundgang, ziehen zum Umsehen.", "Il museo. Frecce per camminare nella visita libera, trascinare per guardarsi intorno.", "O museu. Setas para andar na visita livre, arrastar para olhar em volta."],
+  visite: ["Visite", "Tour", "Visita", "Rundgang", "Visita", "Visita"],
+  avant: ["Œuvre précédente", "Previous work", "Obra anterior", "Vorheriges Werk", "Opera precedente", "Obra anterior"],
+  apres: ["Œuvre suivante", "Next work", "Obra siguiente", "Nächstes Werk", "Opera successiva", "Obra seguinte"],
+  pause: ["Pause", "Pause", "Pausa", "Pause", "Pausa", "Pausa"],
+  libre: ["Visite libre", "Free visit", "Visita libre", "Freier Rundgang", "Visita libera", "Visita livre"],
+  plan: ["Plan", "Plan", "Plano", "Plan", "Pianta", "Planta"],
+  planTitre: ["Plan et œuvres", "Plan and works", "Plano y obras", "Plan und Werke", "Pianta e opere", "Planta e obras"],
+  planAide: ["Le plan du musée : choisir une salle y mène", "The museum plan: choosing a room takes you there", "El plano del museo: elegir una sala lleva a ella", "Der Museumsplan: Ein Raum führt dorthin", "La pianta del museo: scegliere una sala vi conduce", "A planta do museu: escolher uma sala leva até ela"],
+  fermer: ["Fermer", "Close", "Cerrar", "Schließen", "Chiudi", "Fechar"],
+  savoir: ["Tout savoir", "All about it", "Todo sobre la obra", "Alles darüber", "Saperne di più", "Saber tudo"],
+  description: ["Ce que l'on voit", "What we see", "Lo que vemos", "Was man sieht", "Cosa si vede", "O que se vê"],
+  evocation: ["Ce qu'elle évoque", "What it evokes", "Lo que evoca", "Was es hervorruft", "Cosa evoca", "O que evoca"],
+  story: ["Son histoire", "Its history", "Su historia", "Seine Geschichte", "La sua storia", "A sua história"],
+  manner: ["La manière", "The technique", "La técnica", "Die Machart", "La tecnica", "A técnica"],
+  details: ["À regarder de près", "Look closely", "Para mirar de cerca", "Genauer hinsehen", "Da guardare da vicino", "Para ver de perto"],
+  anecdote: ["Le saviez-vous ?", "Did you know?", "¿Sabía que…?", "Wussten Sie schon?", "Lo sapevate?", "Sabia que…?"],
+};
+const demande = new URLSearchParams(location.search);
+const langue = [demande.get("langue"), ...navigator.languages.map((l) => l.slice(0, 2)), "fr"].find((l) => LANGUES.includes(l));
+const mot = (cle) => MOTS[cle][LANGUES.indexOf(langue)];
+document.documentElement.lang = langue;
+document.querySelector("nav").setAttribute("aria-label", mot("visite"));
+toile.setAttribute("aria-label", mot("toile"));
+for (const cle of ["avant", "apres"]) $(cle).setAttribute("aria-label", mot(cle));
+for (const cle of ["pause", "libre"]) $(cle).textContent = mot(cle);
+$("ouvrir-plan").textContent = mot("plan");
+$("titre-plan").textContent = mot("planTitre");
+$("plan").setAttribute("aria-label", mot("planAide"));
+for (const b of document.querySelectorAll(".fermer")) { b.textContent = mot("fermer"); b.onclick = () => b.closest("dialog").close(); }
+
+// La notice d'une œuvre, telle qu'elle est dans le catalogue.
+function lireNotice(o) {
+  const texte = $("texte");
+  const ajouter = (nom, contenu, classe) => {
+    if (!contenu) return;
+    const e = texte.appendChild(document.createElement(nom));
+    e.textContent = contenu;
+    if (nom === "h3") e.lang = langue;
+    if (classe) e.className = classe;
+  };
+  texte.replaceChildren();
+  // Les notices ne sont pas encore traduites en allemand, italien et portugais : elles y sont en anglais.
+  texte.lang = ["de", "it", "pt"].includes(langue) ? "en" : langue;
+  $("titre-notice").textContent = o.title;
+  ajouter("p", [o.artist_label ?? o.artist, o.year].filter(Boolean).join(", "));
+  ajouter("p", [o.technique, o.collection].filter(Boolean).join(" · "));
+  ajouter("p", o.note, "note");
+  for (const cle of ["description", "evocation", "story", "manner"]) {
+    if (o.notice[cle]) { ajouter("h3", mot(cle)); ajouter("p", o.notice[cle]); }
+  }
+  if (o.notice.details.length) {
+    ajouter("h3", mot("details"));
+    const liste = texte.appendChild(document.createElement("ul"));
+    for (const d of o.notice.details) liste.appendChild(document.createElement("li")).textContent = d;
+  }
+  if (o.notice.anecdote) { ajouter("h3", mot("anecdote")); ajouter("p", o.notice.anecdote); }
+  ajouter("footer", [o.credit.author, o.credit.licence].filter(Boolean).join(" · "));
+  $("notice").showModal();
+  $("notice").scrollTop = 0;
+}
 const dire = (texte) => { cartel.textContent = texte; };
 
 const mesurer = () => {
@@ -155,15 +231,22 @@ function planifier({ salles, oeuvres, sculptures }, aller) {
 }
 
 async function commencer() {
-  dire("Le musée ouvre…");
+  dire(mot("ouvre"));
   await init();
   // `?exposition=van-gogh#tournesols` : quel musée, et devant quelle œuvre.
-  const slug = new URLSearchParams(location.search).get("exposition") ?? "van-gogh";
-  const reponse = await fetch(`moteur/${encodeURIComponent(slug)}.json`);
-  if (!reponse.ok) throw new Error(`l'exposition « ${slug} » n'est pas ici`);
-  const texte = await reponse.text();
-  const musee = JSON.parse(texte), { titre, oeuvres, sculptures } = musee, cartels = [...oeuvres, ...sculptures];
-  document.title = `${titre} – ARTEON 2.0 (essai)`;
+  const slug = encodeURIComponent(demande.get("exposition") ?? "van-gogh");
+  const [reponse, textes] = await Promise.all([fetch(`moteur/${slug}.json`), fetch(`textes/${langue}/${slug}.json`)]);
+  if (!reponse.ok || !textes.ok) throw new Error(mot("absente"));
+  const texte = await reponse.text(), exposition = await textes.json();
+  const musee = JSON.parse(texte), { oeuvres, sculptures } = musee, cartels = [...oeuvres, ...sculptures];
+  // Les textes dans la langue du visiteur ; le moteur, lui, n'en lit aucun.
+  const notices = new Map(exposition.works.map((w) => [w.slug, w]));
+  for (const o of cartels) {
+    const w = notices.get(o.slug);
+    if (w) [o.titre, o.artiste, o.annee] = [w.title, w.artist_label ?? w.artist, w.year];
+  }
+  musee.salles.forEach((s, i) => { s.name = exposition.rooms[i]?.name || s.name; });
+  document.title = `${exposition.title} – ARTEON 2.0`;
   [toile.width, toile.height] = mesurer();
   const visite = await Visite.ouvrir(toile, texte);
   $("moteur").textContent = visite.moteur();
@@ -179,7 +262,6 @@ async function commencer() {
   const aller = (i) => { visite.aller(i); $("fenetre").close(); toile.focus(); };
   const situer = planifier(musee, aller);
   $("ouvrir-plan").onclick = () => $("fenetre").showModal();
-  $("fermer-plan").onclick = () => $("fenetre").close();
   const demandee = () => {
     const i = cartels.findIndex((o) => o.slug === decodeURIComponent(location.hash.slice(1)));
     if (i >= 0) visite.aller(i);
@@ -199,7 +281,7 @@ async function commencer() {
   };
   // Les tableaux se cadrent entre le cartel et les boutons ; sur un écran large, le cartel tient à côté.
   const cadrer = () => {
-    const haut = innerWidth < innerHeight ? 110 : 0;
+    const haut = innerWidth < innerHeight ? 150 : 0;
     visite.bandes(haut / innerHeight, (innerHeight - document.querySelector("nav").getBoundingClientRect().top + 8) / innerHeight);
   };
   addEventListener("resize", () => { [toile.width, toile.height] = mesurer(); visite.taille(toile.width, toile.height); cadrer(); });
@@ -220,6 +302,13 @@ async function commencer() {
         const nom = document.createElement("strong");
         nom.textContent = cartels[i].titre;
         cartel.append(nom, `${cartels[i].artiste}, ${cartels[i].annee}`);
+        const notice = notices.get(cartels[i].slug);
+        if (notice) {
+          const b = document.createElement("button");
+          b.textContent = mot("savoir");
+          b.onclick = () => lireNotice(notice);
+          cartel.append(document.createElement("br"), b);
+        }
       }
     }
     requestAnimationFrame(image);
@@ -243,7 +332,7 @@ async function commencer() {
   }
   globalThis.arteon.fini = true;
 }
-commencer().catch((e) => { console.error(e); dire(`Le musée ne s'ouvre pas : ${e.message ?? e}`); });
+commencer().catch((e) => { console.error(e); dire(`${mot("ferme")} : ${e.message ?? e}`); });
 </script>
 </body>
 </html>
