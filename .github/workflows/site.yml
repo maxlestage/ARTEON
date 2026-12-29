@@ -133,22 +133,24 @@ jobs:
           mkdir -p "$RUNNER_TEMP/listes"
           git fetch --quiet --depth 1 origin listes && git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/listes"
           node outils/chiffres.mjs "$RUNNER_TEMP/listes" public/direct/chiffres.json
+          node outils/verifier_listes.mjs "$RUNNER_TEMP/listes" public/direct
           cargo run --locked --release -- export dist
           python3 outils/partage.py dist "$SITE_URL"
 
-      # Les vignettes et les fiches déjà reçues des musées : seules les nouveautés se téléchargent.
+      # Les fiches déjà reçues des musées : seules les nouveautés se téléchargent. Aucune image n'est copiée : le
+      # navigateur prend chaque vignette chez le musée.
       - uses: actions/cache/restore@v6
         with:
           path: target/collections-cache
-          key: site-collections-${{ github.run_id }}
-          restore-keys: site-collections-
+          key: site-fiches-${{ github.run_id }}
+          restore-keys: site-fiches-
 
       # La dernière moisson : un changement du site se publie avec elle, en quelques minutes, sans attendre les musées.
       - uses: actions/cache/restore@v6
         with:
           path: target/monde-garde
-          key: site-moisson-${{ github.run_id }}
-          restore-keys: site-moisson-
+          key: site-moisson-v2-${{ github.run_id }}
+          restore-keys: site-moisson-v2-
 
       # Un musée qui ne répond pas est sauté ; sans aucune œuvre, le site se publie sans elles.
       - name: Les collections du monde
@@ -162,18 +164,12 @@ jobs:
           else
             # La grande moisson, le lundi ; juste après un changement du site, la plus courte.
             if [ "${{ github.event_name }}" = push ]; then minutes=2; elif [ "$(date -u +%u)" = 1 ]; then minutes=15; else minutes=5; fi
-            python3 outils/collections_monde.py --total 50000 --minutes $minutes --minutes-reserve $minutes --sans-grandes \
-              --sortie target/monde --cache target/collections-cache
-            rm -rf target/collections-cache/grandes-* target/monde-garde
+            python3 outils/collections_monde.py --minutes $minutes --sans-vignettes --sortie target/monde --cache target/collections-cache
+            rm -rf target/monde-garde
             mkdir -p target/monde-garde
             cp target/monde/*.json target/monde-garde/
             echo "neuve=1" >> "$GITHUB_OUTPUT"
           fi
-          # La place qui reste, avec de la marge, sous les 1 000 Mo de GitHub Pages, les données (190 Mo) mises à
-          # part : environ 8 Ko par vignette. Les autres vignettes viennent du musée.
-          reste=$(( 880 - 190 - $(du -sm --apparent-size dist | cut -f1) ))
-          export ARTEON_VIGNETTES=$(( reste > 0 ? reste * 125 : 0 ))
-          echo "$ARTEON_VIGNETTES vignettes au plus sur le site"
           python3 outils/monde_web.py target/monde target/collections-cache/vignettes dist
 
       - uses: actions/cache/save@v6
@@ -181,14 +177,14 @@ jobs:
         continue-on-error: true
         with:
           path: target/monde-garde
-          key: site-moisson-${{ github.run_id }}
+          key: site-moisson-v2-${{ github.run_id }}
 
-      # Une fois par jour au plus : chaque cache pèse lourd.
+      # Une fois par jour au plus.
       - uses: actions/cache/save@v6
         continue-on-error: true
         with:
           path: target/collections-cache
-          key: site-collections-${{ steps.date.outputs.jour }}
+          key: site-fiches-${{ steps.date.outputs.jour }}
 
       - name: Vérifier avant de publier
         env:

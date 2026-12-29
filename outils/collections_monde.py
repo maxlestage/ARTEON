@@ -959,7 +959,10 @@ def main():
                         help="au plus tant de minutes pour les vignettes de la réserve (site)")
     parser.add_argument("--minutes", type=float, default=0,
                         help="au plus tant de minutes pour les fiches (0 : sans limite)")
+    parser.add_argument("--sans-vignettes", action="store_true",
+                        help="ne télécharger aucune image : le navigateur prend chaque vignette chez le musée (site)")
     args = parser.parse_args()
+    args.sans_grandes |= args.sans_vignettes
     global FIN_DES_FICHES
     if args.minutes:
         FIN_DES_FICHES = time.time() + args.minutes * 60
@@ -1046,6 +1049,9 @@ def main():
 
     parts = {c: parts[c] + sum(parts[k] for k in cles if k not in vivants) // max(1, len(vivants))
              for c in vivants}
+    if args.sans_vignettes:
+        # Toutes les œuvres vont dans la réserve, avec l'adresse de leur vignette chez le musée.
+        args.total, parts = 0, dict.fromkeys(vivants, 0)
     with concurrent.futures.ThreadPoolExecutor(max(1, len(vivants))) as pool:
         list(pool.map(lambda c: remplir(c, parts[c]), vivants))
     for _ in range(4):
@@ -1106,6 +1112,8 @@ def main():
     # grandit d'une construction à l'autre) ; les autres restent chez les musées.
     fin = time.time() + args.minutes_reserve * 60
     def telecharger(cf):
+        if args.sans_vignettes:
+            return False
         if time.time() < fin and refus[(cf[0], urllib.parse.urlparse(cf[1].get("_vignette") or "").netloc)] < REFUS_MAX:
             return vignette(cf[1], dossier, avec_grande=False) is not None
         return (dossier / f"{cf[1]['i']}.jpg").exists()
@@ -1131,7 +1139,7 @@ def main():
     taille = sum(p.stat().st_size for p in sortie.iterdir())
     dire(f"✓ collections : {len(fiches_finales)} œuvres de {len(musees)} musées, "
          f"{taille / 1e6:.0f} Mo, en {(time.time() - debut) / 60:.0f} min")
-    if not fiches_finales:
+    if not fiches_finales and not reserve:
         sys.exit(1)
 
 

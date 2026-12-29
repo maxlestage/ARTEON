@@ -98,7 +98,7 @@ function carte(o) {
   const c = el("button", { class: "monde-direct-carte", type: "button", onclick: () => ouvrirFiche(o) }, image,
     el("strong", {}, o.titre || textes.sansTitre), el("span", {}, [nomArtiste(o.artiste), o.date].filter(Boolean).join(", ")));
   // Un musée qui ne prête pas cette image : l'œuvre s'efface plutôt que de laisser un trou.
-  image.addEventListener("error", () => { c.hidden = true; });
+  image.addEventListener("perdue", () => { c.hidden = true; });
   return c;
 }
 

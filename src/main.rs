@@ -275,7 +275,7 @@ fn version_script() -> String {
     let version = std::env::var("SITE_VERSION").unwrap_or_else(|_| "locale".to_owned());
     let version: String = version.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').collect();
     format!(
-        r#"<meta name="arteon-version" content="{version}" data-texte="{}"/><script type="module" src="/direct/version.js"></script>"#,
+        r#"<meta name="arteon-version" content="{version}" data-texte="{}"/><script type="module" src="/direct/version.js"></script><script type="module" src="/direct/images.js"></script>"#,
         t("Le musée vient d'être mis à jour", "The museum has just been updated", "El museo acaba de actualizarse")
     )
 }

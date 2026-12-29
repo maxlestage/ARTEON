@@ -327,7 +327,7 @@ Réglage unique du dépôt : **Settings → Pages → Build and deployment → S
 
 Sur chaque branche, `pages.yml` (« Vérifier le site ») compile, teste et exporte le site sans le publier.
 
-Entre deux publications, le site se met à jour seul : l'accueil et la page `/collections` lisent dans le navigateur les listes d'œuvres que GitHub refait (branche `listes`), comme l'application ([`public/direct/`](public/direct)). Ce qui est reçu reste dans le navigateur, et seule une liste qui a changé est redemandée.
+Entre deux publications, le site se met à jour seul : l'accueil et la page `/collections` lisent dans le navigateur les listes d'œuvres que GitHub refait (branche `listes`), comme l'application ([`public/direct/`](public/direct)). Ce qui est reçu reste dans le navigateur, et seule une liste qui a changé est redemandée. Le site ne garde aucune copie des images des musées : avant chaque publication, [`outils/verifier_listes.mjs`](outils/verifier_listes.mjs) contrôle que toutes les listes et leurs images peuvent être retéléchargées.
 
 Adresse du site : `https://<compte>.github.io/ARTEON/`.
 
