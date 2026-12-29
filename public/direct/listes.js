@@ -2,6 +2,8 @@
 // (ios/ARTEON.swiftpm/Harvest.swift) : chaque musée est décrit dans moisson.json, et ses listes, refaites
 // par GitHub, sont dans la branche « listes ». Rien ne passe par un serveur d'ARTEON.
 
+import { vignetteDirecte } from "./commons.js";
+
 const DEPOT = "https://raw.githubusercontent.com/maxlestage/ARTEON/";
 const DERNIERE_ANNEE = 1930, DERNIERE_MORT = 1955;
 export const AUTRES = "Autres objets", INCONNU = "Artiste inconnu";
@@ -34,7 +36,14 @@ export async function lireSections() {
  * de son contenu. */
 export async function lireEtats(plan) {
   const adresses = [...new Set(plan.musees.map((m) => m.etat))];
-  const lus = await Promise.all(adresses.map((a) => lire(a, { cache: "no-cache" }).catch(() => null)));
+  const insister = async (a, essai = 0) => {
+    try { return await lire(a, { cache: "no-cache" }); } catch {
+      if (essai === 2) return null;
+      await new Promise((ok) => setTimeout(ok, 1200 * (essai + 1)));
+      return insister(a, essai + 1);
+    }
+  };
+  const lus = await Promise.all(adresses.map((a) => insister(a)));
   if (lus.every((e) => !e)) throw new Error("etat.json");
   const etats = Object.assign({}, ...lus.filter(Boolean));
   return new Map(plan.musees.filter((m) => etats[m.cle]?.oeuvres > 0).map((m) => [m.cle, etats[m.cle]]));
@@ -156,7 +165,7 @@ export function oeuvre(fiche, m, ranger) {
     id: v.id, titre, artiste: artiste || INCONNU, date: v.date?.startsWith("-") ? "" : v.date ?? "", annee: y,
     technique: (v.technique ?? "").slice(0, 200), origine: origine.slice(0, 80),
     categorie: ranger ? ranger(connu || `${type} ${v.classement ?? ""}`, v.technique ?? "", titre, origine) : AUTRES,
-    vignette: echanger(remplir(m.vignette, v), m.vignette_remplace),
+    vignette: vignetteDirecte(echanger(remplir(m.vignette, v), m.vignette_remplace)),
     grande: m.grande ? echanger(remplir(m.grande, v), m.grande_remplace) : null,
     page: m.lien ? remplir(m.lien, v) : m.site, musee: m.cle,
   };

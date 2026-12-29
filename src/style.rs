@@ -604,7 +604,7 @@ html.js .hero-covers.prets .c1 { animation-delay: .18s, 1.6s; } html.js .hero-co
 .monde-direct-vue { scroll-margin-top: 5rem; }
 .monde-direct-compte { font-variant-numeric: tabular-nums; }
 .monde-direct-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 11rem), 1fr)); gap: 1.2rem 1rem; }
-.monde-direct-carte { animation: arriver .6s cubic-bezier(.2,.9,.3,1.1) both; display: flex; flex-direction: column; gap: .15rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: zoom-in; content-visibility: auto; contain-intrinsic-size: auto 16rem; }
+.monde-direct-carte { border-radius: 0; animation: arriver .6s cubic-bezier(.2,.9,.3,1.1) both; display: flex; flex-direction: column; gap: .15rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: zoom-in; content-visibility: auto; contain-intrinsic-size: auto 16rem; }
 .monde-direct-carte img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: var(--line); margin-bottom: .3rem; }
 .monde-direct-carte strong { font-size: .92rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .monde-direct-carte span { color: var(--muted); font-size: .85rem; }

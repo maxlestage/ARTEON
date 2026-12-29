@@ -2,6 +2,7 @@
 // arrivent des musées sous les yeux, des chiffres qui montent. Les listes sont celles de l'application
 // (listes.js) ; on n'en lit ici que quelques morceaux, pris au hasard.
 
+import { secours } from "./commons.js";
 import { INCONNU, lireEtats, lirePlan, morceaux, oeuvre } from "./listes.js";
 
 const bloc = document.getElementById("direct"), base = new URL("..", import.meta.url).pathname;
@@ -20,7 +21,7 @@ function melanger(l) {
 const balise = (nom, classe, texte) => Object.assign(document.createElement(nom), { className: classe ?? "", textContent: texte ?? "" });
 
 /** Une image entièrement reçue, ou `null` si elle ne vient pas. */
-const charger = (src) => new Promise((ok) => {
+const recevoir = (src) => new Promise((ok) => {
   const image = new Image();
   image.referrerPolicy = "no-referrer";
   image.onload = () => ok(image.naturalWidth > 40 ? image : null);
@@ -28,6 +29,13 @@ const charger = (src) => new Promise((ok) => {
   image.src = src;
   setTimeout(() => ok(null), 12_000);
 });
+const charger = async (src) => await recevoir(src) ?? (secours(src) === src ? null : recevoir(secours(src)));
+
+/** Trois images à la fois : un musée qu'on presse finit par refuser. */
+async function chargerToutes(liste, faire) {
+  const file = [...liste];
+  await Promise.all([1, 2, 3].map(async () => { while (file.length) await faire(file.shift()); }));
+}
 
 // ─── Les chiffres ───────────────────────────────────────────────────────
 
@@ -155,8 +163,11 @@ let plan = null, etats = null, tirage = [];
 /** Un morceau de liste au hasard : quelques-unes de ses œuvres, dont l'image répond. */
 async function puiser() {
   if (!tirage.length) {
-    // Un musée grand ou petit a sa chance ; la photographie d'un objet vaut un tableau.
-    tirage = melanger(plan.musees.filter((m) => etats.has(m.cle))).map((m) => [m, auHasard(morceaux(m, etats.get(m.cle).oeuvres))]);
+    // Un musée grand ou petit a sa chance ; ceux qui servent eux-mêmes leurs images reviennent plus souvent que ceux
+    // dont elles sont toutes chez Wikimedia.
+    const presents = plan.musees.filter((m) => etats.has(m.cle)), chezEux = presents.filter((m) => !m.vignette.includes("wikimedia"));
+    const autres = melanger(presents.filter((m) => m.vignette.includes("wikimedia"))).slice(0, Math.ceil(chezEux.length / 2));
+    tirage = melanger([...chezEux, ...autres]).map((m) => [m, auHasard(morceaux(m, etats.get(m.cle).oeuvres))]);
   }
   const [m, adresse] = tirage.pop();
   annonce.textContent = dire("cherche", m.nom);
@@ -169,8 +180,9 @@ async function puiser() {
     const o = oeuvre(auHasard(liste), m, null);
     if (o?.titre && !choisies.some((x) => x.id === o.id)) choisies.push(o);
   }
-  const pretes = (await Promise.all(choisies.map(async (o) => ({ o, m, image: await charger(o.vignette) })))).filter((x) => x.image);
-  attente.push(...pretes);
+  const pretes = [];
+  // Chacune entre dans le fil dès qu'elle est là.
+  await chargerToutes(choisies, async (o) => { const image = await charger(o.vignette); if (image) { pretes.push({ o, m }); attente.push({ o, m, image }); fil.hidden = false; } });
   // Les plus belles surprises vont aussi dans les cadres.
   for (const { o } of pretes.slice(0, 2)) reserve.splice(Math.floor(Math.random() * 5) + Math.max(0, reserve.length - 5), 0, { image: o.grande ?? o.vignette, titre: o.titre, artiste: `${o.artiste === INCONNU ? "" : `${o.artiste} · `}${m.nom}`, page: lienOeuvre(o) });
   annonce.textContent = dire("trouvees", m.nom, nombre(etats.get(m.cle).oeuvres));
@@ -219,8 +231,7 @@ async function animerFil() {
   };
   if (calme) { fil.classList.add("calme"); setInterval(garnir, 1000); } else requestAnimationFrame(image);
   // De quoi garnir le fil tout de suite, puis un musée toutes les quelques secondes, tant qu'on regarde.
-  await Promise.all([puiser(), puiser(), puiser()]);
-  fil.hidden = false;
+  await Promise.all([puiser(), puiser()]);
   for (let i = 0; ; i++) {
     await attendre(i < 12 ? 5000 : 20_000);
     if (!document.hidden && !document.documentElement.dataset.economie && attente.length < 30) await puiser();
@@ -239,7 +250,8 @@ const chiffresConnus = async () => relire("arteon-chiffres")
 async function verifier() {
   try {
     plan ??= await lirePlan();
-    etats = await lireEtats(plan);
+    // Une liste qui n'a pas répondu garde ce qu'on en savait.
+    etats = new Map([...(etats ?? []), ...await lireEtats(plan)]);
     const total = [...etats.values()].reduce((s, e) => s + e.oeuvres, 0);
     // Ce qui est arrivé depuis la dernière visite, gardée dans ce navigateur.
     const garde = avantLui ?? relire("arteon-direct"), noms = new Map(plan.musees.map((m) => [m.cle, m.nom]));
@@ -248,7 +260,8 @@ async function verifier() {
     try { localStorage.setItem("arteon-direct", JSON.stringify(avantLui)); } catch { /* navigation privée */ }
     // Les listes ont quelques œuvres encore protégées : on part du dernier compte exact.
     const connus = await chiffresConnus();
-    compter("oeuvres", propres + (connus ? connus.oeuvres + total - connus.attendues : total));
+    // Et on n'annonce jamais moins : un compte en dessous veut dire qu'une liste manque.
+    compter("oeuvres", propres + (connus ? connus.oeuvres + Math.max(0, total - connus.attendues) : total));
     compter("musees", etats.size);
     if (connus) compter("artistes", connus.artistes);
     const plus = arrivees.reduce((s, [, n]) => s + n, 0);

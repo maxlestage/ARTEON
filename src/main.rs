@@ -981,7 +981,7 @@ async fn home(_req: Request) -> Page {
                 .child(div().class("stat reveal").child(strong().attr("data-direct", "oeuvres").attr("data-valeur", works.to_string()).text(embellir::nombre(works, lang()))).child(span().text(t("œuvres", "works", "obras"))))
                 .child(div().class("stat reveal").child(strong().attr("data-direct", "artistes").attr("data-valeur", artist_count().to_string()).text(embellir::nombre(artist_count(), lang()))).child(span().text(t("artistes", "artists", "artistas"))))
                 .child(div().class("stat reveal").child(strong().text(rooms.to_string())).child(span().text(t("salles en 3D", "rooms in 3D", "salas en 3D"))))
-                .child(div().class("stat reveal").child(strong().attr("data-direct", "musees").text("153")).child(span().text(t("musées du monde", "museums of the world", "museos del mundo")))),
+                .child(div().class("stat reveal").child(strong().attr("data-direct", "musees").attr("data-valeur", "153").text("153")).child(span().text(t("musées du monde", "museums of the world", "museos del mundo")))),
         )
         // Les œuvres arrivent des musées sous les yeux, et les chiffres montent (public/direct/accueil.js).
         .child(
