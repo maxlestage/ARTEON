@@ -8,6 +8,6 @@ mod rendu;
 mod visite;
 
 pub use modele::{CARTEL_HAUTEUR, CARTEL_LARGEUR, Decor, Lampe, Matiere, Modele, Sommet, Volume};
-pub use regard::Regard;
+pub use regard::{Ancrage, Oeil, Regard};
 pub use rendu::{Rendu, limites};
 pub use visite::Visite;

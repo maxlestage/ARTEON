@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use wgpu::util::DeviceExt;
 
 use crate::modele::{Modele, Sommet, Volume};
-use crate::regard::Regard;
+use crate::regard::{Oeil, Regard};
 
 /// Les lampes qui comptent, les plus proches du visiteur (le même nombre que dans `musee.wgsl`).
 const LAMPES: usize = 16;
@@ -18,6 +18,8 @@ const EXPOSITION: f32 = 0.00055;
 const AMBIANCE: f32 = 0.45;
 /// Les bords sont lissés sur quatre points par pixel : toutes les cartes savent le faire.
 const LISSAGE: u32 = 4;
+/// Un casque a deux yeux.
+const YEUX: usize = 2;
 const PROFONDEUR: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 /// Une toile dont l'image n'est pas encore arrivée : du lin.
 const LIN: [u8; 4] = [206, 196, 176, 255];
@@ -43,8 +45,8 @@ pub struct Rendu {
     modele: Modele,
     sommets: wgpu::Buffer,
     indices: wgpu::Buffer,
-    vue: wgpu::Buffer,
-    groupe: wgpu::BindGroup,
+    /// La vue de chaque œil.
+    vues: [(wgpu::Buffer, wgpu::BindGroup); YEUX],
     forme_image: wgpu::BindGroupLayout,
     filtre: wgpu::Sampler,
     /// L'image de chaque toile ; `None` : le lin.
@@ -71,12 +73,6 @@ impl Rendu {
     /// Prépare le musée pour une surface de format `format`.
     pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::TextureFormat, modele: Modele) -> Rendu {
         let (sommets, indices) = triangles(device, &modele);
-        let vue = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("vue"),
-            size: size_of::<Vue>() as u64,
-            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
         let forme_vue = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("vue"),
             entries: &[wgpu::BindGroupLayoutEntry {
@@ -111,10 +107,20 @@ impl Rendu {
                 },
             ],
         });
-        let groupe = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("vue"),
-            layout: &forme_vue,
-            entries: &[wgpu::BindGroupEntry { binding: 0, resource: vue.as_entire_binding() }],
+        // Une vue par œil ; l'écran n'en a qu'une.
+        let vues = [(); YEUX].map(|()| {
+            let vue = device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("vue"),
+                size: size_of::<Vue>() as u64,
+                usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            });
+            let groupe = device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("vue"),
+                layout: &forme_vue,
+                entries: &[wgpu::BindGroupEntry { binding: 0, resource: vue.as_entire_binding() }],
+            });
+            (vue, groupe)
         });
         let filtre = device.create_sampler(&wgpu::SamplerDescriptor {
             label: Some("image"),
@@ -170,7 +176,7 @@ impl Rendu {
         });
         let images = modele.toiles.iter().map(|_| None).collect();
         let cartels = modele.cartels.iter().map(|_| None).collect();
-        Rendu { modele, sommets, indices, vue, groupe, forme_image, filtre, images, cartels, lin, sculptures: BTreeMap::new(), dessin: pipeline("couleur"), dessin_toile: pipeline("toile"), format, cible: None }
+        Rendu { modele, sommets, indices, vues, forme_image, filtre, images, cartels, lin, sculptures: BTreeMap::new(), dessin: pipeline("couleur"), dessin_toile: pipeline("toile"), format, cible: None }
     }
 
     /// Le même musée, agrandi : `modele` a les mêmes tableaux, puis d'autres à la suite. Les images, les
@@ -220,20 +226,29 @@ impl Rendu {
     /// Dessine ce que voit le visiteur dans `ecran`, large de `taille` pixels.
     pub fn dessiner(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, ecran: &wgpu::TextureView, taille: (u32, u32), regard: Regard) {
         let taille = (taille.0.max(1), taille.1.max(1));
-        let mut lampes = [[[0.0; 4]; 2]; LAMPES];
-        let proches = self.modele.lampes_proches(regard.oeil, LAMPES);
-        for (place, l) in lampes.iter_mut().zip(&proches) {
-            let [x, y, z] = l.position;
-            *place = [[x, y, z, PORTEE], [l.puissance * EXPOSITION, 0.0, 0.0, 0.0]];
+        let matrice = regard.matrice(taille.0 as f32 / taille.1 as f32);
+        self.dessiner_yeux(device, queue, ecran, taille, &[Oeil { place: regard.oeil, matrice, fenetre: [0, 0, taille.0, taille.1] }]);
+    }
+
+    /// Dessine ce que voit chaque œil (deux au plus) dans sa part d'`ecran`, large de `taille` pixels.
+    pub fn dessiner_yeux(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, ecran: &wgpu::TextureView, taille: (u32, u32), yeux: &[Oeil]) {
+        let taille = (taille.0.max(1), taille.1.max(1));
+        for (oeil, (tampon, _)) in yeux.iter().zip(&self.vues) {
+            let mut lampes = [[[0.0; 4]; 2]; LAMPES];
+            let proches = self.modele.lampes_proches(oeil.place, LAMPES);
+            for (place, l) in lampes.iter_mut().zip(&proches) {
+                let [x, y, z] = l.position;
+                *place = [[x, y, z, PORTEE], [l.puissance * EXPOSITION, 0.0, 0.0, 0.0]];
+            }
+            let [x, y, z] = oeil.place;
+            let vue = Vue {
+                matrice: oeil.matrice,
+                oeil: [x, y, z, if self.format.has_srgb_suffix() { 0.0 } else { 1.0 }],
+                lumiere: [AMBIANCE, proches.len() as f32, 0.0, 0.0],
+                lampes,
+            };
+            queue.write_buffer(tampon, 0, bytemuck::bytes_of(&vue));
         }
-        let [x, y, z] = regard.oeil;
-        let vue = Vue {
-            matrice: regard.matrice(taille.0 as f32 / taille.1 as f32),
-            oeil: [x, y, z, if self.format.has_srgb_suffix() { 0.0 } else { 1.0 }],
-            lumiere: [AMBIANCE, proches.len() as f32, 0.0, 0.0],
-            lampes,
-        };
-        queue.write_buffer(&self.vue, 0, bytemuck::bytes_of(&vue));
         if self.cible.as_ref().is_none_or(|c| c.taille != taille) {
             self.cible = Some(Cible::new(device, self.format, taille));
         }
@@ -255,34 +270,45 @@ impl Rendu {
                 }),
                 ..Default::default()
             });
-            passe.set_pipeline(&self.dessin_toile);
-            passe.set_bind_group(0, &self.groupe, &[]);
-            passe.set_vertex_buffer(0, self.sommets.slice(..));
-            passe.set_index_buffer(self.indices.slice(..), wgpu::IndexFormat::Uint32);
-            // De ce qui est devant à ce qui est derrière : un point caché n'est pas éclairé pour rien.
-            for (toile, image) in self.modele.toiles.iter().zip(&self.images) {
-                passe.set_bind_group(1, image.as_ref().unwrap_or(&self.lin), &[]);
-                passe.draw_indexed(toile.clone(), 0, 0..1);
-            }
-            for (cartel, texte) in self.modele.cartels.iter().zip(&self.cartels) {
-                if let Some(texte) = texte {
-                    passe.set_bind_group(1, texte, &[]);
-                    passe.draw_indexed(cartel.clone(), 0, 0..1);
+            for (oeil, (_, groupe)) in yeux.iter().zip(&self.vues) {
+                // Sa part de l'écran, sans jamais en sortir.
+                let [x, y, w, h] = oeil.fenetre;
+                let (x, y) = (x.min(taille.0 - 1), y.min(taille.1 - 1));
+                let (w, h) = (w.clamp(1, taille.0 - x), h.clamp(1, taille.1 - y));
+                passe.set_viewport(x as f32, y as f32, w as f32, h as f32, 0.0, 1.0);
+                passe.set_scissor_rect(x, y, w, h);
+                passe.set_pipeline(&self.dessin_toile);
+                passe.set_bind_group(0, groupe, &[]);
+                passe.set_vertex_buffer(0, self.sommets.slice(..));
+                passe.set_index_buffer(self.indices.slice(..), wgpu::IndexFormat::Uint32);
+                // De ce qui est devant à ce qui est derrière : un point caché n'est pas éclairé pour rien.
+                for (toile, image) in self.modele.toiles.iter().zip(&self.images) {
+                    passe.set_bind_group(1, image.as_ref().unwrap_or(&self.lin), &[]);
+                    passe.draw_indexed(toile.clone(), 0, 0..1);
+                }
+                for (cartel, texte) in self.modele.cartels.iter().zip(&self.cartels) {
+                    if let Some(texte) = texte {
+                        passe.set_bind_group(1, texte, &[]);
+                        passe.draw_indexed(cartel.clone(), 0, 0..1);
+                    }
+                }
+                passe.set_pipeline(&self.dessin);
+                passe.set_bind_group(1, &self.lin, &[]);
+                passe.draw_indexed(self.modele.objets.clone(), 0, 0..1);
+                for (sommets, indices, combien) in self.sculptures.values() {
+                    passe.set_vertex_buffer(0, sommets.slice(..));
+                    passe.set_index_buffer(indices.slice(..), wgpu::IndexFormat::Uint32);
+                    passe.draw_indexed(0..*combien, 0, 0..1);
+                }
+                passe.set_vertex_buffer(0, self.sommets.slice(..));
+                passe.set_index_buffer(self.indices.slice(..), wgpu::IndexFormat::Uint32);
+                for salle in self.modele.salles_proches(oeil.place) {
+                    passe.draw_indexed(salle, 0, 0..1);
                 }
             }
-            passe.set_pipeline(&self.dessin);
-            passe.set_bind_group(1, &self.lin, &[]);
-            passe.draw_indexed(self.modele.objets.clone(), 0, 0..1);
-            for (sommets, indices, combien) in self.sculptures.values() {
-                passe.set_vertex_buffer(0, sommets.slice(..));
-                passe.set_index_buffer(indices.slice(..), wgpu::IndexFormat::Uint32);
-                passe.draw_indexed(0..*combien, 0, 0..1);
-            }
-            passe.set_vertex_buffer(0, self.sommets.slice(..));
-            passe.set_index_buffer(self.indices.slice(..), wgpu::IndexFormat::Uint32);
-            for salle in self.modele.salles_proches(regard.oeil) {
-                passe.draw_indexed(salle, 0, 0..1);
-            }
+            // En WebGL, wgpu recopie l'image sur la toile avec le dernier cadrage : tout l'écran.
+            passe.set_viewport(0.0, 0.0, taille.0 as f32, taille.1 as f32, 0.0, 1.0);
+            passe.set_scissor_rect(0, 0, taille.0, taille.1);
         }
         queue.submit([ordres.finish()]);
     }

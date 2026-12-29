@@ -36,6 +36,7 @@
   #liste button:hover, #liste button:focus-visible { background: rgb(29 26 22 / .08); }
   #liste button[aria-current=true] { background: #ecd9ab; }
   #liste small { display: block; opacity: .7; }
+  nav { flex-wrap: wrap; }
   @media (max-width: 420px) { nav { gap: 6px; } nav button { padding: 0 11px; } }
   #moteur { position: fixed; right: 12px; top: 12px; font-size: 12px; opacity: .7; color: #14120f; }
 </style>
@@ -50,6 +51,7 @@
   <button id="apres">→</button>
   <button id="libre" aria-pressed="false"></button>
   <button id="ouvrir-plan"></button>
+  <button id="casque" hidden></button>
 </nav>
 <dialog id="fenetre" aria-labelledby="titre-plan">
   <header><h2 id="titre-plan"></h2><button class="fermer"></button></header>
@@ -81,6 +83,7 @@ const MOTS = {
   pause: ["Pause", "Pause", "Pausa", "Pause", "Pausa", "Pausa"],
   libre: ["Visite libre", "Free visit", "Visita libre", "Freier Rundgang", "Visita libera", "Visita livre"],
   plan: ["Plan", "Plan", "Plano", "Plan", "Pianta", "Planta"],
+  casque: ["Réalité virtuelle", "Virtual reality", "Realidad virtual", "Virtuelle Realität", "Realtà virtuale", "Realidade virtual"],
   planTitre: ["Plan et œuvres", "Plan and works", "Plano y obras", "Plan und Werke", "Pianta e opere", "Planta e obras"],
   planAide: ["Le plan du musée : choisir une salle y mène", "The museum plan: choosing a room takes you there", "El plano del museo: elegir una sala lleva a ella", "Der Museumsplan: Ein Raum führt dorthin", "La pianta del museo: scegliere una sala vi conduce", "A planta do museu: escolher uma sala leva até ela"],
   fermer: ["Fermer", "Close", "Cerrar", "Schließen", "Chiudi", "Fechar"],
@@ -102,6 +105,7 @@ toile.setAttribute("aria-label", mot("toile"));
 for (const cle of ["avant", "apres"]) $(cle).setAttribute("aria-label", mot(cle));
 for (const cle of ["pause", "libre"]) $(cle).textContent = mot(cle);
 $("ouvrir-plan").textContent = mot("plan");
+$("casque").textContent = mot("casque");
 $("titre-plan").textContent = mot("planTitre");
 $("plan").setAttribute("aria-label", mot("planAide"));
 for (const b of document.querySelectorAll(".fermer")) { b.textContent = mot("fermer"); b.onclick = () => b.closest("dialog").close(); }
@@ -256,6 +260,62 @@ function planifier({ salles, oeuvres, sculptures }, aller) {
   };
 }
 
+// La visite dans un casque (WebXR), jusqu'à ce qu'on en sorte. Le manche gauche fait marcher là où l'on
+// regarde ; le droit tourne d'un huitième de tour ; la gâchette droite mène à l'œuvre suivante, la gauche à
+// la précédente. Le moteur dessine les deux yeux sur la toile, copiée ensuite dans celle du casque.
+async function mettreLeCasque(visite, combien) {
+  const session = await navigator.xr.requestSession("immersive-vr", { requiredFeatures: ["local-floor"] });
+  const gl = toile.getContext("webgl2");
+  await gl.makeXRCompatible();
+  const couche = new XRWebGLLayer(session, gl, { antialias: false, depth: false, stencil: false, alpha: false });
+  session.updateRenderState({ baseLayer: couche });
+  const espace = await session.requestReferenceSpace("local-floor");
+  const [w, h] = [toile.width, toile.height] = [couche.framebufferWidth, couche.framebufferHeight];
+  visite.taille(w, h);
+  let vue = -1, avant = null, pret = true;
+  session.addEventListener("select", (e) => {
+    visite.aller((Math.max(vue, e.inputSource.handedness === "left" ? 0 : -1) + (e.inputSource.handedness === "left" ? -1 : 1) + combien()) % combien());
+  });
+  const manches = () => {
+    let [avance, cote, tourne] = [0, 0, 0];
+    const mains = [...session.inputSources].filter((s) => s.gamepad?.axes.length >= 2);
+    for (const { gamepad: { axes }, handedness } of mains) {
+      // Le manche est aux axes 2 et 3 ; un pavé tactile seul, aux axes 0 et 1.
+      const [x, y] = (axes.length >= 4 ? axes.slice(2, 4) : axes).map((v) => (Math.abs(v) < 0.15 ? 0 : v));
+      if (handedness === "left" || mains.length === 1) avance -= y;
+      if (handedness === "left") cote += x; else tourne = x;
+    }
+    // Un seul tour par poussée : le manche doit revenir au centre.
+    const tour = pret && Math.abs(tourne) > 0.7 ? Math.sign(tourne) * Math.PI / 4 : 0;
+    pret = Math.abs(tourne) < 0.4 || (pret && !tour);
+    return [avance, cote, tour];
+  };
+  await new Promise((finie) => {
+    session.addEventListener("end", finie);
+    const image = (t, trame) => {
+      session.requestAnimationFrame(image);
+      const pose = trame.getViewerPose(espace);
+      if (!pose) return;
+      const yeux = new Float32Array(36 * pose.views.length);
+      pose.views.forEach((v, i) => {
+        const p = couche.getViewport(v);
+        yeux.set(v.projectionMatrix, 36 * i);
+        yeux.set(v.transform.matrix, 36 * i + 16);
+        yeux.set([p.x, h - p.y - p.height, p.width, p.height], 36 * i + 32);
+      });
+      vue = visite.avancer_casque(avant === null ? 0 : (t - avant) / 1000, ...manches(), yeux);
+      avant = t;
+      if (!couche.framebuffer) return;
+      gl.disable(gl.SCISSOR_TEST);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, couche.framebuffer);
+      gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    };
+    session.requestAnimationFrame(image);
+  });
+}
+
 async function commencer() {
   dire(mot("ouvre"));
   await init();
@@ -276,7 +336,8 @@ async function commencer() {
   musee.salles.forEach((s, i) => { s.name = exposition.rooms[i]?.name || s.name; });
   document.title = `${exposition.title} – ARTEON 2.0`;
   [toile.width, toile.height] = mesurer();
-  const visite = await Visite.ouvrir(toile, texte);
+  const casque = await (navigator.xr?.isSessionSupported("immersive-vr") ?? Promise.resolve(false)).catch(() => false);
+  const visite = await Visite.ouvrir(toile, texte, casque);
   $("moteur").textContent = visite.moteur();
 
   let pause = matchMedia("(prefers-reduced-motion: reduce)").matches, libre = false, saut = 0, tourne = 0, penche = 0;
@@ -312,12 +373,24 @@ async function commencer() {
     const haut = innerWidth < innerHeight ? 150 : 0;
     visite.bandes(haut / innerHeight, (innerHeight - document.querySelector("nav").getBoundingClientRect().top + 8) / innerHeight);
   };
-  addEventListener("resize", () => { [toile.width, toile.height] = mesurer(); visite.taille(toile.width, toile.height); cadrer(); });
+  addEventListener("resize", () => { if (auCasque) return; [toile.width, toile.height] = mesurer(); visite.taille(toile.width, toile.height); cadrer(); });
   cadrer();
 
   const axe = (plus, moins) => plus.some((t) => touches.has(t)) - moins.some((t) => touches.has(t));
   let avant = performance.now(), vue = null;
+  let auCasque = false;
+  $("casque").hidden = !casque;
+  $("casque").onclick = async () => {
+    auCasque = true;
+    try { await mettreLeCasque(visite, () => cartels.length); } catch (e) { console.error(e); }
+    auCasque = false;
+    [toile.width, toile.height] = mesurer();
+    visite.taille(toile.width, toile.height);
+    avant = performance.now();
+    requestAnimationFrame(image);
+  };
   const image = (t) => {
+    if (auCasque) return;
     const dt = (t - avant) / 1000; avant = t;
     const i = visite.avancer(dt, libre, pause, saut, axe(["ArrowUp", "KeyW"], ["ArrowDown", "KeyS"]), axe(["KeyD"], ["KeyA"]),
       touches.has("ShiftLeft"), tourne + axe(["ArrowRight"], ["ArrowLeft"]) * 1.6 * Math.min(dt, 0.1), penche);

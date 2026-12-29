@@ -233,8 +233,11 @@ créé que lorsqu'il a un premier usage réel, dans cet ordre :
   langues ; l'ancienne, avec l'éditeur, est à `/<exposition>/editeur`. Sans le dossier `visite`
   (`outils/visite.sh --site visite`), le site garde l'ancienne.
 - [x] Le site est publié sur GitHub Pages par `site.yml` (29 décembre 2026).
-- [ ] Alpha : une exposition, trois plateformes, un seul moteur. Faits : l'application et la page web ; reste la
-  réalité virtuelle.
+- [x] La réalité virtuelle (WebXR, 29 décembre 2026) : la page web montre un bouton « Réalité virtuelle » si un
+  casque est là. Le moteur dessine les deux yeux d'un coup ; on marche au manche gauche, on tourne au droit, et
+  la gâchette mène d'une œuvre à l'autre. Essayée avec un casque simulé (Quest 3, iwer), pas encore avec un vrai.
+- [x] Alpha : une exposition, trois plateformes (application, web, casque), un seul moteur (29 décembre 2026).
+- [ ] La visite dans un vrai casque : le confort et la cadence.
 - [x] Flutter est retiré (28 décembre 2026, décidé par le titulaire) : aucun contenu ni écran n'existait que là.
   ARTEON n'a plus d'application Android ; le site y reste accessible. Le dossier est dans l'historique Git,
   jusqu'au commit `0e451a8`.

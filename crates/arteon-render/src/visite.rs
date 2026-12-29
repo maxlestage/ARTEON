@@ -2,9 +2,9 @@
 //! iOS (`arteon-ios`) n'y ajoutent que leur façon de donner la surface, les images et les gestes.
 
 use arteon_core::plan::Door;
-use arteon_scene::{Focus, Invitee, Moves, Musee, Scene, Screen, Shape, VERSION_MUSEE, Visitor};
+use arteon_scene::{Focus, Invitee, Mode, Moves, Musee, Scene, Screen, Shape, VERSION_MUSEE, Visitor};
 
-use crate::{Decor, Matiere, Modele, Rendu, Volume, limites};
+use crate::{Ancrage, Decor, Matiere, Modele, Rendu, Volume, limites};
 
 /// Une visite en cours.
 pub struct Visite {
@@ -140,20 +140,61 @@ impl Visite {
         let ecran = Screen { aspect: taille.0 as f32 / taille.1 as f32, top: self.bandes.0, bottom: self.bandes.1 };
         // Une application restée cachée ne fait pas un bond de plusieurs minutes.
         let pose = self.visiteur.advance(&self.scene, moves, dt.clamp(0.0, 0.1), ecran);
+        self.montrer(|rendu, device, queue, vue| rendu.dessiner(device, queue, vue, taille, pose.into()));
+        self.rang(pose.focus?)
+    }
+
+    /// Une image de plus dans un casque. `yeux` : la projection de chaque œil, sa pose (la matrice qui mène
+    /// de l'œil à l'espace du casque, posé au sol) et sa part de l'écran, comme les donne WebXR. Le
+    /// visiteur marche là où il regarde ; `moves.turn` le tourne d'un coup, et `aller` le mène devant une
+    /// œuvre, qu'il a alors en face de lui. Rend l'œuvre regardée, comme `avancer`.
+    pub fn avancer_casque(&mut self, dt: f32, moves: Moves, yeux: &[([[f32; 4]; 4], [[f32; 4]; 4], [u32; 4])]) -> Option<usize> {
+        let (_, tete, _) = yeux.first()?;
+        let ancrage = |v: &Visitor| Ancrage { x: v.x, z: v.z, cap: v.yaw };
+        // Le manche pousse dans le sens du regard ; `advance`, lui, marche dans le sens du cap.
+        let ecart = ancrage(&self.visiteur).cap(tete) - self.visiteur.yaw;
+        let (s, c) = ecart.sin_cos();
+        let (avant, cote) = (moves.forward.clamp(-1.0, 1.0), moves.strafe.clamp(-1.0, 1.0));
+        let but = self.but.take().or(moves.go_to);
+        let moves = Moves {
+            mode: Mode::Free,
+            go_to: but,
+            forward: avant * c + cote * s,
+            strafe: cote * c - avant * s,
+            tilt: 0.0,
+            ..moves
+        };
+        self.visiteur.advance(&self.scene, moves, dt.clamp(0.0, 0.1), Screen::PLAN);
+        if but.is_some() {
+            self.visiteur.yaw -= ecart;
+        }
+        let ancrage = ancrage(&self.visiteur);
+        let yeux: Vec<_> = yeux.iter().map(|(projection, pose, fenetre)| ancrage.oeil(projection, pose, *fenetre)).collect();
+        let taille = (self.reglages.width, self.reglages.height);
+        self.montrer(|rendu, device, queue, vue| rendu.dessiner_yeux(device, queue, vue, taille, &yeux));
+        self.rang(self.scene.focus_in_view(yeux[0].place, ancrage.cap(tete))?)
+    }
+
+    /// Dessine une image sur la surface.
+    fn montrer(&mut self, dessiner: impl FnOnce(&mut Rendu, &wgpu::Device, &wgpu::Queue, &wgpu::TextureView)) {
         use wgpu::CurrentSurfaceTexture::{Outdated, Suboptimal, Success};
         match self.surface.get_current_texture() {
             Success(image) | Suboptimal(image) => {
                 let vue = image.texture.create_view(&Default::default());
-                self.rendu.dessiner(&self.device, &self.queue, &vue, taille, pose.into());
+                dessiner(&mut self.rendu, &self.device, &self.queue, &vue);
                 self.queue.present(image);
             }
             Outdated => self.surface.configure(&self.device, &self.reglages),
             _ => {}
         }
-        match pose.focus? {
-            Focus::Art(i) => Some(i),
-            Focus::Sculpture(i) => Some(self.scene.tableaux.len() + i),
-        }
+    }
+
+    /// Le rang d'une œuvre : les tableaux, puis les sculptures.
+    fn rang(&self, focus: Focus) -> Option<usize> {
+        Some(match focus {
+            Focus::Art(i) => i,
+            Focus::Sculpture(i) => self.scene.tableaux.len() + i,
+        })
     }
 }
 

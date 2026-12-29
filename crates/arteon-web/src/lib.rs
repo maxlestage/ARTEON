@@ -16,12 +16,17 @@ fn erreur(e: impl std::fmt::Display) -> JsError {
 
 #[wasm_bindgen]
 impl Visite {
-    /// Entre dans le musée décrit par `musee` (le texte de `musee.json`).
-    pub async fn ouvrir(toile: HtmlCanvasElement, musee: String) -> Result<Visite, JsError> {
+    /// Entre dans le musée décrit par `musee` (le texte de `musee.json`). `webgl` : dessiner en WebGL 2 même
+    /// si WebGPU est là, car un casque (WebXR) ne montre que du WebGL.
+    pub async fn ouvrir(toile: HtmlCanvasElement, musee: String, webgl: bool) -> Result<Visite, JsError> {
         let musee = serde_json::from_str(&musee).map_err(|e| erreur(format!("musee.json : {e}")))?;
         let taille = (toile.width(), toile.height());
         // WebGPU s'il marche vraiment ici, sinon WebGL 2.
-        let instance = wgpu::util::new_instance_with_webgpu_detection(wgpu::InstanceDescriptor::new_without_display_handle()).await;
+        let mut voulue = wgpu::InstanceDescriptor::new_without_display_handle();
+        if webgl {
+            voulue.backends = wgpu::Backends::GL;
+        }
+        let instance = wgpu::util::new_instance_with_webgpu_detection(voulue).await;
         let surface = instance.create_surface(wgpu::SurfaceTarget::Canvas(toile)).map_err(erreur)?;
         arteon_render::Visite::ouvrir(&instance, surface, taille, musee).await.map(Visite).map_err(erreur)
     }
@@ -111,5 +116,19 @@ impl Visite {
             ..Default::default()
         };
         self.0.avancer(dt, moves).map_or(-1, |i| i as i32)
+    }
+
+    /// Une image de plus dans un casque, dessinée sur la toile, un œil à côté de l'autre ; la page la copie
+    /// ensuite dans celle du casque. `yeux` : 36 nombres par œil, d'après WebXR : sa projection (16), la
+    /// matrice de sa pose dans un espace posé au sol (16), et sa part de la toile (x, y depuis le haut,
+    /// largeur, hauteur). `tourne` tourne le visiteur d'un coup. Rend l'œuvre regardée, comme `avancer`.
+    pub fn avancer_casque(&mut self, dt: f32, avance: f32, cote: f32, tourne: f32, yeux: &[f32]) -> i32 {
+        let matrice = |v: &[f32]| std::array::from_fn(|c| std::array::from_fn(|l| v[c * 4 + l]));
+        let yeux: Vec<_> = yeux
+            .chunks_exact(36)
+            .map(|v| (matrice(&v[..16]), matrice(&v[16..32]), std::array::from_fn(|i| v[32 + i] as u32)))
+            .collect();
+        let moves = Moves { forward: avance, strafe: cote, turn: tourne, ..Default::default() };
+        self.0.avancer_casque(dt, moves, &yeux).map_or(-1, |i| i as i32)
     }
 }
