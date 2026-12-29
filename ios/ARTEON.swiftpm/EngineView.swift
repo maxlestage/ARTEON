@@ -432,6 +432,19 @@ private struct Joystick: View {
     }
 }
 
+/// Un bouton posé sur la scène : blanc sur sombre, lisible devant un mur clair comme devant un parquet.
+private struct OverScene: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(.white)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .frame(minWidth: 44, minHeight: 44)
+            .background(.black.opacity(configuration.isPressed ? 0.8 : 0.62), in: .capsule)
+            .contentShape(.capsule)
+    }
+}
+
 /// Le plan de l'exposition pendant la visite : où l'on est, et toutes les œuvres, salle par salle. En
 /// toucher une mène devant elle.
 private struct EnginePlan: View {
@@ -591,11 +604,11 @@ struct EngineView: View {
         NavigationLink(value: route) {
             VStack(spacing: 2) {
                 Text(title).font(.headline).lineLimit(1)
-                Text(byline).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                Text(byline).font(.subheadline).opacity(0.8).lineLimit(1)
             }
             .padding(.horizontal, 6)
         }
-        .buttonStyle(.glass)
+        .buttonStyle(OverScene())
     }
 
     private var controls: some View {
@@ -627,7 +640,7 @@ struct EngineView: View {
                 .labelStyle(.titleAndIcon)
             }
             .labelStyle(.iconOnly)
-            .buttonStyle(.glass)
+            .buttonStyle(OverScene())
         }
         .padding(.horizontal)
     }
