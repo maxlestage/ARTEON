@@ -36,6 +36,18 @@ impl Visite {
         self.0.image_max()
     }
 
+    /// Ajoute au musée une aile où sont accrochées `oeuvres`, à la suite de ses tableaux :
+    /// `[{"slug", "titre", "artiste", "annee", "image", "proportions"}]`, où `proportions` est la largeur
+    /// divisée par la hauteur. `nom` est celui de ses galeries, suivi de leur numéro. Rend le musée agrandi,
+    /// ou rien, sans rien changer, s'il n'y a rien à accrocher ou aucun mur libre.
+    pub fn agrandir(&mut self, oeuvres: &str, nom: &str) -> Result<Option<String>, JsError> {
+        let oeuvres = serde_json::from_str(oeuvres).map_err(erreur)?;
+        if !self.0.agrandir(oeuvres, |n| format!("{nom} {n}")) {
+            return Ok(None);
+        }
+        serde_json::to_string(self.0.musee()).map(Some).map_err(erreur)
+    }
+
     /// L'image du tableau `i` est arrivée (`rgba`, comme la rend `getImageData`).
     pub fn image(&mut self, i: usize, largeur: u32, hauteur: u32, rgba: &[u8]) {
         self.0.image(i, largeur, hauteur, rgba);

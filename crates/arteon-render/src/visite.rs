@@ -64,6 +64,11 @@ impl Visite {
         true
     }
 
+    /// Le musée visité, avec son aile.
+    pub fn musee(&self) -> &Musee {
+        &self.musee
+    }
+
     /// Ce qui dessine : WebGPU, WebGL, Metal…
     pub fn moteur(&self) -> wgpu::Backend {
         self.moteur

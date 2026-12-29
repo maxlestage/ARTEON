@@ -82,6 +82,7 @@ const MOTS = {
   planTitre: ["Plan et œuvres", "Plan and works", "Plano y obras", "Plan und Werke", "Pianta e opere", "Planta e obras"],
   planAide: ["Le plan du musée : choisir une salle y mène", "The museum plan: choosing a room takes you there", "El plano del museo: elegir una sala lleva a ella", "Der Museumsplan: Ein Raum führt dorthin", "La pianta del museo: scegliere una sala vi conduce", "A planta do museu: escolher uma sala leva até ela"],
   fermer: ["Fermer", "Close", "Cerrar", "Schließen", "Chiudi", "Fechar"],
+  aile: ["Collections du monde", "World collections", "Colecciones del mundo", "Sammlungen der Welt", "Collezioni del mondo", "Coleções do mundo"],
   savoir: ["Tout savoir", "All about it", "Todo sobre la obra", "Alles darüber", "Saperne di più", "Saber tudo"],
   description: ["Ce que l'on voit", "What we see", "Lo que vemos", "Was man sieht", "Cosa si vede", "O que se vê"],
   evocation: ["Ce qu'elle évoque", "What it evokes", "Lo que evoca", "Was es hervorruft", "Cosa evoca", "O que evoca"],
@@ -140,8 +141,13 @@ const mesurer = () => {
   return [Math.max(1, Math.round(innerWidth * d)), Math.max(1, Math.round(innerHeight * d))];
 };
 
-async function charger(visite, i, adresse) {
-  const image = await createImageBitmap(await (await fetch(adresse)).blob());
+async function lireImage(adresse) {
+  const reponse = await fetch(adresse, { signal: AbortSignal.timeout(20000) });
+  if (!reponse.ok) throw new Error(reponse.status);
+  return createImageBitmap(await reponse.blob());
+}
+
+function poser(visite, i, image) {
   const e = Math.min(1, Math.min(2048, visite.image_max()) / Math.max(image.width, image.height));
   const [w, h] = [Math.max(1, Math.round(image.width * e)), Math.max(1, Math.round(image.height * e))];
   const c = new OffscreenCanvas(w, h).getContext("2d", { willReadFrequently: true });
@@ -149,6 +155,23 @@ async function charger(visite, i, adresse) {
   c.drawImage(image, 0, 0, w, h);
   image.close();
   visite.image(i, w, h, new Uint8Array(c.getImageData(0, 0, w, h).data.buffer));
+}
+
+// Les œuvres liées à l'exposition dans les collections du monde (outils/monde_web.py), `combien` au plus,
+// réparties sur toute la liste, avec leur image : le double est demandé, car des musées ne laissent pas
+// lire les leurs. Sans liste, ou sans Internet, le musée reste comme il est.
+async function inviter(slug, combien) {
+  const reponse = await fetch(`monde/donnees/expo-${slug}.json`).catch(() => null);
+  if (!reponse?.ok || !combien) return [];
+  const toutes = (await reponse.json()).filter((l) => l[0]), n = Math.min(combien * 2, toutes.length);
+  const choisies = Array.from({ length: n }, (_, k) => toutes[Math.floor(k * toutes.length / n)]);
+  const invitees = await Promise.all(choisies.map(async ([id, titre, artiste, annee, vignette]) => {
+    const adresse = vignette || `monde/v/${id}.webp`;
+    const bitmap = await lireImage(adresse).catch(() => null);
+    return bitmap && { bitmap, oeuvre: { slug: id, titre, artiste: artiste || "", annee: annee || "", image: adresse, proportions: bitmap.width / bitmap.height } };
+  }));
+  const lues = invitees.filter(Boolean), garde = Math.min(combien, lues.length);
+  return Array.from({ length: garde }, (_, k) => lues[Math.floor(k * lues.length / garde)]);
 }
 
 // Le cartel accroché à côté d'un tableau : le titre, l'artiste et l'année.
@@ -178,6 +201,7 @@ function ecrire(visite, i, o) {
 // une salle y mène. Rend de quoi montrer le visiteur.
 function planifier({ salles, oeuvres, sculptures }, aller) {
   const svg = $("plan"), liste = $("liste"), rangs = new Map();
+  svg.replaceChildren(); liste.replaceChildren();
   const forme = (nom, attributs, dans = svg) => {
     const e = document.createElementNS("http://www.w3.org/2000/svg", nom);
     for (const [k, v] of Object.entries(attributs)) e.setAttribute(k, v);
@@ -238,7 +262,9 @@ async function commencer() {
   const [reponse, textes] = await Promise.all([fetch(`moteur/${slug}.json`), fetch(`textes/${langue}/${slug}.json`)]);
   if (!reponse.ok || !textes.ok) throw new Error(mot("absente"));
   const texte = await reponse.text(), exposition = await textes.json();
-  const musee = JSON.parse(texte), { oeuvres, sculptures } = musee, cartels = [...oeuvres, ...sculptures];
+  const musee = JSON.parse(texte), { oeuvres, sculptures } = musee;
+  let cartels = [...oeuvres, ...sculptures];
+  const cartelsDuMusee = new Set(cartels.map((o) => o.slug));
   // Les textes dans la langue du visiteur ; le moteur, lui, n'en lit aucun.
   const notices = new Map(exposition.works.map((w) => [w.slug, w]));
   for (const o of cartels) {
@@ -260,7 +286,7 @@ async function commencer() {
   $("pause").onclick = () => { pause = !pause; boutons(); };
   $("libre").onclick = () => { libre = !libre; boutons(); toile.focus(); };
   const aller = (i) => { visite.aller(i); $("fenetre").close(); toile.focus(); };
-  const situer = planifier(musee, aller);
+  let situer = planifier(musee, aller);
   $("ouvrir-plan").onclick = () => $("fenetre").showModal();
   const demandee = () => {
     const i = cartels.findIndex((o) => o.slug === decodeURIComponent(location.hash.slice(1)));
@@ -319,7 +345,7 @@ async function commencer() {
   oeuvres.forEach((o, i) => ecrire(visite, i, o));
   let arrivees = 0;
   for (const [i, o] of oeuvres.entries()) {
-    await charger(visite, i, o.image).then(() => { arrivees += 1; }, (e) => console.error(o.image, e));
+    await lireImage(o.image).then((image) => { poser(visite, i, image); arrivees += 1; }, (e) => console.error(o.image, e));
     globalThis.arteon.arrivees = arrivees;
   }
   for (const [i, s] of sculptures.entries()) {
@@ -330,6 +356,23 @@ async function commencer() {
       globalThis.arteon.arrivees = ++arrivees;
     } catch (e) { console.error(s.maillage, e); }
   }
+  // L'aile : `&oeuvres=48` en demande davantage, `&oeuvres=0` aucune.
+  const invitees = await inviter(slug, Math.min(120, Number(demande.get("oeuvres") ?? 24) || 0)).catch(() => []);
+  const agrandi = visite.agrandir(JSON.stringify(invitees.map((i) => i.oeuvre)), mot("aile"));
+  if (agrandi) {
+    // Les noms des salles restent ceux de la langue du visiteur.
+    const salles = JSON.parse(agrandi).salles;
+    musee.salles.forEach((s, i) => { salles[i].name = s.name; });
+    const tableaux = JSON.parse(agrandi).oeuvres;
+    oeuvres.forEach((o, i) => { tableaux[i] = o; });
+    cartels = [...tableaux, ...sculptures];
+    vue = null;
+    situer = planifier({ salles, oeuvres: tableaux, sculptures }, aller);
+    invitees.forEach(({ oeuvre, bitmap }, k) => { ecrire(visite, oeuvres.length + k, oeuvre); poser(visite, oeuvres.length + k, bitmap); });
+    // L'œuvre demandée était dans l'aile ; sinon, on laisse le visiteur où il est.
+    if (!cartelsDuMusee.has(decodeURIComponent(location.hash.slice(1)))) demandee();
+  }
+  globalThis.arteon.invitees = agrandi ? invitees.length : 0;
   globalThis.arteon.fini = true;
 }
 commencer().catch((e) => { console.error(e); dire(`${mot("ferme")} : ${e.message ?? e}`); });
