@@ -1,15 +1,7 @@
-// L'essai du nouveau moteur (Rust et Metal, crates/arteon-ios), à côté de la galerie actuelle
-// (GalleryView.swift). La bibliothèque est bâtie par GitHub : sans elle, dans Swift Playgrounds par
-// exemple, cet écran n'existe pas et rien d'autre ne change.
+// La galerie 3D (Rust et Metal, crates/arteon-ios). La bibliothèque est bâtie par GitHub : sans elle, dans
+// Swift Playgrounds par exemple, cet écran n'existe pas et la galerie du site (GalleryView.swift) s'ouvre.
 
 import SwiftUI
-
-/// Vrai si l'application contient le nouveau moteur.
-#if canImport(ArteonMoteur)
-let hasNewEngine = true
-#else
-let hasNewEngine = false
-#endif
 
 #if canImport(ArteonMoteur)
 import ArteonMoteur
@@ -86,6 +78,8 @@ final class EngineVisit {
     var focus: String?
     /// Les œuvres des collections du monde accrochées dans l'aile, dans l'ordre.
     var wing: [CollectionWork] = []
+    /// Où est le visiteur sur le plan : x, z et son cap.
+    @ObservationIgnored var place: [Float]?
     /// L'œuvre devant laquelle aller à la prochaine image.
     @ObservationIgnored var target: String?
     var failure: String?
@@ -97,6 +91,9 @@ final class EngineVisit {
     @ObservationIgnored var tilt: Float = 0
     /// Le joystick, de -1 à 1 : vers la droite et vers l'avant.
     @ObservationIgnored var walk = CGSize.zero
+
+    /// La visite commence devant `work`, ou à l'entrée.
+    init(work: String?) { focus = work }
 }
 
 /// La scène : une couche Metal où le moteur dessine, à chaque image de l'écran. La visite s'ouvre quand
@@ -383,6 +380,8 @@ final class EngineSceneView: UIView {
             close()
             return fail(Self.text(reason))
         }
+        var place: [Float] = [0, 0, 0]
+        if arteon_place(engine, &place) { visit.place = place }
         // Une seule fois par œuvre : l'écran se redessine quand elle change.
         if now != seen {
             seen = now
@@ -433,14 +432,108 @@ private struct Joystick: View {
     }
 }
 
-/// Une exposition dessinée par le nouveau moteur : visite guidée ou libre, et la fiche de l'œuvre
-/// regardée.
+/// Le plan de l'exposition pendant la visite : où l'on est, et toutes les œuvres, salle par salle. En
+/// toucher une mène devant elle.
+private struct EnginePlan: View {
+    let exhibition: Exhibition
+    let visit: EngineVisit
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var selected: Int?
+
+    /// Les salles où sont des œuvres ; une seule si on l'a touchée sur le plan.
+    private var rooms: [(index: Int, room: Room, works: [Work])] {
+        exhibition.rooms.enumerated().compactMap { i, room in
+            guard selected == nil || selected == i else { return nil }
+            let works = exhibition.works.filter { $0.room == i }
+            return works.isEmpty ? nil : (index: i, room: room, works: works)
+        }
+    }
+
+    private func go(_ slug: String) {
+        visit.target = slug
+        dismiss()
+    }
+
+    private func row(_ slug: String, _ title: String, _ byline: String, _ image: some View) -> some View {
+        Button { go(slug) } label: {
+            HStack(spacing: 12) {
+                image.frame(width: 52, height: 52).clipShape(.rect(cornerRadius: 8))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.subheadline.bold()).lineLimit(2)
+                    Text(byline).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                if visit.focus == slug {
+                    Image(systemName: "eye.fill")
+                        .foregroundStyle(exhibition.accentColor)
+                        .accessibilityLabel(L("L'œuvre regardée", "The work in view", "La obra que se mira"))
+                }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if exhibition.hasPlan {
+                    Section {
+                        TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+                            FloorPlanView(exhibition: exhibition, selected: $selected, visitor: visit.place)
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: 360)
+                        .environment(\.colorScheme, .light)
+                        .listRowBackground(Color(red: 0.97, green: 0.96, blue: 0.93))
+                    }
+                }
+                ForEach(rooms, id: \.index) { item in
+                    Section(item.room.name) {
+                        ForEach(item.works) { work in
+                            row(work.slug, work.title, work.byline, RemoteImage(path: work.image, maxPixels: 160))
+                        }
+                    }
+                }
+                if selected == nil, !visit.wing.isEmpty {
+                    Section(L("L'aile des collections du monde", "The world collections wing", "El ala de las colecciones del mundo")) {
+                        ForEach(visit.wing) { work in
+                            row(work.id, work.title, work.byline, CollectionImage(work: work, contentMode: .fill))
+                        }
+                    }
+                }
+            }
+            .navigationTitle(L("Plan et œuvres", "Plan and works", "Plano y obras"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L("Fermer", "Close", "Cerrar"), systemImage: "xmark") { dismiss() }
+                }
+            }
+        }
+    }
+}
+
+/// Une exposition en 3D : visite guidée ou libre, plan, et la fiche de l'œuvre regardée ; ouverte devant
+/// une œuvre si `work`.
 struct EngineView: View {
     let exhibition: Exhibition
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(CatalogueStore.self) private var store
-    @State private var visit = EngineVisit()
+    @State private var visit: EngineVisit
+    @State private var siteGallery = false
+    @State private var plan = UserDefaults.standard.bool(forKey: "plan")
+
+    init(exhibition: Exhibition, work: String?) {
+        self.exhibition = exhibition
+        _visit = State(initialValue: EngineVisit(work: work))
+    }
+
+    private var siteGalleryButton: some View {
+        Button(L("Ancienne galerie, avec l'éditeur", "Former gallery, with the editor", "Galería anterior, con el editor"),
+               systemImage: "square.and.pencil") { siteGallery = true }
+    }
 
     /// L'œuvre de l'aile que l'on regarde.
     private var guest: CollectionWork? { visit.focus.flatMap { id in visit.wing.first { $0.id == id } } }
@@ -452,11 +545,13 @@ struct EngineView: View {
             ZStack(alignment: .bottom) {
                 Color.black
                 if let failure = visit.failure {
-                    ContentUnavailableView(
-                        L("La galerie n'a pas pu s'ouvrir", "The gallery could not open", "La galería no ha podido abrirse"),
-                        systemImage: "view.3d",
-                        description: Text(failure)
-                    )
+                    ContentUnavailableView {
+                        Label(L("La galerie n'a pas pu s'ouvrir", "The gallery could not open", "La galería no ha podido abrirse"), systemImage: "view.3d")
+                    } description: {
+                        Text(failure)
+                    } actions: {
+                        siteGalleryButton.buttonStyle(.glassProminent)
+                    }
                     .foregroundStyle(.white)
                 } else {
                     EngineScene(exhibition: exhibition, visit: visit, collections: store.collections)
@@ -472,7 +567,15 @@ struct EngineView: View {
         .onAppear { if reduceMotion { visit.paused = true } }
         .navigationTitle(exhibition.name)
         .navigationBarTitleDisplayMode(.inline)
+        // La galerie du site, devant la même œuvre si elle est de l'exposition.
+        .navigationDestination(isPresented: $siteGallery) { GalleryView(exhibition: exhibition, work: work?.slug) }
+        .sheet(isPresented: $plan) { EnginePlan(exhibition: exhibition, visit: visit) }
         .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button(L("Plan et œuvres", "Plan and works", "Plano y obras"), systemImage: "map") { plan = true }
+                    .disabled(visit.failure != nil)
+            }
+            ToolbarItem(placement: .secondaryAction) { siteGalleryButton }
             if let first = visit.wing.first, guest == nil {
                 ToolbarItem(placement: .primaryAction) {
                     Button(L("L'aile des collections du monde", "The world collections wing", "El ala de las colecciones del mundo"),

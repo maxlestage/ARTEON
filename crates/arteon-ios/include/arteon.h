@@ -37,6 +37,10 @@ void arteon_taille(ArteonVisite *visite, uint32_t largeur, uint32_t hauteur);
 // La part de l'image (de 0 à 1) que l'interface couvre en haut et en bas.
 void arteon_bandes(ArteonVisite *visite, float haut, float bas);
 void arteon_aller(ArteonVisite *visite, uint32_t oeuvre);
+// Écrit dans `place` trois nombres : où est le visiteur sur le plan, en mètres (x vers l'est, z vers le
+// sud), et son cap en radians, tel qu'il regarde vers (sin, cos). Rend false, sans rien écrire, si la
+// visite est en panne.
+bool arteon_place(ArteonVisite *visite, float *place);
 
 // Ajoute une aile au musée, où sont accrochées `oeuvres` (`taille` octets de JSON) à la suite de ses
 // tableaux : [{"slug", "titre", "artiste", "annee", "image", "proportions"}], où `proportions` est la

@@ -116,6 +116,12 @@ impl Visite {
         }
     }
 
+    /// Où est le visiteur sur le plan, en mètres (x vers l'est, z vers le sud), et son cap en radians :
+    /// il regarde vers (sin, cos).
+    pub fn place(&self) -> [f32; 3] {
+        [self.visiteur.x, self.visiteur.z, self.visiteur.yaw]
+    }
+
     /// Une image de plus, `dt` secondes après la précédente. Rend l'œuvre regardée : le rang du
     /// tableau, ou le nombre de tableaux plus le rang de la sculpture.
     pub fn avancer(&mut self, dt: f32, moves: Moves) -> Option<usize> {

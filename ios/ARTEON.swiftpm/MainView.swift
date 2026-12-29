@@ -93,13 +93,6 @@ struct MainView: View {
                 exhibitionsPath.append(Route.exhibition(slug))
                 exhibitionsPath.append(Route.gallery(slug, work: nil))
             }
-        } else if target.hasPrefix("moteur:") {
-            // L'essai du nouveau moteur.
-            let slug = String(target.dropFirst(7))
-            if catalogue.exhibition(slug) != nil {
-                exhibitionsPath.append(Route.exhibition(slug))
-                exhibitionsPath.append(Route.engine(slug))
-            }
         } else if target == "jeu" {
             tab = .explore
             explorePath.append(Route.quiz)
@@ -174,24 +167,14 @@ struct RouteView: View {
             }
         case .gallery(let slug, let work):
             if let ex = catalogue.exhibition(slug) {
+                #if canImport(ArteonMoteur)
+                EngineView(exhibition: ex, work: work)
+                #else
                 GalleryView(exhibition: ex, work: work)
+                #endif
             } else {
                 missing
             }
-        case .engine(let slug):
-            #if canImport(ArteonMoteur)
-            if let ex = catalogue.exhibition(slug) {
-                EngineView(exhibition: ex)
-            } else {
-                missing
-            }
-            #else
-            if let ex = catalogue.exhibition(slug) {
-                GalleryView(exhibition: ex, work: nil)
-            } else {
-                missing
-            }
-            #endif
         case .artist(let name):
             ArtistView(catalogue: catalogue, name: name)
         case .timeline:

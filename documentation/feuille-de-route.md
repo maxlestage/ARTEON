@@ -75,9 +75,9 @@ Règles, pour chaque tâche :
   manuscrits peints et cartes, signées (Goya, Whistler, Audubon, Redouté, Anna Atkins, David Roberts). Les menus,
   les vues stéréoscopiques, les papiers et les œuvres sans auteur nommé sont laissés. Une catégorie de plus :
   « Cartes et plans » (28 décembre 2026).
-- [ ] La Yale University Art Gallery, par ses données liées CC0 : 222 945 fiches, dont environ 58 000 œuvres libres
-  d'après 2 000 fiches prises au hasard (estampes, orfèvrerie, textiles, antiques), récoltées par `yale.yml` en six
-  heures, puis chaque semaine. Cochée une fois la liste complète et sur `master`.
+- [x] La Yale University Art Gallery, par ses données liées CC0 (29 décembre 2026) : 222 945 fiches lues, 59 903
+  œuvres libres (estampes, orfèvrerie, textiles, antiques), récoltées par `yale.yml` en six heures, puis chaque
+  semaine.
 - [x] Le Smithsonian American Art Museum, par ses données ouvertes CC0 : 6 477 œuvres que Wikidata ne connaît pas,
   surtout des estampes, des dessins, des pastels et des photographies ; 107 artistes de plus, 44 037 dans l'annuaire (puis 44 109 après relecture des cas incertains)
   (28 décembre 2026).
@@ -218,7 +218,9 @@ créé que lorsqu'il a un premier usage réel, dans cet ordre :
   `wgpu` 31.0.1, à retirer avec la prochaine version.
 - [x] L'aile des collections du monde dans le nouveau moteur de l'application (28 décembre 2026) : jusqu'à 24 œuvres
   reçues des musées, accrochées pendant la visite ; vue sur l'iPhone simulé (Van Gogh, estampes japonaises).
-- [ ] Le nouveau moteur sur un vrai iPhone : l'essayer, puis le comparer à la galerie actuelle.
+- [x] Le nouveau moteur est la galerie 3D de l'application (29 décembre 2026, décidé par le titulaire) : pour les
+  57 expositions et leurs 582 œuvres, avec le plan (où l'on est), la liste des œuvres et l'ouverture devant une
+  œuvre. La galerie du site reste dans le menu, pour l'éditeur du musée et si le moteur ne démarre pas.
 - [ ] Alpha : une exposition, trois plateformes, un seul moteur.
 - [x] Flutter est retiré (28 décembre 2026, décidé par le titulaire) : aucun contenu ni écran n'existait que là.
   ARTEON n'a plus d'application Android ; le site y reste accessible. Le dossier est dans l'historique Git,

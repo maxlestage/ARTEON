@@ -213,6 +213,16 @@ mod pont {
     }
 
     /// # Safety
+    /// `visite` vient d'`arteon_ouvrir` ; `place` est nul ou reçoit trois nombres.
+    #[unsafe(no_mangle)]
+    pub unsafe extern "C" fn arteon_place(visite: *mut Visite, place: *mut f32) -> bool {
+        let Some(visite) = (unsafe { visite.as_mut() }) else { return false };
+        let Some(ici) = visite.faire(|v| v.place()).filter(|_| !place.is_null()) else { return false };
+        unsafe { std::ptr::copy_nonoverlapping(ici.as_ptr(), place, ici.len()) };
+        true
+    }
+
+    /// # Safety
     /// `visite` vient d'`arteon_ouvrir` ; `oeuvres` montre `taille` octets.
     #[unsafe(no_mangle)]
     pub unsafe extern "C" fn arteon_agrandir(visite: *mut Visite, oeuvres: *const u8, taille: usize) -> bool {

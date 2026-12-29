@@ -6,6 +6,8 @@ import SwiftUI
 struct FloorPlanView: View {
     let exhibition: Exhibition
     @Binding var selected: Int?
+    /// Où est le visiteur : x, z et son cap (il regarde vers sin, cos).
+    var visitor: [Float]?
 
     /// Le cadre du plan, en mètres, avec une marge.
     private var bounds: CGRect {
@@ -109,6 +111,20 @@ struct FloorPlanView: View {
                 Text("\(n)").font(.system(size: max(size, 9), weight: .bold, design: .serif)).foregroundStyle(ink.opacity(0.75)),
                 at: point(x, z)
             )
+        }
+        // Le visiteur : un point et la direction de son regard. Dans l'aile, qui n'est pas sur ce plan,
+        // on ne le montre pas.
+        if let visitor, visitor.count == 3, bounds.contains(CGPoint(x: Double(visitor[0]), y: Double(visitor[1]))) {
+            let at = point(Double(visitor[0]), Double(visitor[1]))
+            let heading = atan2(cos(Double(visitor[2])), sin(Double(visitor[2])))
+            var view = Path()
+            view.move(to: at)
+            view.addArc(center: at, radius: 26, startAngle: .radians(heading - 0.5), endAngle: .radians(heading + 0.5), clockwise: false)
+            view.closeSubpath()
+            context.fill(view, with: .color(.blue.opacity(0.35)))
+            let dot = Path(ellipseIn: CGRect(x: at.x - 7, y: at.y - 7, width: 14, height: 14))
+            context.fill(dot, with: .color(.blue))
+            context.stroke(dot, with: .color(.white), lineWidth: 2.5)
         }
         // L'entrée : une flèche vers l'intérieur.
         if let e = exhibition.entrance, e.count == 4 {

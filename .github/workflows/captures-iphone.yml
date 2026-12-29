@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       moteur:
-        description: "Seulement le nouveau moteur, et ses pannes"
+        description: "Seulement la galerie 3D, et ses pannes"
         type: boolean
         default: false
       sections:
@@ -120,16 +120,17 @@ jobs:
             ls -la captures; exit 0
           fi
           # Le nouveau moteur : une exposition de tableaux, puis des sculptures ; et ce qu'il dit s'il tombe.
-          name=12-moteur wait=25 shoot -ouvrir moteur:van-gogh
+          name=12-moteur wait=25 shoot -ouvrir 3d:van-gogh
           limit 60 xcrun simctl io "$udid" screenshot captures/iphone-13-moteur-plus-tard.png || true
-          name=14-moteur-sculptures wait=25 shoot -ouvrir moteur:smithsonian
+          name=14-moteur-sculptures wait=25 shoot -ouvrir 3d:smithsonian
+          name=18-moteur-plan wait=25 shoot -ouvrir 3d:van-gogh -plan YES
           # L'aile, une fois des œuvres du monde arrivées (la moisson se fait pendant que l'application est ouverte).
           name=15-moisson wait=120 shoot -ouvrir collections
-          name=16-moteur-aile wait=60 shoot -ouvrir moteur:van-gogh -aile YES
-          name=17-moteur-aile-japon wait=60 shoot -ouvrir moteur:estampes-japonaises -aile YES
+          name=16-moteur-aile wait=60 shoot -ouvrir 3d:van-gogh -aile YES
+          name=17-moteur-aile-japon wait=60 shoot -ouvrir 3d:estampes-japonaises -aile YES
           if [ "$MOTEUR" = true ]; then
             limit 30 xcrun simctl terminate "$udid" com.maxlestage.arteon 2>/dev/null || true
-            limit 60 xcrun simctl launch --console "$udid" com.maxlestage.arteon -ouvrir moteur:van-gogh > captures/moteur.txt 2>&1 || true
+            limit 60 xcrun simctl launch --console "$udid" com.maxlestage.arteon -ouvrir 3d:van-gogh > captures/moteur.txt 2>&1 || true
           fi
           cp ~/Library/Logs/DiagnosticReports/ARTEON*.ips captures/ 2>/dev/null || true
           if [ "$MOTEUR" = true ]; then ls -la captures; exit 0; fi
@@ -144,8 +145,6 @@ jobs:
           name=09-jeu shoot -ouvrir jeu
           name=10-collections wait=14 shoot -ouvrir collections
           name=11-collection-met wait=14 shoot -ouvrir collection:met
-          # La galerie actuelle en dernier : trop lourde pour le simulateur, elle ne se laisse plus fermer.
-          name=18-galerie-3d wait=60 shoot -ouvrir 3d:van-gogh
           ls -la captures
 
       - uses: actions/upload-artifact@v7

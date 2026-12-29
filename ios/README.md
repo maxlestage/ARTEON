@@ -44,9 +44,11 @@ propre serveur** : aucun service d'ARTEON n'est nécessaire.
 - **Collections du monde** : des centaines de milliers d'œuvres du domaine public, venues
   directement des collections ouvertes des musées (voir plus haut), par musée, par catégorie, par
   siècle ; dans la recherche, les favoris et les pages d'artistes.
-- **Galerie 3D** : celle du site (WebGL 2, écrite en Rust et compilée en WebAssembly),
-  servie par l'application elle-même à l'adresse `arteon://musee/…` : visite guidée ou
-  libre, plan, notices, ouverte devant l'œuvre choisie.
+- **Galerie 3D** : le moteur d'ARTEON 2.0 (Rust et Metal, `crates/arteon-ios`, `EngineView.swift`) :
+  visite guidée ou libre, plan, liste des œuvres, notices, aile des collections du monde,
+  ouverte devant l'œuvre choisie. La galerie du site (WebGL 2, servie par l'application à
+  l'adresse `arteon://musee/…`) reste dans son menu, avec l'éditeur du musée ; elle la
+  remplace dans Swift Playgrounds, où la bibliothèque du moteur n'est pas.
 - **Artistes** : les quelque 400 artistes, ateliers et cultures de A à Z (index sur le
   côté), chacun avec sa biographie à lire ou à écouter, toutes ses œuvres et ses
   expositions.

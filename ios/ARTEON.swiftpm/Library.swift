@@ -296,7 +296,8 @@ struct MuseumIndex: Sendable {
         let name = folded(theme)
         // « Les Lumières » ne sont pas la lumière, ni « Paris » un pari.
         guard name.count > 3, !name.hasSuffix("ss"), !["lumieres", "paris"].contains(name) else { return name }
-        for (many, one) in [("women", "woman"), ("horsemen", "horseman"), ("eaux", "eau"), ("aux", "al"), ("ales", "al")] where name.hasSuffix(many) {
+        let endings: KeyValuePairs = ["women": "woman", "horsemen": "horseman", "eaux": "eau", "aux": "al", "ales": "al"]
+        for (many, one) in endings where name.hasSuffix(many) {
             return name.dropLast(many.count) + one
         }
         return name.hasSuffix("s") ? String(name.dropLast()) : name

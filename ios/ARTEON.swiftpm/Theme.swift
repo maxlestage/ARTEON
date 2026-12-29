@@ -23,9 +23,8 @@ extension Exhibition {
 enum Route: Hashable {
     case exhibition(String)
     case work(WorkKey)
+    /// L'exposition en 3D, devant une œuvre si `work`.
     case gallery(String, work: String?)
-    /// La même exposition, dessinée par le nouveau moteur (EngineView).
-    case engine(String)
     case artist(String)
     case timeline
     case sections(SectionKind)

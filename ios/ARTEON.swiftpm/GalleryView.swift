@@ -1,7 +1,8 @@
 import SwiftUI
 import WebKit
 
-/// La galerie 3D de l'exposition (WebGL 2, écrite en Rust), en plein écran : visite
+/// La galerie 3D du site (WebGL 2, écrite en Rust), en plein écran. EngineView l'a remplacée ; elle reste
+/// dans son menu pour l'éditeur du musée, si le moteur ne démarre pas, et dans Swift Playgrounds : visite
 /// guidée ou libre, plan, notices ; ouverte devant une œuvre si `work`. La page, son
 /// WebAssembly et ses données sont embarqués et servis par l'application elle-même, à
 /// l'adresse `arteon://musee/…` (LocalServer.swift) : elle s'ouvre sans Internet.
