@@ -142,8 +142,10 @@ Règles, pour chaque tâche :
   bout à bout. Une recherche prend 16 à 34 ms, avec les mêmes résultats. Avec les listes du même jour :
   419 109 œuvres, 337 Mo ; avec le Met, la Finlande et le Smithsonian : 482 640 œuvres, 373 Mo ; avec le
   Rijksmuseum : 542 429 œuvres, 411 Mo.
-- [ ] Les notices des œuvres en allemand, italien et portugais : elles y sont encore en anglais (environ 3 millions
-  de signes par langue).
+- [x] La note de chaque œuvre (582) et ses thèmes (1 256 mots) en allemand, italien et portugais (29 décembre
+  2026).
+- [ ] Les longues notices en allemand, italien et portugais : elles y sont encore en anglais (environ 3 millions de
+  signes par langue).
 - [x] Les 44 catégories des collections et quatre textes des fiches (« né en »…) sont traduits en allemand, italien
   et portugais : ils s'affichaient en anglais. Un test le vérifie (28 décembre 2026).
 - [x] L'index se calcule par tranches sur tous les cœurs (28 décembre 2026) : 733 455 œuvres en 5,1 s au lieu de
@@ -172,8 +174,10 @@ créé que lorsqu'il a un premier usage réel, dans cet ordre :
   (`documentation/architecture.md`), 27 décembre 2026.
 - [x] Transformer le dépôt en espace de travail Cargo, sans déplacer le moteur actuel (27 décembre 2026 :
   45 tests passent, le site et sa version navigateur compilent).
-- [ ] `arteon-core` : les types et leurs tests. Faits et utilisés par le site : les langues, les années,
-  la règle du domaine public, les murs, les portes et les salles (`crates/arteon-core`). Restent les types des expositions, qui possèdent leurs données.
+- [x] `arteon-core` : les types et leurs tests : les langues, les années, la règle du domaine public, les murs, les
+  portes et les salles, utilisés par le site. Les expositions qui possèdent leurs données sont `File`
+  (`arteon-catalogue`) et `Musee` (`arteon-scene`), que lisent les trois plateformes ; les types figés du site
+  (`src/artworks.rs`) ne servent plus qu'à l'ancienne galerie et resteront avec elle (29 décembre 2026).
 - [x] `arteon-catalogue`, la lecture : les expositions, leurs cinq traductions et le plan de leurs salles,
   lus par ce crate dans `build.rs` ; les 409 fichiers produits pour le site sont restés identiques, octet
   pour octet (27 décembre 2026).

@@ -322,6 +322,14 @@ def compose():
                 c, d = valeurs(fr, "collection"), valeurs(autre, "collection") or valeurs(fr, "collection")
                 if c and d:
                     lieux[c].add(plie(d.split(" (")[0].replace("’", "'")))
+    # L'allemand, l'italien et le portugais ne donnent que des noms : leurs mots, cherchés dans tous les
+    # titres, tromperaient trop souvent. EN_PLUS choisit ceux qui servent.
+    ailleurs = defaultdict(set)
+    for langue in ("de", "it", "pt"):
+        for nom, liste in oeuvres(langue):
+            for fr, autre in zip(francais[nom], liste, strict=True):
+                for x, y in zip(valeurs(fr, "themes") or [], valeurs(autre, "themes") or []):
+                    ailleurs[plie(x)].add(" ".join(mots(y)))
     plus = {plie(k): v for k, v in EN_PLUS.items()}
     sans = {plie(k): set(groupe(v)) for k, v in SANS.items()}
     garde = {plie(k): set(groupe(v)) for k, v in QUAND_MEME.items()}
@@ -332,7 +340,7 @@ def compose():
         tous = set(noms) | set(groupe(ajout))
         interdits = (sans["*"] | sans.get(theme, set())) - garde.get(theme, set())
         dits = {m for m in tous if m in interdits or m.isdigit() or len(m) < 2}
-        sortie[theme] = {"n": sorted(set(noms) | {" ".join(mots(theme))}), "m": sorted(tous - dits)}
+        sortie[theme] = {"n": sorted(set(noms) | ailleurs[theme] | {" ".join(mots(theme))}), "m": sorted(tous - dits)}
     techniques = [
         {"cle": t[0], "fr": t[1], "en": t[2], "es": t[3], "de": t[4], "it": t[5], "pt": t[6],
          "mots": sorted(set(groupe(t[7]))), "sauf": sorted(set(groupe(t[8])) - set(groupe(t[7]))), "categories": t[9]}

@@ -117,11 +117,11 @@ function lireNotice(o) {
     if (!contenu) return;
     const e = texte.appendChild(document.createElement(nom));
     e.textContent = contenu;
-    if (nom === "h3") e.lang = langue;
+    if (nom === "h3" || classe === "note") e.lang = langue;
     if (classe) e.className = classe;
   };
   texte.replaceChildren();
-  // Les notices ne sont pas encore traduites en allemand, italien et portugais : elles y sont en anglais.
+  // Les longues notices ne sont pas encore traduites en allemand, italien et portugais : elles y sont en anglais.
   texte.lang = ["de", "it", "pt"].includes(langue) ? "en" : langue;
   $("titre-notice").textContent = o.title;
   ajouter("p", [o.artist_label ?? o.artist, o.year].filter(Boolean).join(", "));
