@@ -293,6 +293,7 @@ async function artiste(nom) {
       <p class="monde-note" id="catalogue-note">${note()}</p>
       ${enRoute ? `<p class="monde-chargement" id="catalogue-attente">${t(`Ses ${nombre(a.resume.n)} œuvres des collections du monde arrivent…`, `Their ${nombre(a.resume.n)} works from the world collections are on their way…`, `Sus ${nombre(a.resume.n)} obras de las colecciones del mundo están llegando…`)}</p>` : ""}
       <div class="monde-grille" id="catalogue-grille">${toutes.map((o) => o.html).join("")}</div></section>
+    <p><a class="button" href="${lienPage(`collections/#/artiste/${encodeURIComponent(nom)}`)}">${t("Toutes ses œuvres, en direct des musées →", "All their works, live from the museums →", "Todas sus obras, en directo de los museos →")}</a></p>
     <section class="monde-section" id="en-direct"><h2>${enDirect}</h2>
       <p class="monde-chargement">${t("Recherche de toutes ses œuvres libres de droits dans les musées du monde…", "Searching the world's museums for all their copyright-free works…", "Buscando todas sus obras libres de derechos en los museos del mundo…")}</p></section>`;
   // Mosaïque ou cartes : pour voir toutes ses œuvres d'un coup d'œil et choisir.

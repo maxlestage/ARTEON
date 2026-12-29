@@ -251,6 +251,7 @@ fn layout(
         .stylesheet(style_url())
         .head(r#"<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png"/>"#)
         .head(THEME_SCRIPT)
+        .head(version_script())
         .head(alternates)
         .body(
             header()
@@ -261,12 +262,22 @@ fn layout(
                     div()
                         .class("header-links")
                         .child(nav_link("/#expositions", t("Expositions", "Exhibitions", "Exposiciones"), current).class("header-quick"))
-                        .child(nav_link("/explorer/", t("Explorer", "Explore", "Explorar"), current).class("header-quick"))
+                        .child(nav_link("/collections", t("Explorer", "Explore", "Explorar"), current).class("header-quick"))
                         .child(burger_menu(current)),
                 ),
         )
         .body(page)
         .body(site_footer())
+}
+
+/// La version du site : une page restée ouverte passe d'elle-même à la suivante (public/direct/version.js).
+fn version_script() -> String {
+    let version = std::env::var("SITE_VERSION").unwrap_or_else(|_| "locale".to_owned());
+    let version: String = version.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').collect();
+    format!(
+        r#"<meta name="arteon-version" content="{version}" data-texte="{}"/><script type="module" src="/direct/version.js"></script>"#,
+        t("Le musée vient d'être mis à jour", "The museum has just been updated", "El museo acaba de actualizarse")
+    )
 }
 
 /// L'adresse publique du site (`SITE_URL`, Heroku par défaut) : les images de partage y
@@ -816,7 +827,9 @@ async fn live_collections(_req: Request) -> Page {
             ("musees", t("# musées", "# museums", "# museos")),
             ("suspendre", t("Suspendre", "Pause", "Suspender")),
             ("reprendre", t("Reprendre", "Resume", "Reanudar")),
-            ("oeuvres", t("# œuvres", "# works", "# obras")),
+            ("tout", t("Tout voir (#)", "See all (#)", "Ver todo (#)")),
+        ("plus", t("Voir plus d'artistes", "See more artists", "Ver más artistas")),
+        ("oeuvres", t("# œuvres", "# works", "# obras")),
             ("encore", t("d'autres arrivent…", "more are arriving…", "llegan más…")),
             ("rien", t("Aucune œuvre ne répond à cette recherche.", "No work matches this search.", "Ninguna obra responde a esta búsqueda.")),
             ("recherche", t("Recherche : #", "Search: #", "Búsqueda: #")),
@@ -864,6 +877,14 @@ async fn live_collections(_req: Request) -> Page {
             div()
                 .class("monde-direct-accueil")
                 .child(block(t("Par catégorie", "By category", "Por categoría"), "monde-direct-categories puces"))
+                .child(block(t("Les thèmes", "Themes", "Los temas"), "monde-direct-themes puces"))
+                .child(
+                    section()
+                        .child(h2().class("section-title").text(t("Les artistes", "Artists", "Los artistas")).child(span().class("monde-direct-n monde-direct-n-artistes")))
+                        .child(div().class("monde-direct-artistes puces")),
+                )
+                .child(p().child(a().class("chip").href(u("/explorer/")).text(t("Les biographies, le jeu et la chronologie →", "Biographies, the game and the timeline →", "Las biografías, el juego y la cronología →"))).class("puces"))
+                .child(block(t("Les techniques", "Techniques", "Las técnicas"), "monde-direct-techniques puces"))
                 .child(block(t("Par siècle", "By century", "Por siglo"), "monde-direct-siecles puces"))
                 .child(block(t("Les musées", "The museums", "Los museos"), "monde-direct-musees")),
         )
@@ -874,6 +895,7 @@ async fn live_collections(_req: Request) -> Page {
                 .child(a().class("monde-direct-retour").href("#").text(t("← Toutes les collections", "← All the collections", "← Todas las colecciones")))
                 .child(h2().class("section-title monde-direct-titre"))
                 .child(p().class("monde-direct-lieu"))
+                .child(div().class("monde-direct-trouves puces"))
                 .child(p().class("monde-direct-compte").attr("aria-live", "polite"))
                 .child(div().class("monde-direct-grille"))
                 .child(div().class("monde-direct-suite").attr("aria-hidden", "true")),
@@ -956,23 +978,32 @@ async fn home(_req: Request) -> Page {
             section()
                 .class("stats")
                 .child(div().class("stat reveal").child(strong().text(EXHIBITIONS.len().to_string())).child(span().text(t("expositions", "exhibitions", "exposiciones"))))
-                .child(div().class("stat reveal").child(strong().attr("data-direct", "oeuvres").text(embellir::nombre(works, lang()))).child(span().text(t("œuvres", "works", "obras"))))
-                .child(div().class("stat reveal").child(strong().text(embellir::nombre(artist_count(), lang()))).child(span().text(t("artistes", "artists", "artistas"))))
-                .child(div().class("stat reveal").child(strong().text(rooms.to_string())).child(span().text(t("salles en 3D", "rooms in 3D", "salas en 3D")))),
+                .child(div().class("stat reveal").child(strong().attr("data-direct", "oeuvres").attr("data-valeur", works.to_string()).text(embellir::nombre(works, lang()))).child(span().text(t("œuvres", "works", "obras"))))
+                .child(div().class("stat reveal").child(strong().attr("data-direct", "artistes").attr("data-valeur", artist_count().to_string()).text(embellir::nombre(artist_count(), lang()))).child(span().text(t("artistes", "artists", "artistas"))))
+                .child(div().class("stat reveal").child(strong().text(rooms.to_string())).child(span().text(t("salles en 3D", "rooms in 3D", "salas en 3D"))))
+                .child(div().class("stat reveal").child(strong().attr("data-direct", "musees").text("153")).child(span().text(t("musées du monde", "museums of the world", "museos del mundo")))),
         )
-        // Le nombre d'œuvres monte tout seul avec les collections du monde (public/direct/accueil.js).
+        // Les œuvres arrivent des musées sous les yeux, et les chiffres montent (public/direct/accueil.js).
         .child(
             a().href(u("/collections")).class("direct-lien").child(
                 direct_bar(t("Les collections du monde, en direct", "World collections, live", "Colecciones del mundo, en directo"))
                     .id("direct")
                     .attr("data-oeuvres", works.to_string())
                     .attr("data-textes", direct_texts(&[
+                        ("cherche", t("Recherche dans les collections : #…", "Searching the collections: #…", "Buscando en las colecciones: #…")),
+                        ("trouvees", t("Trouvées : # (# œuvres)", "Found: # (# works)", "Encontradas: # (# obras)")),
                         ("arrivees", t("# œuvres arrivées depuis votre dernière visite", "# works have arrived since your last visit", "# obras llegadas desde su última visita")),
-                        ("musees", t("En direct de # musées", "Live from # museums", "En directo de # museos")),
-                        ("jour", t("Dernières œuvres reçues le #", "Latest works received on #", "Últimas obras recibidas el #")),
                         ("horsligne", t("Hors ligne : les œuvres du monde reviendront avec la connexion", "Offline: the works of the world will be back with the connection", "Sin conexión: las obras del mundo volverán con la red")),
                     ], false)),
             ),
+        )
+        .child(
+            section()
+                .id("fil")
+                .class("fil")
+                .attr("hidden", "")
+                .attr("aria-label", t("Des œuvres qui arrivent des musées", "Works arriving from the museums", "Obras que llegan de los museos"))
+                .child(div().class("fil-rail")),
         )
         .child({
             let current: Vec<&'static Exhibition> = exhibitions().iter().filter(|e| e.ephemeral).collect();

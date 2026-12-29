@@ -36,7 +36,7 @@ else
 fi
 
 echo "-----> Les musées de la page en direct"
-python3 outils/moisson.py public/direct/moisson.json || echo "       (elle lira ceux du dépôt)"
+python3 outils/direct.py public/direct || echo "       pas de page en direct cette fois"
 
 echo "-----> Le serveur"
 cargo build --release --bin arteon

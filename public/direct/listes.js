@@ -24,6 +24,12 @@ export async function lirePlan() {
   return { musees: [...musees.values()].filter((m) => m.etat && m.lots?.length === 1), regles: ici ?? {} };
 }
 
+/** Les thèmes, les techniques et les autres noms des artistes (outils/direct.py). */
+export async function lireSections() {
+  const [sections, alias] = await Promise.all(["sections.json", "alias.json"].map((f) => lire(new URL(f, import.meta.url), { cache: "no-cache" }).catch(() => null)));
+  return { themes: sections?.themes ?? [], techniques: sections?.techniques ?? [], alias: alias ?? {} };
+}
+
 /** Ce que disent les listes d'elles-mêmes : pour chaque musée, son nombre d'œuvres, sa date et l'empreinte
  * de son contenu. */
 export async function lireEtats(plan) {
@@ -166,6 +172,71 @@ export async function completer(o, m) {
   const grande = remplir(m.fiche.grande, v);
   return { ...o, technique: v.technique || o.technique, mesures: v.mesures ?? "", texte: v.texte ?? "",
     grande: grande && !grande.includes("{") ? grande : o.grande, page: v.page || o.page };
+}
+
+// ─── Les sections ───────────────────────────────────────────────────────
+
+const enMots = (texte) => plier(texte).split(/[^a-z0-9\u0080-\uffff]+/).filter(Boolean);
+
+/** Des mots et des suites de mots (« still life », « ^or » : au début), cherchés tous à la fois. */
+class Table {
+  racine = new Map();
+  ajouter(mots, valeur) {
+    let noeud = this.racine;
+    const suite = enMots(mots);
+    if (mots.startsWith("^") && suite.length) suite[0] = `^${suite[0]}`;
+    suite.forEach((m, i) => {
+      if (!noeud.has(m)) noeud.set(m, { valeurs: [], suite: null });
+      const n = noeud.get(m);
+      if (i === suite.length - 1) { if (!n.valeurs.includes(valeur)) n.valeurs.push(valeur); } else noeud = n.suite ??= new Map();
+    });
+  }
+  chercher(mots, trouve) {
+    for (let i = 0; i < mots.length; i++) {
+      for (const debut of i ? [mots[i]] : [mots[0], `^${mots[0]}`]) {
+        let n = this.racine.get(debut);
+        for (let j = i + 1; n; j++) {
+          for (const v of n.valeurs) trouve.add(v);
+          n = n.suite?.get(mots[j]);
+        }
+      }
+    }
+    return trouve;
+  }
+}
+
+/** Range une œuvre dans les thèmes (son titre et son origine) et dans les techniques, comme l'application
+ * (ios/ARTEON.swiftpm/Sections.swift). */
+export function sectionneur({ themes, techniques }) {
+  const parTheme = new Table(), oui = new Table(), non = new Table(), parCategorie = new Map(), deja = new Map();
+  themes.forEach((t, i) => t.m.forEach((m) => parTheme.ajouter(m, i)));
+  techniques.forEach((t, i) => {
+    t.mots.forEach((m) => oui.ajouter(m, i));
+    t.sauf.forEach((m) => non.ajouter(m, i));
+    t.categories.forEach((c) => parCategorie.set(c, [...(parCategorie.get(c) ?? []), i]));
+  });
+  return {
+    themes: (o) => parTheme.chercher(enMots(`${o.titre} ${o.origine}`), new Set()),
+    techniques(o) {
+      if (!o.technique) return parCategorie.get(o.categorie) ?? [];
+      if (!deja.has(o.technique)) {
+        if (deja.size > 20000) deja.clear();
+        const mots = enMots(o.technique), trouve = oui.chercher(mots, new Set());
+        if (trouve.size) for (const i of non.chercher(mots, new Set())) trouve.delete(i);
+        deja.set(o.technique, [...trouve]);
+      }
+      return deja.get(o.technique);
+    },
+  };
+}
+
+/** La clé d'un artiste, la même que dans Explorer et l'application : « Rembrandt van Rijn » et
+ * « Rembrandt » ne font qu'un. */
+export function cleArtiste(nom, alias) {
+  const m = /^(.+?)\s*\((.+)\)$/.exec(nom.trim());
+  const n = m ? (plier(m[2]).includes(plier(m[1]).split(/\s+/)[0]) ? m[2] : m[1]) : nom;
+  const cle = plier(n).replace(/[-‐–'’.,]/g, " ").replace(/\s+/g, " ").trim();
+  return alias[cle] ?? cle;
 }
 
 /** Les adresses des morceaux de la liste d'un musée de `n` œuvres. */

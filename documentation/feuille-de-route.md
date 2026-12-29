@@ -259,4 +259,10 @@ créé que lorsqu'il a un premier usage réel, dans cet ordre :
   branche `listes` dans le navigateur (899 299 œuvres libres de 153 musées), les garde, et ne redemande que celles qui
   ont changé ; le nombre d'œuvres de l'accueil monte de même (`public/direct/`).
 
+- [x] L'accueil vivant (29 décembre 2026) : d'autres tableaux à chaque ouverture, qui se retournent l'un après l'autre ;
+  un fil d'œuvres qui arrivent des musées ; des chiffres qui montent. Artistes, thèmes, techniques et siècles se
+  comptent en direct dans `/collections` (69 163 artistes).
+- [x] Le site entier se republie chaque jour et dès que les listes sont refaites, avec les expositions de la semaine ;
+  une page ouverte passe d'elle-même à la nouvelle version (`public/direct/version.js`).
+
 Ensuite : Studio, chronologie du monde, communauté, éducation et conservation.

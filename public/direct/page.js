@@ -1,6 +1,7 @@
 // La page « Collections du monde, en direct » : les œuvres arrivent des listes des musées (ouvrier.js) et
 // la page se remplit sous les yeux, comme l'application iPhone. Les vues sont dans l'adresse :
-// #/musee/louvre, #/categorie/Peinture, #/siecle/19, #/cherche/van%20gogh.
+// #/musee/louvre, #/artiste/Claude%20Monet, #/theme/nuit, #/technique/pastel, #/categorie/Peinture,
+// #/siecle/19, #/cherche/van%20gogh.
 
 import { completer, INCONNU, lirePlan } from "./listes.js";
 
@@ -29,7 +30,7 @@ const demander = (demande, reste) => new Promise((ok, non) => {
 
 // ─── Les noms, dans la langue de la page ────────────────────────────────
 
-const romain = (n) => [["X", 10], ["IX", 9], ["V", 5], ["IV", 4], ["I", 1]].reduce((t, [l, v]) => { while (n >= v) { t += l; n -= v; } return t; }, "");
+const romain = (n) => [["C", 100], ["XC", 90], ["L", 50], ["XL", 40], ["X", 10], ["IX", 9], ["V", 5], ["IV", 4], ["I", 1]].reduce((t, [l, v]) => { while (n >= v) { t += l; n -= v; } return t; }, "");
 const SIECLES = {
   fr: (n) => `${romain(n)}${n === 1 ? "ᵉʳ" : "ᵉ"} siècle`, es: (n) => `siglo ${romain(n)}`, it: (n) => `${romain(n)} secolo`, pt: (n) => `século ${romain(n)}`,
   de: (n) => `${n}. Jahrhundert`, en: (n) => `${n}${n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th"} century`,
@@ -58,6 +59,7 @@ function nomVille(ville) {
 // ─── Le bandeau ─────────────────────────────────────────────────────────
 
 let musees = new Map(), etat = null, plan = null;
+const noms = { theme: new Map(), technique: new Map() };
 
 function bandeau() {
   const b = $(".direct"), attend = Math.max(etat.attendues, etat.recues);
@@ -76,13 +78,15 @@ function bandeau() {
 // ─── Les vues ───────────────────────────────────────────────────────────
 
 function lireVue() {
-  const [, type, brute] = /^#\/(musee|categorie|siecle|cherche)\/(.+)$/.exec(location.hash) ?? [];
+  const [, type, brute] = /^#\/(musee|artiste|theme|technique|categorie|siecle|cherche)\/(.+)$/.exec(location.hash) ?? [];
   if (!type) return null;
   const valeur = decodeURIComponent(brute);
   return type === "siecle" ? { siecle: Number(valeur) } : type === "cherche" ? { texte: valeur } : { [type]: valeur };
 }
 const adresse = (type, valeur) => `#/${type}/${encodeURIComponent(valeur)}`;
-const titreDe = (vue) => (vue.musee ? musees.get(vue.musee)?.nom ?? vue.musee : vue.categorie ? nomCategorie(vue.categorie)
+const majuscule = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+const titreDe = (vue) => (vue.musee ? musees.get(vue.musee)?.nom ?? vue.musee : vue.artiste ? vue.artiste
+  : vue.theme || vue.technique ? majuscule(noms[vue.theme ? "theme" : "technique"].get(vue.theme ?? vue.technique) ?? "") : vue.categorie ? nomCategorie(vue.categorie)
   : vue.siecle != null ? nomSiecle(vue.siecle) : dire("recherche", nomArtiste(vue.texte)));
 
 const images = new IntersectionObserver((vues) => {
@@ -139,6 +143,12 @@ function afficher() {
   $(".monde-direct-titre").textContent = titreDe(vue);
   $(".monde-direct-lieu").replaceChildren(...(m ? [nomVille(m.ville), " · ", el("a", { href: m.site, rel: "noopener", target: "_blank" }, new URL(m.site).host)] : []));
   $(".monde-direct-grille").replaceChildren();
+  // Une recherche montre aussi les artistes de ce nom.
+  const trouves = $(".monde-direct-trouves"), cherchee = vue.texte;
+  trouves.replaceChildren();
+  if (cherchee) demander("chercherArtistes", { texte: cherchee, n: 8 }).then((r) => {
+    if (vue?.texte === cherchee) trouves.replaceChildren(...r.artistes.map((a) => el("a", { class: "chip", href: adresse("artiste", a.nom) }, `${a.nom} `, el("span", {}, nombre(a.n)))));
+  });
   montrables.clear();
   $(".monde-direct-compte").textContent = "";
   total = 0;
@@ -158,11 +168,44 @@ function puce(conteneur, type, valeur, nom, n, ordre) {
   p.lastChild.textContent = nombre(n);
   p.style.order = ordre;
   p.hidden = !n;
+  return p;
+}
+
+/** Une section dont on ne montre que le début, tant qu'on ne demande pas le reste. */
+const MONTREES = 40;
+const ouvertes = new Set();
+function section(type, liste) {
+  const conteneur = $(`.monde-direct-${type}s`), rangees = liste.filter(([, , n]) => n > 0).sort((a, b) => b[2] - a[2]);
+  const tout = ouvertes.has(type) || rangees.length <= MONTREES + 5, vues = tout ? rangees : rangees.slice(0, MONTREES);
+  const gardees = new Set(vues.map(([valeur, nom, n], i) => puce(conteneur, type, valeur, nom, n, i)));
+  for (const p of conteneur.querySelectorAll("a")) p.hidden = !gardees.has(p);
+  let bouton = conteneur.querySelector("button");
+  bouton ??= conteneur.appendChild(el("button", { class: "chip", type: "button", onclick: () => { ouvertes.add(type); tableaux(); } }));
+  bouton.textContent = dire("tout", nombre(rangees.length));
+  bouton.style.order = 1e6;
+  bouton.hidden = tout;
+}
+
+let artistesLe = 0;
+async function artistes() {
+  if (Date.now() - artistesLe < 2500 && etat.enCours) return;
+  artistesLe = Date.now();
+  $(".monde-direct-n-artistes").textContent = nombre(etat.nArtistes);
+  const { artistes: liste } = await demander("chercherArtistes", { n: ouvertes.has("artiste") ? 1000 : MONTREES });
+  const conteneur = $(".monde-direct-artistes");
+  const gardes = new Set(liste.map((a, i) => puce(conteneur, "artiste", a.nom, a.nom, a.n, i)));
+  for (const p of conteneur.querySelectorAll("a")) p.hidden = !gardes.has(p);
+  let bouton = conteneur.querySelector("button");
+  bouton ??= conteneur.appendChild(el("button", { class: "chip", type: "button", onclick: () => { ouvertes.add("artiste"); artistesLe = 0; artistes(); } }, textes.plus));
+  bouton.style.order = 1e6;
+  bouton.hidden = ouvertes.has("artiste") || liste.length < MONTREES;
 }
 
 const cartes = new Map();
 function tableaux() {
   if (!etat) return;
+  for (const type of ["theme", "technique"]) section(type, Object.entries(etat[`${type}s`]).map(([cle, n]) => [cle, noms[type].get(cle) ?? cle, n]));
+  artistes();
   for (const [c, n] of Object.entries(etat.categories)) puce($(".monde-direct-categories"), "categorie", c, nomCategorie(c), n, -n);
   for (const [s, n] of Object.entries(etat.siecles)) puce($(".monde-direct-siecles"), "siecle", s, nomSiecle(Number(s)), n, Number(s));
   for (const [cle, m] of musees) {
@@ -201,7 +244,7 @@ async function ouvrirFiche(o) {
   remplir(o);
   d.replaceChildren(el("button", { class: "monde-direct-fermer", type: "button", "aria-label": textes.fermer, onclick: () => d.close() }, "✕"), image,
     el("div", { class: "monde-direct-cartel" }, el("h2", {}, o.titre || textes.sansTitre),
-      el("p", {}, el("a", { href: adresse("cherche", o.artiste), onclick: () => d.close() }, nomArtiste(o.artiste)), o.date ? `, ${o.date}` : ""),
+      el("p", {}, el(o.artiste === INCONNU ? "span" : "a", { href: adresse("artiste", o.artiste), onclick: () => d.close() }, nomArtiste(o.artiste)), o.date ? `, ${o.date}` : ""),
       plus, el("p", { class: "muted" }, `${m.nom}, ${nomVille(m.ville)}`), lien, el("p", { class: "muted" }, langue === "fr" ? m.licence : textes.libre)));
   d.showModal();
   plan ??= lirePlan();
@@ -219,6 +262,8 @@ ouvrier.onmessage = ({ data }) => {
     data.erreur ? non?.(new Error(data.erreur)) : ok?.(data.reponse);
   } else if (data.type === "musees") {
     musees = new Map(data.musees.map((m) => [m.cle, m]));
+    noms.theme = new Map(data.themes.map((t) => [t.cle, t[langue]]));
+    noms.technique = new Map(data.techniques.map((t) => [t.cle, t[langue]]));
     if (lireVue()) afficher();
   } else if (data.type === "panne") {
     $(".direct").dataset.etat = "horsligne";
@@ -227,6 +272,10 @@ ouvrier.onmessage = ({ data }) => {
   } else if (data.type === "etat") {
     etat = data;
     bandeau();
+    // L'accueil montre les mêmes chiffres (accueil.js).
+    if (!etat.enCours && !etat.pause) {
+      try { localStorage.setItem("arteon-chiffres", JSON.stringify({ oeuvres: etat.recues, artistes: etat.nArtistes, attendues: etat.attendues })); } catch { /* navigation privée */ }
+    }
     if (!vue) return tableaux();
     // Une grille presque vide se remplit à mesure ; une grille pleine ne bouge pas sous les yeux, seul son compte monte.
     if (montrees < 60) suite(true);

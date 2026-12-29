@@ -1,8 +1,8 @@
 # Publie le site sur GitHub Pages : les expositions en six langues, la galerie 3D du nouveau moteur et
 # les collections du monde.
 #
-# Il part à chaque push sur master qui touche au site, chaque lundi pour les nouvelles œuvres, et à la
-# demande : Actions → « Publier le site » → Run workflow.
+# Il part à chaque push sur master qui touche au site, chaque jour, dès que les listes des musées sont refaites
+# (« Listes Wikidata », « Liste du Met »…), et à la demande : Actions → « Publier le site » → Run workflow.
 #
 # Une seule fois, dans le dépôt : Settings → Pages → Source : « GitHub Actions ».
 name: Publier le site
@@ -23,7 +23,11 @@ on:
       - "Cargo.*"
       - ".github/workflows/site.yml"
   schedule:
-    - cron: "17 5 * * 1"
+    - cron: "17 5 * * *"
+  workflow_run:
+    workflows: ["Listes Wikidata", "Liste du Met", "Liste du Rijksmuseum", "Liste de Yale"]
+    branches: [master]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -40,6 +44,7 @@ env:
 jobs:
   construire:
     name: Construire
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
@@ -71,6 +76,43 @@ jobs:
             | tar -xz --strip-components=1 -C "$HOME/.cargo/bin"
           python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow
 
+      # « En ce moment dans les musées du monde » : des expositions refaites chaque semaine (outils/ephemeres.py),
+      # les mêmes que dans pages.yml, dont elles partagent le cache.
+      - name: La semaine et le jour (pour les clés des caches)
+        id: date
+        run: |
+          echo "semaine=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+          echo "jour=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache/restore@v6
+        id: ephemeres
+        with:
+          path: |
+            expositions/ephemere-*.toml
+            expositions/traductions/*/ephemere-*.toml
+            public/tableaux/ephemere-*
+          key: ephemeres-v3-${{ steps.date.outputs.semaine }}
+
+      - name: Les expositions de la semaine
+        run: |
+          if [ "${{ steps.ephemeres.outputs.cache-hit }}" != true ]; then
+            timeout 1200 python3 outils/ephemeres.py || echo "pas d'exposition de la semaine cette fois"
+          fi
+          if ! cargo check --quiet --locked --lib; then
+            echo "::warning::les expositions de la semaine ne se compilent pas : elles sont retirées"
+            rm -rf expositions/ephemere-*.toml expositions/traductions/*/ephemere-*.toml public/tableaux/ephemere-*
+          fi
+
+      - uses: actions/cache/save@v6
+        if: steps.ephemeres.outputs.cache-hit != 'true' && hashFiles('expositions/ephemere-*.toml') != ''
+        continue-on-error: true
+        with:
+          path: |
+            expositions/ephemere-*.toml
+            expositions/traductions/*/ephemere-*.toml
+            public/tableaux/ephemere-*
+          key: ephemeres-v3-${{ steps.date.outputs.semaine }}
+
       - name: La galerie 3D (nouveau moteur)
         run: outils/visite.sh --site visite
 
@@ -84,8 +126,13 @@ jobs:
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
           SITE_URL: ${{ steps.pages.outputs.base_url }}
+          # Change à chaque publication : les pages ouvertes passent d'elles-mêmes à la nouvelle.
+          SITE_VERSION: ${{ github.run_id }}-${{ github.run_attempt }}
         run: |
-          python3 outils/moisson.py public/direct/moisson.json
+          python3 outils/direct.py public/direct
+          mkdir -p "$RUNNER_TEMP/listes"
+          git fetch --quiet --depth 1 origin listes && git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/listes"
+          node outils/chiffres.mjs "$RUNNER_TEMP/listes" public/direct/chiffres.json
           cargo run --locked --release -- export dist
           python3 outils/partage.py dist "$SITE_URL"
 
@@ -96,15 +143,32 @@ jobs:
           key: site-collections-${{ github.run_id }}
           restore-keys: site-collections-
 
+      # La dernière moisson : un changement du site se publie avec elle, en quelques minutes, sans attendre les musées.
+      - uses: actions/cache/restore@v6
+        with:
+          path: target/monde-garde
+          key: site-moisson-${{ github.run_id }}
+          restore-keys: site-moisson-
+
       # Un musée qui ne répond pas est sauté ; sans aucune œuvre, le site se publie sans elles.
       - name: Les collections du monde
+        id: moisson
         continue-on-error: true
         timeout-minutes: 40
         run: |
-          minutes=${{ github.event_name == 'schedule' && 15 || 5 }}
-          python3 outils/collections_monde.py --total 50000 --minutes $minutes --minutes-reserve $minutes --sans-grandes \
-            --sortie target/monde --cache target/collections-cache
-          rm -rf target/collections-cache/grandes-*
+          mkdir -p target/monde
+          if [ "${{ github.event_name }}" = push ] && [ -s target/monde-garde/collections.json ]; then
+            cp target/monde-garde/*.json target/monde/
+          else
+            # La grande moisson, le lundi ; juste après un changement du site, la plus courte.
+            if [ "${{ github.event_name }}" = push ]; then minutes=2; elif [ "$(date -u +%u)" = 1 ]; then minutes=15; else minutes=5; fi
+            python3 outils/collections_monde.py --total 50000 --minutes $minutes --minutes-reserve $minutes --sans-grandes \
+              --sortie target/monde --cache target/collections-cache
+            rm -rf target/collections-cache/grandes-* target/monde-garde
+            mkdir -p target/monde-garde
+            cp target/monde/*.json target/monde-garde/
+            echo "neuve=1" >> "$GITHUB_OUTPUT"
+          fi
           # La place qui reste sous le gigaoctet de GitHub Pages, les données (150 Mo) mises à part : environ
           # 8 Ko par vignette. Les autres vignettes viennent du musée.
           reste=$(( 950 - 150 - $(du -sm --apparent-size dist | cut -f1) ))
@@ -112,16 +176,19 @@ jobs:
           echo "$ARTEON_VIGNETTES vignettes au plus sur le site"
           python3 outils/monde_web.py target/monde target/collections-cache/vignettes dist
 
-      # Une fois par jour au plus : chaque cache pèse lourd.
-      - name: Le jour (pour la clé du cache)
-        id: jour
-        run: echo "jour=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/save@v6
+        if: steps.moisson.outputs.neuve == '1'
+        continue-on-error: true
+        with:
+          path: target/monde-garde
+          key: site-moisson-${{ github.run_id }}
 
+      # Une fois par jour au plus : chaque cache pèse lourd.
       - uses: actions/cache/save@v6
         continue-on-error: true
         with:
           path: target/collections-cache
-          key: site-collections-${{ steps.jour.outputs.jour }}
+          key: site-collections-${{ steps.date.outputs.jour }}
 
       - name: Vérifier avant de publier
         env:

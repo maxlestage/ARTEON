@@ -25,7 +25,7 @@ def main():
             manque.append(chemin)
 
     for f in ("index.html", "404.html", ".nojekyll", "style.css", "manifest.webmanifest", "sw.js", "pkg/arteon.js", "pkg/arteon_bg.wasm",
-              "direct/page.js", "direct/moisson.json", *(f"{l}collections/index.html" for l in LANGUES),
+              "direct/page.js", *(f"direct/{f}.json" for f in ("moisson", "sections", "alias", "version")), *(f"{l}collections/index.html" for l in LANGUES),
               "visite/index.html", "visite/arteon_web.js", "visite/arteon_web_bg.wasm"):
         fichier(f)
     if manque:

@@ -5,16 +5,19 @@
 // dans le cache, où les listes restent d'une visite à l'autre (compressées). Une liste n'est
 // retéléchargée que si son contenu a changé.
 
-import { classeur, lireEtats, lirePlan, morceaux, oeuvre, plier, siecle } from "./listes.js";
+import { classeur, cleArtiste, INCONNU, lireEtats, lirePlan, lireSections, morceaux, oeuvre, plier, sectionneur, siecle } from "./listes.js";
 
 const CACHE = "arteon-listes-1";
 // Les listes demandées en même temps.
 const ENSEMBLE = 3;
-let plan, ranger, musees;
+let plan, ranger, musees, sections, tables;
 /** Les listes connues, et leurs morceaux déjà lus. */
 let etats = new Map();
 const lots = new Map();
-const comptes = { musees: new Map(), categories: new Map(), siecles: new Map() };
+const comptes = { musees: new Map(), categories: new Map(), siecles: new Map(), themes: new Map(), techniques: new Map() };
+/** Les artistes : leur rang d'après leur clé, et, par rang, leur nom et leur nombre d'œuvres. */
+const rangs = new Map(), artistes = [];
+let nArtistes = 0;
 let recues = 0, file = [], actifs = 0, pause = false, dernier = null, depuis = 0;
 
 const ajouter = (carte, cle, n = 1) => carte.set(cle, (carte.get(cle) ?? 0) + n);
@@ -57,7 +60,27 @@ function compter(lot, sens) {
   for (let i = 0; i < lot.n; i++) {
     ajouter(comptes.categories, lot.categories[lot.c[i]], sens);
     if (lot.y[i]) ajouter(comptes.siecles, siecle(lot.y[i]), sens);
+    const a = artistes[lot.a[i]];
+    if (a) {
+      const avant = a.n;
+      a.n += sens;
+      nArtistes += (a.n > 0) - (avant > 0);
+    }
   }
+  for (const nom of ["themes", "techniques"]) for (const [t, liste] of lot[nom]) ajouter(comptes[nom], t, sens * liste.length);
+}
+
+function rangArtiste(nom) {
+  const cle = cleArtiste(nom, sections.alias);
+  if (!rangs.has(cle)) { rangs.set(cle, artistes.length); artistes.push({ cle, nom, n: 0 }); }
+  return rangs.get(cle);
+}
+
+/** Pour chaque thème (ou technique), le rang de ses œuvres dans le morceau. */
+function parSection(oeuvres, trouver) {
+  const listes = new Map();
+  oeuvres.forEach((o, i) => { for (const t of trouver(o)) if (listes.has(t)) listes.get(t).push(i); else listes.set(t, [i]); });
+  return new Map([...listes].map(([t, l]) => [t, Uint32Array.from(l)]));
 }
 
 function garder(lot, oeuvres) {
@@ -65,6 +88,9 @@ function garder(lot, oeuvres) {
   lot.y = Int32Array.from(oeuvres, (o) => o.annee ?? 0);
   lot.categories = [...new Set(oeuvres.map((o) => o.categorie))];
   lot.c = Uint8Array.from(oeuvres, (o) => lot.categories.indexOf(o.categorie));
+  lot.a = Int32Array.from(oeuvres, (o) => (o.artiste === INCONNU ? -1 : rangArtiste(o.artiste)));
+  lot.themes = parSection(oeuvres, tables.themes);
+  lot.techniques = parSection(oeuvres, tables.techniques);
   // Une ligne par œuvre : « titre artiste », sans accents ni majuscules.
   lot.texte = oeuvres.map((o) => plier(`${o.titre} ${o.artiste}`).replace(/\s+/g, " ")).join("\n");
   compter(lot, 1);
@@ -77,7 +103,9 @@ function annoncer(tout) {
     annonce = null;
     postMessage({ type: "etat", recues, attendues: [...etats.values()].reduce((s, e) => s + e.oeuvres, 0), enCours: actifs + file.length > 0,
       pause, dernier, musees: Object.fromEntries(comptes.musees), categories: Object.fromEntries(comptes.categories),
-      siecles: Object.fromEntries(comptes.siecles) });
+      siecles: Object.fromEntries(comptes.siecles), nArtistes,
+      themes: Object.fromEntries([...comptes.themes].map(([i, n]) => [sections.themes[i].cle, n])),
+      techniques: Object.fromEntries([...comptes.techniques].map(([i, n]) => [sections.techniques[i].cle, n])) });
   };
   clearTimeout(annonce);
   if (tout) envoyer();
@@ -138,6 +166,13 @@ async function oublier() {
 /** Le rang des œuvres d'un morceau qui répondent à la vue, dans l'ordre. */
 function* trouver(lot, vue) {
   if (vue.musee && lot.musee !== vue.musee) return;
+  for (const nom of ["themes", "techniques"]) {
+    if (vue[nom] !== undefined) { yield* lot[nom].get(vue[nom]) ?? []; return; }
+  }
+  if (vue.artiste !== undefined) {
+    for (let i = 0; i < lot.n; i++) if (lot.a[i] === vue.artiste) yield i;
+    return;
+  }
   const c = vue.categorie ? lot.categories.indexOf(vue.categorie) : -1;
   if (vue.categorie && c < 0) return;
   const convient = (i) => (c < 0 || lot.c[i] === c) && (vue.siecle == null || (lot.y[i] && siecle(lot.y[i]) === vue.siecle));
@@ -162,6 +197,9 @@ const mots = (texte) => plier(texte ?? "").split(/\s+/).filter(Boolean).sort((a,
 /** `n` œuvres de la vue après les `apres` premières, et combien il y en a dans ce qui est déjà reçu. */
 async function montrer({ vue, apres = 0, n = 60 }) {
   vue = { ...vue, mots: mots(vue.texte) };
+  if (vue.theme) vue.themes = sections.themes.findIndex((t) => t.cle === vue.theme);
+  if (vue.technique) vue.techniques = sections.techniques.findIndex((t) => t.cle === vue.technique);
+  if (vue.artiste) vue.artiste = rangs.get(cleArtiste(vue.artiste, sections.alias)) ?? null;
   let total = 0;
   const choisies = [];
   for (const lot of lots.values()) {
@@ -180,14 +218,21 @@ async function montrer({ vue, apres = 0, n = 60 }) {
   return { oeuvres, total };
 }
 
-/** Une œuvre par musée, au hasard du jour, pour les cartes et l'accueil de la page. */
+/** Les artistes dont le nom contient `texte`, les plus représentés d'abord. */
+function chercherArtistes({ texte = "", n = 60 }) {
+  const m = mots(texte);
+  const trouves = artistes.filter((a) => a.n > 0 && m.every((x) => a.cle.includes(x) || plier(a.nom).includes(x)));
+  return { total: trouves.length, artistes: trouves.sort((a, b) => b.n - a.n).slice(0, n).map(({ nom, n }) => ({ nom, n })) };
+}
+
+/** Quelques œuvres par musée, d'autres à chaque ouverture, pour les cartes et l'accueil de la page. */
 async function vitrine({ parMusee = 3, cles }) {
   const resultat = {};
   await Promise.all(cles.map(async (cle) => {
-    const lot = [...lots.values()].find((l) => l.musee === cle && l.n);
+    const lot = [...lots.values()].filter((l) => l.musee === cle && l.n).sort(() => Math.random() - 0.5)[0];
     if (!lot) return;
     const toutes = await libres(lot).catch(() => []);
-    resultat[cle] = Array.from({ length: Math.min(parMusee, toutes.length) }, (_, k) => toutes[Math.floor((k + 0.5) * toutes.length / parMusee)]);
+    resultat[cle] = Array.from({ length: Math.min(parMusee, toutes.length) }, (_, k) => toutes[Math.floor((k + Math.random()) * toutes.length / Math.max(parMusee, 1))]);
   }));
   return resultat;
 }
@@ -196,10 +241,12 @@ onmessage = async ({ data }) => {
   const { demande, numero } = data;
   try {
     if (demande === "commencer") {
-      plan = await lirePlan();
+      [plan, sections] = await Promise.all([lirePlan(), lireSections()]);
+      tables = sectionneur(sections);
       ranger = classeur(plan.regles);
       musees = new Map(plan.musees.map((m) => [m.cle, m]));
-      postMessage({ type: "musees", musees: plan.musees.map(({ cle, nom, ville, couleur, site, licence }) => ({ cle, nom, ville, couleur, site, licence })) });
+      postMessage({ type: "musees", musees: plan.musees.map(({ cle, nom, ville, couleur, site, licence }) => ({ cle, nom, ville, couleur, site, licence })),
+        themes: sections.themes.map(({ m, ...noms }) => noms), techniques: sections.techniques.map(({ mots, sauf, categories, ...noms }) => noms) });
       await verifier();
     } else if (demande === "verifier") {
       if (Date.now() - depuis > 60_000 && !file.length) await verifier(); else annoncer(true);
@@ -208,7 +255,7 @@ onmessage = async ({ data }) => {
       annoncer(true);
       avancer();
     } else {
-      postMessage({ type: "reponse", numero, reponse: await { montrer, vitrine }[demande](data) });
+      postMessage({ type: "reponse", numero, reponse: await { montrer, vitrine, chercherArtistes }[demande](data) });
     }
   } catch (e) {
     postMessage(numero ? { type: "reponse", numero, erreur: String(e) } : { type: "panne", erreur: String(e) });

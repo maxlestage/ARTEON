@@ -118,7 +118,7 @@ h2.section-title { font-size: clamp(1.6rem, 3vw, 2.3rem); margin: 4rem 0 1.5rem;
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 1rem; margin-top: 2rem; }
 .stat { padding: 1.4rem; border-left: 6px solid var(--accent); background: var(--card); border-radius: 0 var(--radius) var(--radius) 0; }
 .stat:nth-child(2) { border-color: var(--yellow); } .stat:nth-child(3) { border-color: var(--red); } .stat:nth-child(4) { border-color: var(--green); }
-.stat strong { display: block; font-size: 2.4rem; }
+.stat strong { display: block; font-size: clamp(1.7rem, 1.2rem + 1.4vw, 2.4rem); white-space: nowrap; }
 .feature { transition: transform .35s ease, box-shadow .35s ease; }
 .feature:hover { transform: translateY(-6px) rotateX(4deg); box-shadow: 0 20px 40px -24px rgba(0,0,0,.45); }
 .dot { display: inline-block; width: 18px; height: 18px; }
@@ -220,23 +220,56 @@ body.viewer-open { overflow: hidden; }
 .room-legend { margin-top: 2rem; }
 
 /* ─── Accueil du musée : couvertures, expositions ─────────────────────── */
-.hero-covers { min-height: 440px; perspective: 1200px; margin-bottom: 1.5rem; }
+.hero-covers { min-height: 500px; perspective: 1200px; margin-bottom: 1.5rem; }
 .cover-frame { position: absolute; padding: 9px; background: linear-gradient(135deg, #c99b45, #8a6326 45%, #d6ad5a 70%, #8a6326);
   box-shadow: 0 30px 60px -28px rgba(0,0,0,.7); transition: transform .5s cubic-bezier(.2,.8,.2,1); animation: rise 1s cubic-bezier(.2,.8,.2,1) both; }
 .cover-frame img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
 .cover-frame.c0 { width: 58%; left: 4%; top: 8%; transform: rotateY(14deg) rotate(-4deg); z-index: 2; }
 .cover-frame.c1 { width: 50%; right: 2%; top: 26%; transform: rotateY(-16deg) rotate(3deg); z-index: 3; animation-delay: .15s; }
-.cover-frame.c2 { width: 36%; left: 30%; bottom: 0; transform: rotate(-1deg); z-index: 1; animation-delay: .3s; }
+.cover-frame.c2 { width: 34%; left: 12%; bottom: -3%; transform: rotate(-1deg); z-index: 1; animation-delay: .3s; }
 .cover-frame.c3 { width: 30%; right: 1%; top: 0; transform: rotateY(-10deg) rotate(5deg); z-index: 2; animation-delay: .45s; }
-.hero-covers:hover .c0 { transform: rotateY(4deg) rotate(-2deg) translateY(-6px); }
-.hero-covers:hover .c1 { transform: rotateY(-6deg) rotate(1deg) translateY(-6px); }
+/* À chaque ouverture, d'autres tableaux (public/direct/accueil.js) : les cadres attendent leur toile, se
+   balancent doucement, et se retournent l'un après l'autre sur une nouvelle œuvre. */
+.hero-covers { transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .4s ease-out; }
+html.js .hero-covers:not(.prets) .cover-frame { animation: none; opacity: 0; }
+html.js .hero-covers.prets .cover-frame { animation: accrocher 1.1s cubic-bezier(.2,.9,.25,1.15) both, balancer 7s ease-in-out 1.2s infinite alternate; }
+html.js .hero-covers.prets .c1 { animation-delay: .18s, 1.6s; } html.js .hero-covers.prets .c2 { animation-delay: .36s, 2.1s; } html.js .hero-covers.prets .c3 { animation-delay: .54s, 1.4s; }
+.cadre-toile { position: relative; display: block; overflow: hidden; animation: retourner .5s cubic-bezier(.2,.8,.3,1.1); transition: transform .4s cubic-bezier(.5,0,.8,.4); }
+.tourne .cadre-toile { transform: perspective(700px) rotateY(90deg); }
+.cadre-toile img { animation: approcher 9s ease-out both; }
+.cadre-cartel { position: absolute; inset: auto 0 0; display: flex; flex-direction: column; padding: 1.6rem .7rem .5rem; background: linear-gradient(transparent, rgba(8,8,16,.82)); color: #fff; font-size: .78rem; line-height: 1.3; animation: rise .8s .35s both; }
+.cadre-cartel strong, .cadre-cartel span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@keyframes accrocher { from { opacity: 0; translate: 0 -90px; scale: .7; rotate: 14deg; } to { opacity: 1; translate: 0 0; scale: 1; rotate: 0deg; } }
+@keyframes balancer { from { rotate: -.9deg; translate: 0 0; } to { rotate: 1.1deg; translate: 0 -9px; } }
+@keyframes retourner { from { transform: perspective(700px) rotateY(-90deg); } to { transform: perspective(700px) rotateY(0); } }
+@keyframes approcher { from { transform: scale(1.14); } to { transform: scale(1); } }
+/* Le fil des œuvres qui arrivent des musées. */
+.fil { margin: 0 calc(50% - 50vw) 3rem; overflow: hidden; padding: .4rem 0; -webkit-mask: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); mask: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
+.fil[hidden] { display: block; visibility: hidden; height: 0; padding: 0; margin-bottom: 0; }
+.fil-rail { display: flex; gap: 1rem; width: max-content; will-change: transform; }
+.fil.calme { overflow-x: auto; }
+.fil-oeuvre { display: flex; flex-direction: column; gap: .45rem; color: var(--fg); text-decoration: none; animation: arriver .9s cubic-bezier(.2,.9,.3,1.2) both; }
+.fil-oeuvre img { height: 11rem; width: auto; object-fit: cover; border-radius: 10px; box-shadow: 0 16px 30px -18px rgba(0,0,0,.6); transition: transform .35s ease; }
+.fil-oeuvre:hover img { transform: translateY(-5px) scale(1.03); }
+.fil-oeuvre span { display: flex; flex-direction: column; width: 0; min-width: 100%; font-size: .8rem; line-height: 1.3; }
+.fil-oeuvre strong, .fil-oeuvre span span { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fil-oeuvre span span { color: var(--muted); }
+@keyframes arriver { from { opacity: 0; transform: translateY(40px) scale(.8) rotate(4deg); } to { opacity: 1; transform: none; } }
+.stat strong.monte { color: var(--accent-ink, var(--accent)); }
+.stat { transition: transform .35s ease, box-shadow .35s ease; } .stat:hover { transform: translateY(-5px); box-shadow: 0 22px 40px -28px rgba(0,0,0,.5); }
+.direct { position: relative; overflow: hidden; }
+.direct[data-etat="cherche"]::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; background: linear-gradient(90deg, transparent, var(--accent), var(--yellow), transparent); animation: balayer 1.3s ease-in-out infinite; }
+@keyframes balayer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 .ex-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 1.6rem; }
 .ex-card { display: flex; flex-direction: column; border-radius: var(--radius); overflow: hidden; background: var(--card);
   border: 1px solid var(--line); border-top: 6px solid var(--accent); transition: transform .35s ease, box-shadow .35s ease; }
-.ex-card:hover { transform: translateY(-6px); box-shadow: 0 28px 50px -30px rgba(0,0,0,.55); }
-.ex-cover { display: block; height: 260px; overflow: hidden; background: #111; }
+.ex-card:hover { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-6px); box-shadow: 0 28px 50px -30px rgba(0,0,0,.55); }
+.ex-cover { position: relative; display: block; height: 260px; overflow: hidden; background: #111; }
 .ex-cover img { width: 100%; height: 100%; object-fit: cover; transition: transform .8s ease; }
 .ex-card:hover .ex-cover img { transform: scale(1.05); }
+.ex-cover img.neuve { position: absolute; inset: 0; animation: devoiler .9s cubic-bezier(.6,0,.2,1) both; }
+.ex-cover img.neuve:only-child { position: static; }
+@keyframes devoiler { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 .ex-body { padding: 1.3rem 1.4rem 1.5rem; display: flex; flex-direction: column; gap: .5rem; }
 .ex-body h3 { margin: 0; font-size: 1.5rem; }
 .ex-body h3 a { color: var(--fg); text-decoration: none; }
@@ -486,7 +519,7 @@ body.viewer-open { overflow: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
-  .reveal, .hero-title .letter { opacity: 1; }
+  .reveal, .hero-title .letter, html.js .hero-covers.prets .cover-frame { opacity: 1; }
 }
 /* ─── Le menu « burger » : tout le musée derrière un bouton ─────────────── */
 .header-links { display: flex; align-items: center; gap: 1.1rem; }
@@ -554,6 +587,10 @@ body.viewer-open { overflow: hidden; }
 .monde-direct input[type=search] { width: 100%; margin: 1.4rem 0 0; padding: .8rem 1.1rem; font: inherit; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--fg); }
 .puces { display: flex; flex-wrap: wrap; gap: .5rem; }
 .puces .chip { padding: .35rem .9rem; border-radius: 999px; font-size: .92rem; text-decoration: none; color: var(--fg); border: 1px solid var(--line); background: var(--card); }
+.puces button.chip { font-weight: 600; cursor: pointer; font-family: inherit; }
+.monde-direct-n { margin-left: .6rem; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+.monde-direct-trouves { margin: .6rem 0; }
+.arteon-neuf { position: fixed; left: 50%; bottom: max(1.2rem, env(safe-area-inset-bottom)); z-index: 999; transform: translateX(-50%); padding: .7rem 1.2rem; border-radius: 999px; background: #16161d; color: #fff; font-size: .95rem; box-shadow: 0 8px 30px rgba(0,0,0,.35); transition: opacity .6s; }
 .puces .chip span { color: var(--muted); font-variant-numeric: tabular-nums; }
 .monde-direct-musees { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
 .monde-direct-musee { display: flex; flex-direction: column; padding-bottom: .9rem; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--card); color: var(--fg); text-decoration: none; }
@@ -567,7 +604,7 @@ body.viewer-open { overflow: hidden; }
 .monde-direct-vue { scroll-margin-top: 5rem; }
 .monde-direct-compte { font-variant-numeric: tabular-nums; }
 .monde-direct-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 11rem), 1fr)); gap: 1.2rem 1rem; }
-.monde-direct-carte { display: flex; flex-direction: column; gap: .15rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: zoom-in; content-visibility: auto; contain-intrinsic-size: auto 16rem; }
+.monde-direct-carte { animation: arriver .6s cubic-bezier(.2,.9,.3,1.1) both; display: flex; flex-direction: column; gap: .15rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: zoom-in; content-visibility: auto; contain-intrinsic-size: auto 16rem; }
 .monde-direct-carte img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: var(--line); margin-bottom: .3rem; }
 .monde-direct-carte strong { font-size: .92rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .monde-direct-carte span { color: var(--muted); font-size: .85rem; }

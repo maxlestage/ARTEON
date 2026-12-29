@@ -10,9 +10,6 @@
 import { lien, plier } from "./commun.js";
 import { garder, jsonGarde, relire, versionDuSite } from "./memoire.js";
 
-/** L'adresse du serveur ARTEON (Heroku). */
-export const API = "https://arteon-a0yh.onrender.com";
-
 const DERNIERE_ANNEE = 1930, DERNIERE_MORT = 1955;
 
 const annees = (t) => [...String(t ?? "").matchAll(/(?<!\d)(\d{4})(?!\d)/g)].map((m) => Number(m[1])).filter((a) => a >= 1000 && a <= 2100);
@@ -107,14 +104,7 @@ async function chercher(nom, cleNom, alias) {
       return r;
     }
   } catch { /* pas encore publiée pour cet artiste */ }
-  // 2. Le serveur Paquets (avec sa mémoire d'un jour) ; 12 secondes au plus.
-  try {
-    const controle = new AbortController();
-    const minuterie = setTimeout(() => controle.abort(), 12000);
-    const r = await fetch(`${API}/api/artiste?nom=${encodeURIComponent(nom)}`, { signal: controle.signal });
-    clearTimeout(minuterie);
-    if (r.ok) return { ...(await r.json()), source: "api" };
-  } catch { /* le serveur dort : on demande aux musées */ }
+  // 2. Les musées eux-mêmes : il n'y a plus de serveur ARTEON à interroger.
   const oeuvres = await sansDoublons(await chezLesMusees(nom, cleNom, alias));
   return { nom, total: oeuvres.length, oeuvres, source: "musees" };
 }
