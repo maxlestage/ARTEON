@@ -35,8 +35,12 @@ enum Commons {
 
     private static func fetch(_ url: URL, _ ask: (URL) async throws -> Data) async throws -> Data {
         if let direct = direct(url) {
-            do { return try await ask(direct) } catch let failure as HTTPFailure {
-                if failure.status == 429 { try await Task.sleep(for: .seconds(min(failure.retryAfter ?? 1.5, 10))) }
+            // Trop de demandes d'un coup : la même, après l'attente que Wikimedia indique (une seconde, d'ordinaire).
+            for _ in 0..<3 {
+                do { return try await ask(direct) } catch let failure as HTTPFailure {
+                    guard failure.status == 429 else { break }
+                    try await Task.sleep(for: .seconds(min(failure.retryAfter ?? 1.5, 10)))
+                }
             }
         }
         return try await ask(url)

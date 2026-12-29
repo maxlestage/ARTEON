@@ -217,3 +217,14 @@ jobs:
           for page in "" van-gogh/galerie/ visite/index.html visite/moteur/van-gogh.json; do
             curl -sSfL --retry 8 --retry-delay 10 --retry-all-errors -o /dev/null -w "%{http_code} %{url_effective}\n" "${ADRESSE%/}/$page"
           done
+
+      # Dans un vrai navigateur : les images des musées arrivent-elles chez le visiteur ?
+      - name: Les images des musées
+        continue-on-error: true
+        timeout-minutes: 4
+        env:
+          ADRESSE: ${{ steps.publication.outputs.page_url }}
+        run: |
+          npm install --no-save --silent --prefix "$RUNNER_TEMP/navigateur" playwright-core
+          curl -sSfL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/outils/verifier_images.mjs" -o "$RUNNER_TEMP/navigateur/verifier_images.mjs"
+          cd "$RUNNER_TEMP/navigateur" && node verifier_images.mjs "$ADRESSE"

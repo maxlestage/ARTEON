@@ -157,3 +157,13 @@ jobs:
             test "$pages" -gt 0 || { echo "aucune page d'œuvre pour $slug"; exit 1; }
             echo "✓ $slug ($pages pages d'œuvres)"
           done
+
+      # Dans un vrai navigateur : les images des musées arrivent-elles chez le visiteur ?
+      - name: Les images des musées
+        continue-on-error: true
+        timeout-minutes: 4
+        run: |
+          npm install --no-save --silent --prefix "$RUNNER_TEMP/navigateur" playwright-core
+          mkdir "$RUNNER_TEMP/site" && ln -s "$PWD/dist" "$RUNNER_TEMP/site/ARTEON" && cp outils/verifier_images.mjs "$RUNNER_TEMP/navigateur/"
+          (cd "$RUNNER_TEMP/site" && python3 -m http.server 8127 >/dev/null 2>&1 &) ; sleep 2
+          cd "$RUNNER_TEMP/navigateur" && node verifier_images.mjs http://127.0.0.1:8127/ARTEON

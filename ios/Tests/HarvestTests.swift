@@ -83,7 +83,7 @@ private func harvester(_ museum: FakeMuseum, _ folder: URL, version: Int = 1, li
             if url.host == "thumb.wikimedia.org" { throw HTTPFailure(status: 429, retryAfter: 0) }
             return Data([1])
         }
-        #expect(await asked.all == ["thumb.wikimedia.org", "commons.wikimedia.org"] && data == Data([1]))
+        #expect(await asked.all == ["thumb.wikimedia.org", "thumb.wikimedia.org", "thumb.wikimedia.org", "commons.wikimedia.org"] && data == Data([1]))
     }
 
     /// Ce qui est écrit se relit tel quel : guillemets, retours, accents, années d'avant notre ère.

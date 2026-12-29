@@ -3,6 +3,7 @@
 // #/musee/louvre, #/artiste/Claude%20Monet, #/theme/nuit, #/technique/pastel, #/categorie/Peinture,
 // #/siecle/19, #/cherche/van%20gogh.
 
+import { poser } from "./images.js";
 import { completer, INCONNU, lirePlan } from "./listes.js";
 
 const racine = document.getElementById("collections");
@@ -94,7 +95,8 @@ const images = new IntersectionObserver((vues) => {
 }, { rootMargin: "400px" });
 
 function carte(o) {
-  const image = el("img", { src: o.vignette, alt: "", loading: "lazy", decoding: "async", referrerpolicy: "no-referrer" });
+  const image = el("img", { alt: "", decoding: "async", referrerpolicy: "no-referrer" });
+  poser(image, o.vignette);
   const c = el("button", { class: "monde-direct-carte", type: "button", onclick: () => ouvrirFiche(o) }, image,
     el("strong", {}, o.titre || textes.sansTitre), el("span", {}, [nomArtiste(o.artiste), o.date].filter(Boolean).join(", ")));
   // Un musée qui ne prête pas cette image : l'œuvre s'efface plutôt que de laisser un trou.
@@ -216,7 +218,11 @@ function tableaux() {
       c = el("a", { class: "monde-direct-musee", href: adresse("musee", cle), style: `--musee:${m.couleur}` }, vitrine, el("strong", {}, m.nom), el("span", {}, nomVille(m.ville)), el("em"));
       c.addEventListener("voir", async () => {
         const o = (await demander("vitrine", { cles: [cle] }).catch(() => ({})))[cle] ?? [];
-        vitrine.replaceChildren(...o.map((x) => el("img", { src: x.vignette, alt: "", loading: "lazy", referrerpolicy: "no-referrer" })));
+        vitrine.replaceChildren(...o.map((x) => {
+          const image = el("img", { alt: "", referrerpolicy: "no-referrer" });
+          poser(image, x.vignette);
+          return image;
+        }));
       });
       cartes.set(cle, c);
       $(".monde-direct-musees").append(c);
