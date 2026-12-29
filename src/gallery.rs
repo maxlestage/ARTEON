@@ -723,6 +723,7 @@ fn walk(
             jump: asked.jump,
             go_to: asked.go_to,
             teleport: asked.teleport,
+            wait: false,
             forward: asked.forward,
             strafe: asked.strafe,
             run: asked.run,
