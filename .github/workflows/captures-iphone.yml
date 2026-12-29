@@ -129,6 +129,8 @@ jobs:
           name=20-mon-musee wait=30 shoot -ouvrir mon-musee -favoris '("van-gogh/tournesols","van-gogh/nuit-etoilee","monet/la-pie","monet/coquelicots")'
           # L'aile, une fois des œuvres du monde arrivées (la moisson se fait pendant que l'application est ouverte).
           name=15-moisson wait=120 shoot -ouvrir collections
+          name=21-atlas wait=30 shoot -ouvrir atlas
+          name=22-atlas-ville wait=20 shoot -ouvrir atlas -ville "Paris, France"
           name=16-moteur-aile wait=60 shoot -ouvrir 3d:van-gogh -aile YES
           # Un peu plus tard : la grande image de l'œuvre a remplacé sa vignette.
           sleep 12; limit 60 xcrun simctl io "$udid" screenshot captures/iphone-19-moteur-aile-nette.png || true
