@@ -82,6 +82,8 @@ final class EngineVisit {
     @ObservationIgnored var place: [Float]?
     /// L'œuvre devant laquelle aller à la prochaine image.
     @ObservationIgnored var target: String?
+    /// L'adresse de la grande image d'une œuvre du monde, chez son musée.
+    @ObservationIgnored var largeImage: (@MainActor (CollectionWork) async -> String?)?
     var failure: String?
     /// La part de l'écran que l'interface couvre en bas, de 0 à 1.
     @ObservationIgnored var covered: Float = 0
@@ -209,6 +211,9 @@ final class EngineSceneView: UIView {
         loading = nil
         hanging?.cancel()
         hanging = nil
+        sharpening?.cancel()
+        sharpening = nil
+        blurry = [:]
         wing = []
         last = nil
         seen = -1
@@ -219,6 +224,28 @@ final class EngineSceneView: UIView {
 
     /// Les œuvres accrochées dans l'aile de cette visite.
     private var wing: [String] = []
+    /// Les proportions (largeur / hauteur) des œuvres de l'aile qui n'ont encore que leur vignette.
+    private var blurry: [String: Double] = [:]
+    private var sharpening: Task<Void, Never>?
+
+    /// Devant une œuvre de l'aile, accrochée avec sa vignette : sa grande image la remplace, si l'on reste
+    /// et si elle a les mêmes proportions (certaines vignettes sont recadrées).
+    private func sharpen(_ id: String) {
+        sharpening?.cancel()
+        sharpening = nil
+        guard let ratio = blurry[id], let k = wing.firstIndex(of: id), let museum, let largeImage = visit.largeImage,
+              let work = visit.wing.first(where: { $0.id == id }) else { return }
+        sharpening = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled, let address = await largeImage(work), !Task.isCancelled,
+                  let data = await ImageStore.shared.data(for: address), !Task.isCancelled else { return }
+            let image = await Task.detached(priority: .userInitiated) { Pixels.decode(data, side: 1024) }.value
+            guard !Task.isCancelled, let self, let engine, let image else { return }
+            blurry[id] = nil
+            guard abs(Double(image.width) / Double(max(image.height, 1)) / ratio - 1) < 0.03 else { return }
+            arteon_image(engine, UInt32(museum.oeuvres.count + k), UInt32(image.width), UInt32(image.height), image.bytes)
+        }
+    }
 
     /// Les œuvres dans l'ordre du moteur : les tableaux, ceux de l'aile, puis les sculptures.
     private var slugs: [String] {
@@ -252,6 +279,7 @@ final class EngineSceneView: UIView {
             // Pour les captures d'écran : tout droit dans l'aile.
             if UserDefaults.standard.bool(forKey: "aile") { visit.target = wing.first }
             visit.wing = hung
+            blurry = Dictionary(guests.map { ($0.slug, $0.proportions) }, uniquingKeysWith: { first, _ in first })
             seen = -1
             for (k, work) in hung.enumerated() {
                 guard !Task.isCancelled, let engine = self.engine, let image = images[work.id] else { return }
@@ -388,7 +416,10 @@ final class EngineSceneView: UIView {
             // De retour devant une œuvre de l'aile, qui n'est pas encore accrochée : elle reste celle qu'on regarde.
             guard visit.target == nil else { return }
             let slugs = slugs
-            if now >= 0, Int(now) < slugs.count { visit.focus = slugs[Int(now)] }
+            if now >= 0, Int(now) < slugs.count {
+                visit.focus = slugs[Int(now)]
+                sharpen(slugs[Int(now)])
+            }
         }
     }
 }
@@ -511,7 +542,7 @@ private struct EnginePlan: View {
                 if selected == nil, !visit.wing.isEmpty {
                     Section(L("L'aile des collections du monde", "The world collections wing", "El ala de las colecciones del mundo")) {
                         ForEach(visit.wing) { work in
-                            row(work.id, work.title, work.byline, CollectionImage(work: work, contentMode: .fill))
+                            row(work.id, work.title, work.byline, CollectionThumb(work: work, contentMode: .fill))
                         }
                     }
                 }
@@ -577,7 +608,13 @@ struct EngineView: View {
             }
             .ignoresSafeArea(edges: .bottom)
         }
-        .onAppear { if reduceMotion { visit.paused = true } }
+        .onAppear {
+            if reduceMotion { visit.paused = true }
+            visit.largeImage = { [store = store] work in
+                if let address = work.imageURL { return address }
+                return await store.details(work).imageURL
+            }
+        }
         .navigationTitle(exhibition.name)
         .navigationBarTitleDisplayMode(.inline)
         // La galerie du site, devant la même œuvre si elle est de l'exposition.

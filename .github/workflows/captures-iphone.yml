@@ -127,6 +127,8 @@ jobs:
           # L'aile, une fois des œuvres du monde arrivées (la moisson se fait pendant que l'application est ouverte).
           name=15-moisson wait=120 shoot -ouvrir collections
           name=16-moteur-aile wait=60 shoot -ouvrir 3d:van-gogh -aile YES
+          # Un peu plus tard : la grande image de l'œuvre a remplacé sa vignette.
+          sleep 12; limit 60 xcrun simctl io "$udid" screenshot captures/iphone-19-moteur-aile-nette.png || true
           name=17-moteur-aile-japon wait=60 shoot -ouvrir 3d:estampes-japonaises -aile YES
           if [ "$MOTEUR" = true ]; then
             limit 30 xcrun simctl terminate "$udid" com.maxlestage.arteon 2>/dev/null || true
