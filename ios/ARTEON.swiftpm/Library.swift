@@ -598,6 +598,11 @@ struct SplitMix64: RandomNumberGenerator, Sendable {
 
 extension Work {
     /// Le texte que lit l'audioguide : le cartel, puis la notice.
+    /// Ce que dit la voix pendant une visite commentée : le cartel, la note et l'anecdote.
+    var spokenLabel: String {
+        [title, artistName, year, note, notice.anecdote].filter { !$0.isEmpty }.joined(separator: "\n")
+    }
+
     func spokenText(in exhibition: Exhibition, language: AppLanguage = .current) -> String {
         var parts = ["\(title)."]
         if !artist.isEmpty { parts.append("\(artist).") }

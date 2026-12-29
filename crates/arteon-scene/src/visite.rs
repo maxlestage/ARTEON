@@ -462,6 +462,14 @@ impl<'a, T: Clone, D: Clone + Deref<Target = [Door]>> Scene<'a, T, D> {
         }
     }
 
+    /// La visite guidée quitte-t-elle l'œuvre où elle est arrêtée, entre `t` et `t` + `dt` ?
+    pub fn leaves(&self, t: f32, dt: f32) -> bool {
+        let now = t.rem_euclid(self.duration());
+        self.stops.iter().zip(&self.arrivals).any(|(stop, &arrival)| {
+            stop.focus.is_some() && stop.hold > 0.0 && (arrival..arrival + stop.hold).contains(&now) && now + dt >= arrival + stop.hold
+        })
+    }
+
     /// Le moment où l'on arrive devant l'œuvre suivante (`step` > 0) ou précédente
     /// (`step` < 0), à partir du temps `t`.
     pub fn jump_time(&self, t: f32, step: i32) -> f32 {

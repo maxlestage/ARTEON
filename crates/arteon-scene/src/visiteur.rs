@@ -27,6 +27,8 @@ pub struct Moves {
     pub jump: i32,
     /// Aller devant une œuvre.
     pub go_to: Option<Focus>,
+    /// La visite guidée reste devant l'œuvre où elle s'arrête, tant que c'est vrai (on la commente).
+    pub wait: bool,
     /// Aller à un point du plan (x, z), en visite libre.
     pub teleport: Option<(f32, f32)>,
     /// Marcher, de -1 à 1 : en avant et vers la droite.
@@ -90,7 +92,7 @@ impl Visitor {
         if self.mode == Mode::Guided {
             if asked.jump != 0 {
                 self.t = scene.jump_time(self.t, asked.jump);
-            } else if !asked.paused {
+            } else if !asked.paused && !(asked.wait && scene.leaves(self.t, dt)) {
                 self.t += dt;
             }
             let pose = scene.tour_pose(self.t, screen);

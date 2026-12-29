@@ -13,6 +13,7 @@ typedef struct {
     bool libre;     // visite libre, sinon guidée
     bool pause;     // la visite guidée s'arrête où elle est
     bool court;
+    bool attend;    // la visite guidée ne quitte pas l'œuvre où elle s'arrête
     int32_t saut;   // combien d'œuvres plus loin, ou en arrière
     float avance;   // de -1 à 1
     float cote;     // de -1 à 1, vers la droite

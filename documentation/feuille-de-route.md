@@ -252,4 +252,7 @@ créé que lorsqu'il a un premier usage réel, dans cet ordre :
 - [x] Mon musée (29 décembre 2026) : les favoris du visiteur, accrochés dans des salles bâties pour eux par le
   nouveau moteur (soixante au plus) ; un bouton des Favoris l'ouvre.
 
+- [x] La visite commentée (29 décembre 2026) : dans la galerie 3D, la voix de l'appareil lit le cartel, la note et
+  l'anecdote de chaque œuvre, et la visite attend qu'elle ait fini avant de repartir.
+
 Ensuite : Studio, chronologie du monde, communauté, éducation et conservation.

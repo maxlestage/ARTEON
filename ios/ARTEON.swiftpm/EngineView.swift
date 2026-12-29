@@ -74,6 +74,9 @@ private struct Pixels: Sendable {
 final class EngineVisit {
     var free = false
     var paused = false
+    /// La voix lit chaque œuvre, et la visite guidée attend qu'elle ait fini (`held`).
+    var commented = false
+    @ObservationIgnored var held = false
     /// L'œuvre regardée, par son adresse dans l'exposition, ou son identifiant si elle est de l'aile.
     var focus: String?
     /// Les œuvres des collections du monde accrochées dans l'aile, dans l'ordre.
@@ -402,6 +405,7 @@ final class EngineSceneView: UIView {
         var asked = ArteonGestes()
         asked.libre = visit.free
         asked.pause = visit.paused
+        asked.attend = visit.held
         asked.saut = visit.jump
         asked.avance = Float(visit.walk.height)
         asked.cote = Float(visit.walk.width)
@@ -581,6 +585,7 @@ struct EngineView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(CatalogueStore.self) private var store
+    @Environment(Narrator.self) private var narrator
     @State private var visit: EngineVisit
     @State private var siteGallery = false
     @State private var plan = UserDefaults.standard.bool(forKey: "plan")
@@ -589,6 +594,25 @@ struct EngineView: View {
         self.exhibition = exhibition
         self.favorites = favorites
         _visit = State(initialValue: EngineVisit(work: work))
+    }
+
+    /// Lit le cartel et la note de l'œuvre regardée ; la visite guidée reprend quand la voix a fini.
+    private func comment() {
+        guard visit.commented, let focus = visit.focus else { return }
+        let text = work?.spokenLabel
+            ?? guest.map { g in
+                WorkKey(g.id).flatMap { store.catalogue?.work($0)?.1.spokenLabel }
+                    ?? [g.title, displayArtist(g.artist), g.date ?? ""].filter { !$0.isEmpty }.joined(separator: "\n")
+            }
+        guard let text else { return }
+        narrator.stop()
+        narrator.toggle("visite/\(focus)", text: text)
+        visit.held = true
+    }
+
+    private func hush() {
+        visit.held = false
+        if narrator.current?.hasPrefix("visite/") == true { narrator.stop() }
     }
 
     private var siteGalleryButton: some View {
@@ -638,6 +662,10 @@ struct EngineView: View {
                 return await store.details(work).imageURL
             }
         }
+        .onChange(of: visit.focus) { comment() }
+        .onChange(of: visit.commented) { visit.commented ? comment() : hush() }
+        .onChange(of: narrator.current) { if narrator.current == nil { visit.held = false } }
+        .onDisappear { hush() }
         .navigationTitle(exhibition.name)
         .navigationBarTitleDisplayMode(.inline)
         // La galerie du site, devant la même œuvre si elle est de l'exposition.
@@ -686,25 +714,36 @@ struct EngineView: View {
                 let shown = favorites == nil ? nil : WorkKey(guest.id).flatMap { store.catalogue?.work($0) == nil ? nil : $0 }
                 plate(shown.map(Route.work) ?? .collectionWork(guest.id), guest.title, guest.byline)
             }
-            HStack(spacing: 10) {
-                if !visit.free {
-                    Button(L("Œuvre précédente", "Previous work", "Obra anterior"), systemImage: "chevron.left") { visit.jump = -1 }
-                    Button(
-                        visit.paused ? L("Reprendre", "Resume", "Reanudar") : L("Pause", "Pause", "Pausa"),
-                        systemImage: visit.paused ? "play.fill" : "pause.fill"
-                    ) { visit.paused.toggle() }
-                    Button(L("Œuvre suivante", "Next work", "Obra siguiente"), systemImage: "chevron.right") { visit.jump = 1 }
-                }
-                Button(
-                    visit.free ? L("Visite guidée", "Guided tour", "Visita guiada") : L("Visite libre", "Free visit", "Visita libre"),
-                    systemImage: visit.free ? "figure.stand" : "figure.walk"
-                ) { visit.free.toggle() }
-                .labelStyle(.titleAndIcon)
+            ViewThatFits(in: .horizontal) {
+                buttons(named: true)
+                buttons(named: false)
             }
-            .labelStyle(.iconOnly)
-            .buttonStyle(OverScene())
         }
         .padding(.horizontal)
+    }
+
+    /// Les commandes ; `named` : avec le nom de la visite, si l'écran est assez large.
+    private func buttons(named: Bool) -> some View {
+        HStack(spacing: 10) {
+            if !visit.free {
+                Button(L("Œuvre précédente", "Previous work", "Obra anterior"), systemImage: "chevron.left") { visit.jump = -1 }
+                Button(
+                    visit.paused ? L("Reprendre", "Resume", "Reanudar") : L("Pause", "Pause", "Pausa"),
+                    systemImage: visit.paused ? "play.fill" : "pause.fill"
+                ) { visit.paused.toggle() }
+                Button(L("Œuvre suivante", "Next work", "Obra siguiente"), systemImage: "chevron.right") { visit.jump = 1 }
+            }
+            Button(L("Visite commentée", "Narrated tour", "Visita comentada"),
+                   systemImage: visit.commented ? "speaker.wave.2.fill" : "speaker.slash.fill") { visit.commented.toggle() }
+                .accessibilityAddTraits(visit.commented ? .isSelected : [])
+            let mode = Button(
+                visit.free ? L("Visite guidée", "Guided tour", "Visita guiada") : L("Visite libre", "Free visit", "Visita libre"),
+                systemImage: visit.free ? "figure.stand" : "figure.walk"
+            ) { visit.free.toggle() }
+            if named { mode.labelStyle(.titleAndIcon) } else { mode }
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(OverScene())
     }
 }
 #endif

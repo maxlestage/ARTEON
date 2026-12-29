@@ -55,3 +55,27 @@ fn the_visitor_follows_the_tour_then_walks() {
     v.advance(&scene, Moves { paused: true, ..Default::default() }, DT, ecran);
     assert_eq!(v.t, scene.jump_time(t, 1));
 }
+
+#[test]
+fn the_tour_waits_in_front_of_a_work() {
+    let lues = arteon_catalogue::lire(std::path::Path::new("../../expositions")).unwrap();
+    let lue = lues.iter().find(|l| l.slug == "van-gogh").unwrap();
+    let (musee, _) = arteon_catalogue::musee_du_disque(std::path::Path::new("../.."), lue).unwrap();
+    let scene = musee.scene();
+    let mut v = Visitor::new(&scene);
+    let mut avancer = |wait, jump, secondes: f32| {
+        let mut pose = v.advance(&scene, Moves { wait, jump, ..Default::default() }, 0.0, Screen::PLAN);
+        for _ in 0..(secondes * 20.0) as usize {
+            pose = v.advance(&scene, Moves { wait, ..Default::default() }, 0.05, Screen::PLAN);
+        }
+        pose
+    };
+    // Quoi qu'il arrive avant, elle finit par s'arrêter devant une œuvre et y reste.
+    let premiere = avancer(true, 0, 120.0);
+    assert!(premiere.focus.is_some());
+    assert_eq!(avancer(true, 0, 300.0), premiere);
+    // Passer à la suivante marche toujours ; puis, sans attendre, la visite repart.
+    let suivante = avancer(true, 1, 60.0);
+    assert!(suivante.focus.is_some() && suivante.focus != premiere.focus);
+    assert_ne!(avancer(false, 0, 60.0).focus, suivante.focus);
+}

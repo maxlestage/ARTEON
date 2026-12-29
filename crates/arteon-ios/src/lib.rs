@@ -14,6 +14,7 @@ pub struct Gestes {
     pub libre: bool,
     pub pause: bool,
     pub court: bool,
+    pub attend: bool,
     pub saut: i32,
     pub avance: f32,
     pub cote: f32,
@@ -32,6 +33,7 @@ impl From<Gestes> for Moves {
             forward: fini(g.avance),
             strafe: fini(g.cote),
             run: g.court,
+            wait: g.attend,
             turn: fini(g.tourne),
             tilt: fini(g.penche),
             ..Default::default()
@@ -303,7 +305,7 @@ mod tests {
 
     #[test]
     fn wild_gestures_are_ignored() {
-        let g = Gestes { libre: true, pause: false, court: true, saut: 0, avance: f32::NAN, cote: 0.5, tourne: f32::INFINITY, penche: 0.1 };
+        let g = Gestes { libre: true, pause: false, court: true, attend: true, saut: 0, avance: f32::NAN, cote: 0.5, tourne: f32::INFINITY, penche: 0.1 };
         let m = Moves::from(g);
         assert_eq!((m.mode, m.forward, m.strafe, m.turn, m.tilt), (Mode::Free, 0.0, 0.5, 0.0, 0.1));
     }
