@@ -144,6 +144,10 @@ struct SettingsView: View {
                 Link(destination: URL(string: "https://3d.si.edu/")!) {
                     Label("Smithsonian 3D", systemImage: "cube")
                 }
+                Link(destination: URL(string: "https://www.geonames.org/")!) {
+                    // Les coordonnées des villes de l'atlas (CC BY 4.0).
+                    Label("GeoNames", systemImage: "globe.europe.africa")
+                }
                 LabeledContent(L("Version", "Version", "Versión"), value: Self.version)
             } header: {
                 Text(L("À propos", "About", "Acerca de"))

@@ -225,7 +225,7 @@ Dans la scène, les cases voisines de même couleur sont fusionnées en rectangl
 
 ## Les œuvres (domaine public)
 
-Tous les artistes exposés sont morts en 1955 ou avant, et toutes les œuvres datent d'avant 1931 : elles sont dans le domaine public en Europe comme aux États-Unis. Les reproductions viennent de [Wikimedia Commons](https://commons.wikimedia.org/). Les sculptures sont des scans du [Smithsonian 3D](https://3d.si.edu/) publiés en CC0 (domaine public), réduits pour le navigateur dans [`modeles/`](modeles). Dans la galerie 3D, les toiles sont réinterprétées en mosaïque : ce ne sont pas des reproductions exactes.
+Tous les artistes exposés sont morts en 1955 ou avant, et toutes les œuvres datent d'avant 1931 : elles sont dans le domaine public en Europe comme aux États-Unis. Les reproductions viennent de [Wikimedia Commons](https://commons.wikimedia.org/). Les sculptures sont des scans du [Smithsonian 3D](https://3d.si.edu/) publiés en CC0 (domaine public), réduits pour le navigateur dans [`modeles/`](modeles). Les coordonnées des villes de l'atlas viennent de [GeoNames](https://www.geonames.org/) (CC BY 4.0). Dans la galerie 3D, les toiles sont réinterprétées en mosaïque : ce ne sont pas des reproductions exactes.
 
 Le catalogue complet de chaque exposition est sur le site (`/<exposition>/oeuvres`), avec une page par œuvre ; les cartels, notices et biographies sont dans les fichiers [`expositions/*.toml`](expositions). Une exposition peut réunir plusieurs artistes : chaque œuvre précise alors son `artiste`.
 
