@@ -294,6 +294,9 @@ def cleveland(combien, alea):
     total = json_de(base + "?" + urllib.parse.urlencode({"cc0": "1", "has_image": "1", "limit": "1"}))["info"]["total"]
     fiches = []
     for depart in range(0, total, 1000):
+        # Ce musée met jusqu'à une minute par millier de fiches : on garde ce qui est arrivé à temps.
+        if trop_tard():
+            break
         try:
             lot = json_de(base + "?" + urllib.parse.urlencode(
                 {"cc0": "1", "has_image": "1", "limit": "1000", "skip": str(depart), "fields": champs}))["data"]
