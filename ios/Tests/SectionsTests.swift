@@ -32,6 +32,10 @@ private func museum(_ key: String, _ name: String, _ count: Int) -> CollectionMu
         #expect(works[0].thumbURL == catalogue.work(shown[1])?.1.image && works[0].imageURL == works[0].thumbURL)
         #expect(WorkKey(works[0].id) == shown[1] && WorkKey(works[1].id) == nil)
         #expect(PersonalMuseum.works([shown[0]], catalogue, nil).count == 1)
+        // La visite commentée dit le cartel et l'anecdote, mais pas d'anglais avec une voix allemande.
+        let work = try #require(catalogue.allWorks.map(\.1).first { !$0.notice.anecdote.isEmpty })
+        #expect(work.spokenLabel(in: .fr).hasSuffix(work.notice.anecdote) && work.spokenLabel(in: .fr).hasPrefix(work.title))
+        #expect(!work.spokenLabel(in: .de).contains(work.notice.anecdote))
         // Le moteur lit ce hall (crates/arteon-render/tests/personnel.rs).
         #expect(try JSONSerialization.jsonObject(with: Data(PersonalMuseum.hall.utf8)) is [String: Any])
     }

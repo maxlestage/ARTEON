@@ -599,9 +599,9 @@ struct EngineView: View {
     /// Lit le cartel et la note de l'œuvre regardée ; la visite guidée reprend quand la voix a fini.
     private func comment() {
         guard visit.commented, let focus = visit.focus else { return }
-        let text = work?.spokenLabel
+        let text = work?.spokenLabel()
             ?? guest.map { g in
-                WorkKey(g.id).flatMap { store.catalogue?.work($0)?.1.spokenLabel }
+                WorkKey(g.id).flatMap { store.catalogue?.work($0)?.1.spokenLabel() }
                     ?? [g.title, displayArtist(g.artist), g.date ?? ""].filter { !$0.isEmpty }.joined(separator: "\n")
             }
         guard let text else { return }
