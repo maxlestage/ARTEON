@@ -28,6 +28,16 @@ struct ExploreView: View {
                         route: .timeline
                     )
                     ExploreCard(
+                        title: L("L'atlas", "The atlas", "El atlas"),
+                        subtitle: L("Les musées du monde sur une carte, ville par ville",
+                                    "The world's museums on a map, city by city",
+                                    "Los museos del mundo en un mapa, ciudad por ciudad"),
+                        systemImage: "globe.europe.africa",
+                        color: .green,
+                        image: store.index?.collections.dropFirst().first?.works.first,
+                        route: .atlas
+                    )
+                    ExploreCard(
                         title: L("Qui l'a fait ?", "Who made it?", "¿Quién lo hizo?"),
                         subtitle: store.quizBest > 0
                             ? L("Le jeu · record : \(store.quizBest)", "The game · record: \(store.quizBest)", "El juego · récord: \(store.quizBest)")

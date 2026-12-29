@@ -109,6 +109,9 @@ struct MainView: View {
         } else if target.hasPrefix("musee:") {
             tab = .museums
             museumsPath.append(Route.building(String(target.dropFirst(6))))
+        } else if target == "atlas" {
+            tab = .explore
+            explorePath.append(Route.atlas)
         } else if target == "chronologie" {
             tab = .explore
             explorePath.append(Route.timeline)
@@ -177,6 +180,8 @@ struct RouteView: View {
             }
         case .artist(let name):
             ArtistView(catalogue: catalogue, name: name)
+        case .atlas:
+            AtlasView()
         case .timeline:
             TimelineView(catalogue: catalogue)
         case .sections(let kind):

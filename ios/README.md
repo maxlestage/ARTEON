@@ -52,7 +52,7 @@ propre serveur** : aucun service d'ARTEON n'est nécessaire.
 - **Artistes** : les quelque 400 artistes, ateliers et cultures de A à Z (index sur le
   côté), chacun avec sa biographie à lire ou à écouter, toutes ses œuvres et ses
   expositions.
-- **Explorer** : la **chronologie** (siècle par siècle, des météorites au street art), les
+- **Explorer** : l'**atlas** (les musées du monde sur une carte, ville par ville), la **chronologie** (siècle par siècle, des météorites au street art), les
   **styles et genres** (près de 190 mouvements, genres, techniques et sujets : pour chacun,
   ses œuvres libres de droits dans les musées du monde, les plus connues d'abord, en
   mosaïque puis en grand ; `StylesView.swift` : la liste est embarquée, les œuvres viennent de

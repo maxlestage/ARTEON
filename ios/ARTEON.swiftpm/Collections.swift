@@ -19,12 +19,36 @@ struct CollectionMuseum: Decodable, Hashable, Sendable, Identifiable {
     var pack: String?
     /// Le fichier de ses images en grand, 700 px (`grandes-met.bin`), dans l'ancien format.
     var largePack: String?
+    /// La latitude et la longitude de sa ville.
+    var place: [Double]?
 
     var id: String { key }
 
     enum CodingKeys: String, CodingKey {
         case key = "cle", name = "nom", city = "ville", site, color = "couleur", licence
-        case count = "oeuvres", pack = "paquet", largePack = "grandes"
+        case count = "oeuvres", pack = "paquet", largePack = "grandes", place = "lieu"
+    }
+}
+
+/// Une ville de l'atlas, et ceux de ses musées dont l'application montre des œuvres.
+struct AtlasCity: Identifiable, Hashable, Sendable {
+    /// « Paris, France ».
+    var id: String
+    var latitude: Double
+    var longitude: Double
+    /// Du plus riche au moins riche.
+    var museums: [CollectionMuseum]
+    var count: Int { museums.reduce(0) { $0 + $1.count } }
+
+    /// Les villes de ces musées, de la moins riche à la plus riche : sur la carte, la plus riche est dessus.
+    static func cities(_ museums: [CollectionMuseum]) -> [AtlasCity] {
+        Dictionary(grouping: museums.filter { $0.place?.count == 2 && $0.count > 0 }, by: \.city)
+            .compactMap { city, museums -> AtlasCity? in
+                guard let place = museums.first?.place else { return nil }
+                return AtlasCity(id: city, latitude: place[0], longitude: place[1],
+                                 museums: museums.sorted { ($1.count, $0.name) < ($0.count, $1.name) })
+            }
+            .sorted { ($0.count, $1.id) < ($1.count, $0.id) }
     }
 }
 

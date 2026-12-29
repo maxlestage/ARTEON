@@ -106,7 +106,7 @@ Règles, pour chaque tâche :
 - [x] Ceux de la New York Public Library, de la Wellcome et du SMK (28 décembre 2026) : 505 artistes de plus,
   43 930 dans l'annuaire. « Unknown », « Ubekendt dansk », « Unidentified artist, Italy » ne passent plus pour des
   artistes : 3 300 œuvres sous « Artiste inconnu », leur origine gardée.
-- [ ] Environ 670 cas incertains restent à relire, de une ou deux œuvres le plus souvent (`python3 outils/noms_artistes.py <listes> --essai` les montre, avec les artistes à comparer) ; 260 de plus réglés le 29 décembre 2026, 45 381 artistes dans l'annuaire.
+- [ ] Environ 670 cas incertains restent à relire, de une ou deux œuvres le plus souvent (`python3 outils/noms_artistes.py <listes> --essai` les montre, avec les artistes à comparer) ; 260 de plus réglés le 29 décembre 2026, 45 383 artistes dans l'annuaire.
 
 ## 2. L'application
 
@@ -242,4 +242,7 @@ créé que lorsqu'il a un premier usage réel, dans cet ordre :
   ARTEON n'a plus d'application Android ; le site y reste accessible. Le dossier est dans l'historique Git,
   jusqu'au commit `0e451a8`.
 
-Ensuite : Studio, atlas et chronologie du monde, communauté, éducation et conservation.
+- [x] L'atlas du monde, dans Explorer (29 décembre 2026) : les 154 musées sur une carte, dans leurs 104 villes
+  (coordonnées de GeoNames) ; toucher une ville montre ses musées, puis leurs œuvres.
+
+Ensuite : Studio, chronologie du monde, communauté, éducation et conservation.

@@ -19,6 +19,8 @@ struct HarvestMuseum: Sendable {
     var key: String
     var name: String
     var city: String
+    /// La latitude et la longitude de sa ville.
+    var place: [Double]?
     var site: String
     var color: String
     var licence: String
@@ -73,6 +75,7 @@ struct HarvestMuseum: Sendable {
         self.key = key
         name = json["nom"] as? String ?? key
         (city, site, color, licence) = (text("ville"), text("site"), text("couleur"), text("licence"))
+        place = (json["lieu"] as? [Any])?.compactMap { ($0 as? Double) ?? ($0 as? Int).map(Double.init) }
         let values = json["valeurs"] as? [String] ?? [""]
         let query = json["requete"] as? String ?? ""
         lots = templates.flatMap { template in
@@ -532,7 +535,7 @@ struct Harvester: Sendable {
             files.works(m.key) { works.append($0) }
             guard works.count > before else { continue }
             museums.append(CollectionMuseum(key: m.key, name: m.name, city: m.city, site: m.site, color: m.color,
-                                            licence: m.licence, count: works.count - before))
+                                            licence: m.licence, count: works.count - before, place: m.place))
         }
         return WorldCollections(version: 1, date: "", museums: museums, works: works.finish())
     }

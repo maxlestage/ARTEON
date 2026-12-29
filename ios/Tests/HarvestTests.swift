@@ -66,6 +66,24 @@ private func harvester(_ museum: FakeMuseum, _ folder: URL, version: Int = 1, li
 }
 
 @Suite struct LocalServerTests {
+    /// L'atlas : chaque musée a sa ville sur la carte, et une ville n'y est qu'une fois.
+    @Test func everyMuseumIsOnTheAtlas() throws {
+        let museums = try realPlan().museums.enumerated().map { i, m in
+            CollectionMuseum(key: m.key, name: m.name, city: m.city, site: "", color: "", licence: "", count: i, place: m.place)
+        }
+        #expect(museums.filter { m in
+            guard let place = m.place, place.count == 2 else { return true }
+            return !(-60...75).contains(place[0]) || !(-180...180).contains(place[1])
+        }.map(\.key) == [])
+        let cities = AtlasCity.cities(museums)
+        #expect(Set(cities.map(\.id)) == Set(museums.filter { $0.count > 0 }.map(\.city)) && cities.count == Set(cities.map(\.id)).count)
+        // La plus riche est dessinée la dernière ; un musée sans œuvre n'y est pas.
+        #expect(cities.map(\.count) == cities.map(\.count).sorted() && !cities.contains { $0.museums.contains { $0.count == 0 } })
+        #expect(cities.reduce(0) { $0 + $1.count } == museums.reduce(0) { $0 + $1.count })
+        let paris = try #require(cities.first { $0.id == "Paris, France" })
+        #expect(paris.museums.count > 1 && abs(paris.latitude - 48.85) < 0.1 && abs(paris.longitude - 2.35) < 0.1)
+    }
+
     @Test func theAppServesItsOwnMuseum() throws {
         let museum = try folder(), updates = try folder()
         defer { for f in [museum, updates] { try? FileManager.default.removeItem(at: f) } }

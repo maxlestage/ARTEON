@@ -1,11 +1,11 @@
 {
- "_": "Les collections que l'application récupère elle-même, musée par musée, sans serveur (ios/ARTEON.swiftpm/Harvest.swift). Un musée de plus = une entrée, sans code. lots : les adresses à parcourir, l'une après l'autre, avec {n} (par_page), {offset} (0, n, 2n…), {page} (1, 2, 3…), {apres} (la dernière valeur du champ « curseur ») et {v} (chaque valeur de « valeurs » : un lot par valeur). {sparql} : la « requete », encodée. Les musées qui ont une API ouverte sont relevés chaque semaine d'après api.json (outils/listes_api.py). Les musées connus par Wikidata ont leurs requêtes dans wikidata.json : GitHub les fait chaque semaine et range les listes dans la branche « listes » (outils/listes_wikidata.py). par_page absent : une seule page par lot. pause : les secondes entre deux pages. champs : où lire chaque valeur (« a.0.b », et « a|b » : b si a est vide, « a+b » : les deux). exige, egal, artiste_jusqua, vignette, lien : comme dans sources.json. vignette_remplace : des textes de l'adresse de la vignette, chacun suivi de son remplaçant. artiste_inverse : le musée écrit « Nom, Prénom, dates ». grande_remplace : comme vignette_remplace, pour la grande image. types : les mots du musée pour ses types d'objets, et leur équivalent anglais (pour la catégorie). grande : l'image en grand, si la fiche ne la donne pas. fiche : l'adresse du détail d'une œuvre ({id}), lue quand on l'ouvre. version : à augmenter quand on change la façon d'interroger un musée (il est alors redemandé). Règle commune : domaine public en Europe comme aux États-Unis (artiste mort en 1955 ou avant, œuvre d'avant 1931). Les règles de catégories sont ajoutées par outils/moisson.py. format : à augmenter seulement si une ancienne version de l'application ne saurait plus lire ce fichier (elle garde alors le sien).",
+ "_": "Les collections que l'application récupère elle-même, musée par musée, sans serveur (ios/ARTEON.swiftpm/Harvest.swift). Un musée de plus = une entrée, sans code. lots : les adresses à parcourir, l'une après l'autre, avec {n} (par_page), {offset} (0, n, 2n…), {page} (1, 2, 3…), {apres} (la dernière valeur du champ « curseur ») et {v} (chaque valeur de « valeurs » : un lot par valeur). {sparql} : la « requete », encodée. Les musées qui ont une API ouverte sont relevés chaque semaine d'après api.json (outils/listes_api.py). Les musées connus par Wikidata ont leurs requêtes dans wikidata.json : GitHub les fait chaque semaine et range les listes dans la branche « listes » (outils/listes_wikidata.py). par_page absent : une seule page par lot. pause : les secondes entre deux pages. champs : où lire chaque valeur (« a.0.b », et « a|b » : b si a est vide, « a+b » : les deux). exige, egal, artiste_jusqua, vignette, lien : comme dans sources.json. vignette_remplace : des textes de l'adresse de la vignette, chacun suivi de son remplaçant. artiste_inverse : le musée écrit « Nom, Prénom, dates ». grande_remplace : comme vignette_remplace, pour la grande image. types : les mots du musée pour ses types d'objets, et leur équivalent anglais (pour la catégorie). grande : l'image en grand, si la fiche ne la donne pas. fiche : l'adresse du détail d'une œuvre ({id}), lue quand on l'ouvre. lieu : la latitude et la longitude de sa ville (GeoNames), pour l'atlas. version : à augmenter quand on change la façon d'interroger un musée (il est alors redemandé). Règle commune : domaine public en Europe comme aux États-Unis (artiste mort en 1955 ou avant, œuvre d'avant 1931). Les règles de catégories sont ajoutées par outils/moisson.py. format : à augmenter seulement si une ancienne version de l'application ne saurait plus lire ce fichier (elle garde alors le sien).",
  "format": 1,
  "musees": [
   {
    "cle": "chicago",
    "nom": "Art Institute of Chicago",
-   "ville": "Chicago, États-Unis",
+   "ville": "Chicago, États-Unis", "lieu": [41.85, -87.65],
    "site": "https://www.artic.edu",
    "couleur": "#b5121b",
    "licence": "Images et données CC0 ; textes de présentation CC BY 4.0 (Art Institute of Chicago)",
@@ -56,7 +56,7 @@
   {
    "cle": "cleveland",
    "nom": "Cleveland Museum of Art",
-   "ville": "Cleveland, États-Unis",
+   "ville": "Cleveland, États-Unis", "lieu": [41.5, -81.7],
    "site": "https://www.clevelandart.org",
    "couleur": "#1f5c4a",
    "licence": "Images et données CC0 (Cleveland Museum of Art Open Access)",
@@ -108,7 +108,7 @@
   {
    "cle": "mia",
    "nom": "Minneapolis Institute of Art",
-   "ville": "Minneapolis, États-Unis",
+   "ville": "Minneapolis, États-Unis", "lieu": [44.98, -93.26],
    "site": "https://collections.artsmia.org",
    "couleur": "#4a2c6b",
    "licence": "Images du domaine public (Minneapolis Institute of Art)",
@@ -162,7 +162,7 @@
   {
    "cle": "smk",
    "nom": "SMK – Statens Museum for Kunst",
-   "ville": "Copenhague, Danemark",
+   "ville": "Copenhague, Danemark", "lieu": [55.68, 12.57],
    "site": "https://open.smk.dk",
    "couleur": "#7a1f3d",
    "licence": "Images et données du domaine public (SMK Open)",
@@ -267,7 +267,7 @@
   {
    "cle": "met",
    "nom": "Metropolitan Museum of Art",
-   "ville": "New York, États-Unis",
+   "ville": "New York, États-Unis", "lieu": [40.71, -74.01],
    "site": "https://www.metmuseum.org",
    "couleur": "#c8102e",
    "licence": "Images et données CC0 (The Met Open Access)",
@@ -318,7 +318,7 @@
   {
    "cle": "met-asie",
    "nom": "Metropolitan Museum – arts d’Asie",
-   "ville": "New York, États-Unis",
+   "ville": "New York, États-Unis", "lieu": [40.71, -74.01],
    "site": "https://www.metmuseum.org",
    "couleur": "#a93226",
    "licence": "Images et données CC0 (The Met Open Access)",
@@ -377,7 +377,7 @@
   {
    "cle": "met-islam",
    "nom": "Metropolitan Museum – arts de l’islam",
-   "ville": "New York, États-Unis",
+   "ville": "New York, États-Unis", "lieu": [40.71, -74.01],
    "site": "https://www.metmuseum.org",
    "couleur": "#1f7a6d",
    "licence": "Images et données CC0 (The Met Open Access)",
@@ -436,7 +436,7 @@
   {
    "cle": "met-afrique-ameriques",
    "nom": "Metropolitan Museum – Afrique, Océanie et Amériques",
-   "ville": "New York, États-Unis",
+   "ville": "New York, États-Unis", "lieu": [40.71, -74.01],
    "site": "https://www.metmuseum.org",
    "couleur": "#b9770e",
    "licence": "Images et données CC0 (The Met Open Access)",
@@ -495,7 +495,7 @@
   {
    "cle": "washington",
    "nom": "National Gallery of Art",
-   "ville": "Washington, États-Unis",
+   "ville": "Washington, États-Unis", "lieu": [38.9, -77.04],
    "site": "https://www.nga.gov",
    "couleur": "#2b4a7a",
    "licence": "Images et données CC0 (National Gallery of Art Open Access)",
@@ -533,7 +533,7 @@
   {
    "cle": "washington-estampes",
    "nom": "National Gallery of Art – estampes, photographies et dessins",
-   "ville": "Washington, États-Unis",
+   "ville": "Washington, États-Unis", "lieu": [38.9, -77.04],
    "site": "https://www.nga.gov",
    "couleur": "#2b4a7a",
    "licence": "Images et données CC0 (National Gallery of Art Open Access)",
@@ -572,7 +572,7 @@
   {
    "cle": "nypl",
    "nom": "New York Public Library",
-   "ville": "New York, États-Unis",
+   "ville": "New York, États-Unis", "lieu": [40.71, -74.01],
    "site": "https://digitalcollections.nypl.org",
    "couleur": "#8a2f2a",
    "licence": "Images sans droits d’auteur connus aux États-Unis (New York Public Library, domaine public) ; données CC0",
@@ -610,7 +610,7 @@
   {
    "cle": "smithsonian",
    "nom": "Smithsonian American Art Museum",
-   "ville": "Washington, États-Unis",
+   "ville": "Washington, États-Unis", "lieu": [38.9, -77.04],
    "site": "https://americanart.si.edu",
    "couleur": "#0f6e8c",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -648,7 +648,7 @@
   {
    "cle": "wellcome",
    "nom": "Wellcome Collection",
-   "ville": "Londres, Royaume-Uni",
+   "ville": "Londres, Royaume-Uni", "lieu": [51.51, -0.13],
    "site": "https://wellcomecollection.org",
    "couleur": "#1f7a6d",
    "licence": "Œuvres du domaine public (Wellcome Collection)",
@@ -701,7 +701,7 @@
   {
    "cle": "louvre",
    "nom": "Musée du Louvre",
-   "ville": "Paris, France",
+   "ville": "Paris, France", "lieu": [48.85, 2.35],
    "site": "https://www.louvre.fr",
    "couleur": "#6b4f2a",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -739,7 +739,7 @@
   {
    "cle": "orsay",
    "nom": "Musée d’Orsay",
-   "ville": "Paris, France",
+   "ville": "Paris, France", "lieu": [48.85, 2.35],
    "site": "https://www.musee-orsay.fr",
    "couleur": "#2e4053",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -777,7 +777,7 @@
   {
    "cle": "rijksmuseum",
    "nom": "Rijksmuseum",
-   "ville": "Amsterdam, Pays-Bas",
+   "ville": "Amsterdam, Pays-Bas", "lieu": [52.37, 4.89],
    "site": "https://www.rijksmuseum.nl",
    "couleur": "#1a5276",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -815,7 +815,7 @@
   {
    "cle": "rijks",
    "nom": "Rijksmuseum – arts graphiques et objets",
-   "ville": "Amsterdam, Pays-Bas",
+   "ville": "Amsterdam, Pays-Bas", "lieu": [52.37, 4.89],
    "site": "https://www.rijksmuseum.nl",
    "couleur": "#1a5276",
    "licence": "Images du domaine public, données CC0 (Rijksmuseum)",
@@ -910,7 +910,7 @@
   {
    "cle": "prado",
    "nom": "Museo del Prado",
-   "ville": "Madrid, Espagne",
+   "ville": "Madrid, Espagne", "lieu": [40.42, -3.7],
    "site": "https://www.museodelprado.es",
    "couleur": "#7b241c",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -948,7 +948,7 @@
   {
    "cle": "londres",
    "nom": "National Gallery",
-   "ville": "Londres, Royaume-Uni",
+   "ville": "Londres, Royaume-Uni", "lieu": [51.51, -0.13],
    "site": "https://www.nationalgallery.org.uk",
    "couleur": "#4a235a",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -986,7 +986,7 @@
   {
    "cle": "offices",
    "nom": "Gallerie degli Uffizi",
-   "ville": "Florence, Italie",
+   "ville": "Florence, Italie", "lieu": [43.78, 11.25],
    "site": "https://www.uffizi.it",
    "couleur": "#78281f",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -1024,7 +1024,7 @@
   {
    "cle": "ermitage",
    "nom": "Hermitage Museum",
-   "ville": "Saint-Pétersbourg, Russie",
+   "ville": "Saint-Pétersbourg, Russie", "lieu": [59.94, 30.31],
    "site": "https://www.hermitagemuseum.org",
    "couleur": "#0e6655",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -1062,7 +1062,7 @@
   {
    "cle": "vienne",
    "nom": "Kunsthistorisches Museum",
-   "ville": "Vienne, Autriche",
+   "ville": "Vienne, Autriche", "lieu": [48.21, 16.37],
    "site": "https://www.khm.at",
    "couleur": "#935116",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -1100,7 +1100,7 @@
   {
    "cle": "mauritshuis",
    "nom": "Mauritshuis",
-   "ville": "La Haye, Pays-Bas",
+   "ville": "La Haye, Pays-Bas", "lieu": [52.08, 4.3],
    "site": "https://www.mauritshuis.nl",
    "couleur": "#154360",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -1138,7 +1138,7 @@
   {
    "cle": "berlin",
    "nom": "Gemäldegalerie",
-   "ville": "Berlin, Allemagne",
+   "ville": "Berlin, Allemagne", "lieu": [52.52, 13.41],
    "site": "https://www.smb.museum",
    "couleur": "#515a5a",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -1176,7 +1176,7 @@
   {
    "cle": "belvedere",
    "nom": "Belvedere",
-   "ville": "Vienne, Autriche",
+   "ville": "Vienne, Autriche", "lieu": [48.21, 16.37],
    "site": "https://www.belvedere.at",
    "couleur": "#7d6608",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -1214,7 +1214,7 @@
   {
    "cle": "anvers",
    "nom": "KMSKA – Koninklijk Museum voor Schone Kunsten",
-   "ville": "Anvers, Belgique",
+   "ville": "Anvers, Belgique", "lieu": [51.22, 4.4],
    "site": "https://kmska.be",
    "couleur": "#b9770e",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -1252,7 +1252,7 @@
   {
    "cle": "stockholm",
    "nom": "Nationalmuseum",
-   "ville": "Stockholm, Suède",
+   "ville": "Stockholm, Suède", "lieu": [59.33, 18.07],
    "site": "https://www.nationalmuseum.se",
    "couleur": "#c8963e",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -1290,7 +1290,7 @@
   {
    "cle": "oslo",
    "nom": "Nasjonalmuseet",
-   "ville": "Oslo, Norvège",
+   "ville": "Oslo, Norvège", "lieu": [59.91, 10.75],
    "site": "https://www.nasjonalmuseet.no",
    "couleur": "#3d5a6c",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -1328,7 +1328,7 @@
   {
    "cle": "helsinki",
    "nom": "Kansallisgalleria",
-   "ville": "Helsinki, Finlande",
+   "ville": "Helsinki, Finlande", "lieu": [60.17, 24.94],
    "site": "https://www.kansallisgalleria.fi",
    "couleur": "#21618c",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -1366,7 +1366,7 @@
   {
    "cle": "kansallisgalleria",
    "nom": "Kansallisgalleria – dessins, estampes et peintures",
-   "ville": "Helsinki, Finlande",
+   "ville": "Helsinki, Finlande", "lieu": [60.17, 24.94],
    "site": "https://www.kansallisgalleria.fi",
    "couleur": "#2e6f8e",
    "licence": "Images et données CC0 (Finnish National Gallery)",
@@ -1412,7 +1412,7 @@
   {
    "cle": "varsovie",
    "nom": "Muzeum Narodowe w Warszawie",
-   "ville": "Varsovie, Pologne",
+   "ville": "Varsovie, Pologne", "lieu": [52.23, 21.01],
    "site": "https://www.mnw.art.pl",
    "couleur": "#8c1c2e",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -1450,7 +1450,7 @@
   {
    "cle": "francfort",
    "nom": "Städel Museum",
-   "ville": "Francfort, Allemagne",
+   "ville": "Francfort, Allemagne", "lieu": [50.12, 8.68],
    "site": "https://www.staedelmuseum.de",
    "couleur": "#9a7d0a",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -1488,7 +1488,7 @@
   {
    "cle": "thyssen",
    "nom": "Museo Thyssen-Bornemisza",
-   "ville": "Madrid, Espagne",
+   "ville": "Madrid, Espagne", "lieu": [40.42, -3.7],
    "site": "https://www.museothyssen.org",
    "couleur": "#cb4335",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -1526,7 +1526,7 @@
   {
    "cle": "carnavalet",
    "nom": "Musée Carnavalet",
-   "ville": "Paris, France",
+   "ville": "Paris, France", "lieu": [48.85, 2.35],
    "site": "https://www.carnavalet.paris.fr",
    "couleur": "#1b4f72",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -1564,7 +1564,7 @@
   {
    "cle": "boston",
    "nom": "Museum of Fine Arts",
-   "ville": "Boston, États-Unis",
+   "ville": "Boston, États-Unis", "lieu": [42.36, -71.06],
    "site": "https://www.mfa.org",
    "couleur": "#a93226",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -1602,7 +1602,7 @@
   {
    "cle": "philadelphie",
    "nom": "Philadelphia Museum of Art",
-   "ville": "Philadelphie, États-Unis",
+   "ville": "Philadelphie, États-Unis", "lieu": [39.95, -75.16],
    "site": "https://www.philamuseum.org",
    "couleur": "#6c3483",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -1640,7 +1640,7 @@
   {
    "cle": "brooklyn",
    "nom": "Brooklyn Museum",
-   "ville": "New York, États-Unis",
+   "ville": "New York, États-Unis", "lieu": [40.71, -74.01],
    "site": "https://www.brooklynmuseum.org",
    "couleur": "#117a65",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -1678,7 +1678,7 @@
   {
    "cle": "harvard",
    "nom": "Harvard Art Museums",
-   "ville": "Cambridge, États-Unis",
+   "ville": "Cambridge, États-Unis", "lieu": [42.38, -71.11],
    "site": "https://harvardartmuseums.org",
    "couleur": "#a51c30",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -1716,7 +1716,7 @@
   {
    "cle": "getty",
    "nom": "J. Paul Getty Museum",
-   "ville": "Los Angeles, États-Unis",
+   "ville": "Los Angeles, États-Unis", "lieu": [34.05, -118.24],
    "site": "https://www.getty.edu",
    "couleur": "#5d6d7e",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -1754,7 +1754,7 @@
   {
    "cle": "getty-ouvert",
    "nom": "J. Paul Getty Museum – photographies, dessins, manuscrits et antiquités",
-   "ville": "Los Angeles, États-Unis",
+   "ville": "Los Angeles, États-Unis", "lieu": [34.05, -118.24],
    "site": "https://www.getty.edu",
    "couleur": "#5d6d7e",
    "licence": "Images et données CC0 (Getty Open Content)",
@@ -1793,7 +1793,7 @@
   {
    "cle": "los-angeles",
    "nom": "Los Angeles County Museum of Art",
-   "ville": "Los Angeles, États-Unis",
+   "ville": "Los Angeles, États-Unis", "lieu": [34.05, -118.24],
    "site": "https://www.lacma.org",
    "couleur": "#ba4a00",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -1831,7 +1831,7 @@
   {
    "cle": "walters",
    "nom": "Walters Art Museum",
-   "ville": "Baltimore, États-Unis",
+   "ville": "Baltimore, États-Unis", "lieu": [39.29, -76.61],
    "site": "https://thewalters.org",
    "couleur": "#784212",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -1869,7 +1869,7 @@
   {
    "cle": "munich",
    "nom": "Bayerische Staatsgemäldesammlungen",
-   "ville": "Munich, Allemagne",
+   "ville": "Munich, Allemagne", "lieu": [48.14, 11.58],
    "site": "https://www.pinakothek.de",
    "couleur": "#005a9c",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -1907,7 +1907,7 @@
   {
    "cle": "royale",
    "nom": "Royal Collection",
-   "ville": "Londres, Royaume-Uni",
+   "ville": "Londres, Royaume-Uni", "lieu": [51.51, -0.13],
    "site": "https://www.rct.uk",
    "couleur": "#5b2333",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -1945,7 +1945,7 @@
   {
    "cle": "cracovie",
    "nom": "Muzeum Narodowe w Krakowie",
-   "ville": "Cracovie, Pologne",
+   "ville": "Cracovie, Pologne", "lieu": [50.06, 19.94],
    "site": "https://mnk.pl",
    "couleur": "#a04000",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -1983,7 +1983,7 @@
   {
    "cle": "portraits-londres",
    "nom": "National Portrait Gallery",
-   "ville": "Londres, Royaume-Uni",
+   "ville": "Londres, Royaume-Uni", "lieu": [51.51, -0.13],
    "site": "https://www.npg.org.uk",
    "couleur": "#6e2c00",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -2021,7 +2021,7 @@
   {
    "cle": "victoria-albert",
    "nom": "Victoria and Albert Museum",
-   "ville": "Londres, Royaume-Uni",
+   "ville": "Londres, Royaume-Uni", "lieu": [51.51, -0.13],
    "site": "https://www.vam.ac.uk",
    "couleur": "#1c2833",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -2059,7 +2059,7 @@
   {
    "cle": "amsterdam",
    "nom": "Amsterdam Museum",
-   "ville": "Amsterdam, Pays-Bas",
+   "ville": "Amsterdam, Pays-Bas", "lieu": [52.37, 4.89],
    "site": "https://www.amsterdammuseum.nl",
    "couleur": "#b03a2e",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -2097,7 +2097,7 @@
   {
    "cle": "tate",
    "nom": "Tate",
-   "ville": "Londres, Royaume-Uni",
+   "ville": "Londres, Royaume-Uni", "lieu": [51.51, -0.13],
    "site": "https://www.tate.org.uk",
    "couleur": "#212f3d",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -2135,7 +2135,7 @@
   {
    "cle": "utrecht",
    "nom": "Centraal Museum",
-   "ville": "Utrecht, Pays-Bas",
+   "ville": "Utrecht, Pays-Bas", "lieu": [52.09, 5.12],
    "site": "https://www.centraalmuseum.nl",
    "couleur": "#d68910",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -2173,7 +2173,7 @@
   {
    "cle": "dublin",
    "nom": "National Gallery of Ireland",
-   "ville": "Dublin, Irlande",
+   "ville": "Dublin, Irlande", "lieu": [53.33, -6.25],
    "site": "https://www.nationalgallery.ie",
    "couleur": "#1d8348",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -2211,7 +2211,7 @@
   {
    "cle": "rotterdam",
    "nom": "Museum Boijmans Van Beuningen",
-   "ville": "Rotterdam, Pays-Bas",
+   "ville": "Rotterdam, Pays-Bas", "lieu": [51.92, 4.48],
    "site": "https://www.boijmans.nl",
    "couleur": "#17a589",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -2249,7 +2249,7 @@
   {
    "cle": "prague",
    "nom": "Národní galerie Praha",
-   "ville": "Prague, Tchéquie",
+   "ville": "Prague, Tchéquie", "lieu": [50.09, 14.42],
    "site": "https://www.ngprague.cz",
    "couleur": "#943126",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -2287,7 +2287,7 @@
   {
    "cle": "bruges",
    "nom": "Groeningemuseum",
-   "ville": "Bruges, Belgique",
+   "ville": "Bruges, Belgique", "lieu": [51.21, 3.22],
    "site": "https://www.museabrugge.be",
    "couleur": "#7e5109",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -2325,7 +2325,7 @@
   {
    "cle": "munch",
    "nom": "Munchmuseet",
-   "ville": "Oslo, Norvège",
+   "ville": "Oslo, Norvège", "lieu": [59.91, 10.75],
    "site": "https://www.munchmuseet.no",
    "couleur": "#a04000",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -2363,7 +2363,7 @@
   {
    "cle": "taipei",
    "nom": "National Palace Museum",
-   "ville": "Taipei, Taïwan",
+   "ville": "Taipei, Taïwan", "lieu": [25.05, 121.53],
    "site": "https://www.npm.gov.tw",
    "couleur": "#922b21",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -2401,7 +2401,7 @@
   {
    "cle": "tretiakov",
    "nom": "Tretyakov Gallery",
-   "ville": "Moscou, Russie",
+   "ville": "Moscou, Russie", "lieu": [55.75, 37.62],
    "site": "https://www.tretyakovgallery.ru",
    "couleur": "#633974",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -2439,7 +2439,7 @@
   {
    "cle": "zurich",
    "nom": "Kunsthaus Zürich",
-   "ville": "Zurich, Suisse",
+   "ville": "Zurich, Suisse", "lieu": [47.37, 8.55],
    "site": "https://www.kunsthaus.ch",
    "couleur": "#2874a6",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -2477,7 +2477,7 @@
   {
    "cle": "bruxelles",
    "nom": "Musées royaux des Beaux-Arts de Belgique",
-   "ville": "Bruxelles, Belgique",
+   "ville": "Bruxelles, Belgique", "lieu": [50.85, 4.35],
    "site": "https://fine-arts-museum.be",
    "couleur": "#9c640c",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -2515,7 +2515,7 @@
   {
    "cle": "barcelone",
    "nom": "Museu Nacional d’Art de Catalunya",
-   "ville": "Barcelone, Espagne",
+   "ville": "Barcelone, Espagne", "lieu": [41.39, 2.16],
    "site": "https://www.museunacional.cat",
    "couleur": "#b9770e",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -2553,7 +2553,7 @@
   {
    "cle": "indianapolis",
    "nom": "Indianapolis Museum of Art",
-   "ville": "Indianapolis, États-Unis",
+   "ville": "Indianapolis, États-Unis", "lieu": [39.77, -86.16],
    "site": "https://discovernewfields.org",
    "couleur": "#196f3d",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -2591,7 +2591,7 @@
   {
    "cle": "musee-russe",
    "nom": "Russian Museum",
-   "ville": "Saint-Pétersbourg, Russie",
+   "ville": "Saint-Pétersbourg, Russie", "lieu": [59.94, 30.31],
    "site": "https://rusmuseum.ru",
    "couleur": "#1a5276",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -2629,7 +2629,7 @@
   {
    "cle": "cologne",
    "nom": "Wallraf-Richartz-Museum",
-   "ville": "Cologne, Allemagne",
+   "ville": "Cologne, Allemagne", "lieu": [50.93, 6.95],
    "site": "https://www.wallraf.museum",
    "couleur": "#76448a",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -2667,7 +2667,7 @@
   {
    "cle": "british-museum",
    "nom": "British Museum",
-   "ville": "Londres, Royaume-Uni",
+   "ville": "Londres, Royaume-Uni", "lieu": [51.51, -0.13],
    "site": "https://www.britishmuseum.org",
    "couleur": "#4d5656",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -2705,7 +2705,7 @@
   {
    "cle": "berlin-xixe",
    "nom": "Alte Nationalgalerie",
-   "ville": "Berlin, Allemagne",
+   "ville": "Berlin, Allemagne", "lieu": [52.52, 13.41],
    "site": "https://www.smb.museum",
    "couleur": "#839192",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -2743,7 +2743,7 @@
   {
    "cle": "houston",
    "nom": "Museum of Fine Arts, Houston",
-   "ville": "Houston, États-Unis",
+   "ville": "Houston, États-Unis", "lieu": [29.76, -95.36],
    "site": "https://www.mfah.org",
    "couleur": "#ca6f1e",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -2781,7 +2781,7 @@
   {
    "cle": "dulwich",
    "nom": "Dulwich Picture Gallery",
-   "ville": "Londres, Royaume-Uni",
+   "ville": "Londres, Royaume-Uni", "lieu": [51.51, -0.13],
    "site": "https://www.dulwichpicturegallery.org.uk",
    "couleur": "#7b7d7d",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -2819,7 +2819,7 @@
   {
    "cle": "lille",
    "nom": "Palais des Beaux-Arts",
-   "ville": "Lille, France",
+   "ville": "Lille, France", "lieu": [50.63, 3.06],
    "site": "https://pba.lille.fr",
    "couleur": "#cb4335",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -2857,7 +2857,7 @@
   {
    "cle": "budapest",
    "nom": "Magyar Nemzeti Galéria",
-   "ville": "Budapest, Hongrie",
+   "ville": "Budapest, Hongrie", "lieu": [47.5, 19.04],
    "site": "https://mng.hu",
    "couleur": "#239b56",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -2895,7 +2895,7 @@
   {
    "cle": "montpellier",
    "nom": "Musée Fabre",
-   "ville": "Montpellier, France",
+   "ville": "Montpellier, France", "lieu": [43.61, 3.88],
    "site": "https://www.museefabre.fr",
    "couleur": "#2e86c1",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -2933,7 +2933,7 @@
   {
    "cle": "portraits-washington",
    "nom": "National Portrait Gallery (Smithsonian)",
-   "ville": "Washington, États-Unis",
+   "ville": "Washington, États-Unis", "lieu": [38.9, -77.04],
    "site": "https://npg.si.edu",
    "couleur": "#283747",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -2971,7 +2971,7 @@
   {
    "cle": "barnes",
    "nom": "Barnes Foundation",
-   "ville": "Philadelphie, États-Unis",
+   "ville": "Philadelphie, États-Unis", "lieu": [39.95, -75.16],
    "site": "https://www.barnesfoundation.org",
    "couleur": "#af601a",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -3009,7 +3009,7 @@
   {
    "cle": "hambourg",
    "nom": "Hamburger Kunsthalle",
-   "ville": "Hambourg, Allemagne",
+   "ville": "Hambourg, Allemagne", "lieu": [53.55, 9.99],
    "site": "https://www.hamburger-kunsthalle.de",
    "couleur": "#884ea0",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -3047,7 +3047,7 @@
   {
    "cle": "auckland",
    "nom": "Auckland Art Gallery",
-   "ville": "Auckland, Nouvelle-Zélande",
+   "ville": "Auckland, Nouvelle-Zélande", "lieu": [-36.85, 174.76],
    "site": "https://www.aucklandartgallery.com",
    "couleur": "#148f77",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -3085,7 +3085,7 @@
   {
    "cle": "bale",
    "nom": "Kunstmuseum Basel",
-   "ville": "Bâle, Suisse",
+   "ville": "Bâle, Suisse", "lieu": [47.56, 7.57],
    "site": "https://kunstmuseumbasel.ch",
    "couleur": "#616a6b",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -3123,7 +3123,7 @@
   {
    "cle": "goteborg",
    "nom": "Göteborgs konstmuseum",
-   "ville": "Göteborg, Suède",
+   "ville": "Göteborg, Suède", "lieu": [57.71, 11.97],
    "site": "https://goteborgskonstmuseum.se",
    "couleur": "#2471a3",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -3161,7 +3161,7 @@
   {
    "cle": "van-gogh",
    "nom": "Van Gogh Museum",
-   "ville": "Amsterdam, Pays-Bas",
+   "ville": "Amsterdam, Pays-Bas", "lieu": [52.37, 4.89],
    "site": "https://www.vangoghmuseum.nl",
    "couleur": "#d4ac0d",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -3199,7 +3199,7 @@
   {
    "cle": "lyon",
    "nom": "Musée des Beaux-Arts",
-   "ville": "Lyon, France",
+   "ville": "Lyon, France", "lieu": [45.75, 4.85],
    "site": "https://www.mba-lyon.fr",
    "couleur": "#a93226",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -3237,7 +3237,7 @@
   {
    "cle": "otterlo",
    "nom": "Kröller-Müller Museum",
-   "ville": "Otterlo, Pays-Bas",
+   "ville": "Otterlo, Pays-Bas", "lieu": [52.1, 5.77],
    "site": "https://krollermuller.nl",
    "couleur": "#1e8449",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -3275,7 +3275,7 @@
   {
    "cle": "ottawa",
    "nom": "National Gallery of Canada",
-   "ville": "Ottawa, Canada",
+   "ville": "Ottawa, Canada", "lieu": [45.41, -75.7],
    "site": "https://www.gallery.ca",
    "couleur": "#c0392b",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -3313,7 +3313,7 @@
   {
    "cle": "haarlem",
    "nom": "Frans Hals Museum",
-   "ville": "Haarlem, Pays-Bas",
+   "ville": "Haarlem, Pays-Bas", "lieu": [52.38, 4.64],
    "site": "https://franshalsmuseum.nl",
    "couleur": "#873600",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -3351,7 +3351,7 @@
   {
    "cle": "melbourne",
    "nom": "National Gallery of Victoria",
-   "ville": "Melbourne, Australie",
+   "ville": "Melbourne, Australie", "lieu": [-37.81, 144.96],
    "site": "https://www.ngv.vic.gov.au",
    "couleur": "#0b5345",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -3389,7 +3389,7 @@
   {
    "cle": "sydney",
    "nom": "Art Gallery of New South Wales",
-   "ville": "Sydney, Australie",
+   "ville": "Sydney, Australie", "lieu": [-33.87, 151.21],
    "site": "https://www.artgallery.nsw.gov.au",
    "couleur": "#2980b9",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -3427,7 +3427,7 @@
   {
    "cle": "tokyo",
    "nom": "Tokyo National Museum",
-   "ville": "Tokyo, Japon",
+   "ville": "Tokyo, Japon", "lieu": [35.69, 139.69],
    "site": "https://www.tnm.jp",
    "couleur": "#78281f",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -3465,7 +3465,7 @@
   {
    "cle": "sao-paulo",
    "nom": "Museu de Arte de São Paulo",
-   "ville": "São Paulo, Brésil",
+   "ville": "São Paulo, Brésil", "lieu": [-23.55, -46.64],
    "site": "https://masp.org.br",
    "couleur": "#e74c3c",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -3503,7 +3503,7 @@
   {
    "cle": "adelaide",
    "nom": "Art Gallery of South Australia",
-   "ville": "Adélaïde, Australie",
+   "ville": "Adélaïde, Australie", "lieu": [-34.93, 138.6],
    "site": "https://www.agsa.sa.gov.au",
    "couleur": "#8e44ad",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -3541,7 +3541,7 @@
   {
    "cle": "tokyo-occident",
    "nom": "National Museum of Western Art",
-   "ville": "Tokyo, Japon",
+   "ville": "Tokyo, Japon", "lieu": [35.69, 139.69],
    "site": "https://www.nmwa.go.jp",
    "couleur": "#5d6d7e",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -3579,7 +3579,7 @@
   {
    "cle": "mexico",
    "nom": "Museo Soumaya",
-   "ville": "Mexico, Mexique",
+   "ville": "Mexico, Mexique", "lieu": [19.43, -99.13],
    "site": "https://www.museosoumaya.org",
    "couleur": "#7d3c98",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -3617,7 +3617,7 @@
   {
    "cle": "wellington",
    "nom": "Te Papa Tongarewa",
-   "ville": "Wellington, Nouvelle-Zélande",
+   "ville": "Wellington, Nouvelle-Zélande", "lieu": [-41.29, 174.78],
    "site": "https://www.tepapa.govt.nz",
    "couleur": "#117864",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -3655,7 +3655,7 @@
   {
    "cle": "yale",
    "nom": "Yale University Art Gallery",
-   "ville": "New Haven, États-Unis",
+   "ville": "New Haven, États-Unis", "lieu": [41.31, -72.93],
    "site": "https://artgallery.yale.edu",
    "couleur": "#286dc0",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -3693,7 +3693,7 @@
   {
    "cle": "yale-ouvert",
    "nom": "Yale University Art Gallery – estampes, dessins et objets",
-   "ville": "New Haven, États-Unis",
+   "ville": "New Haven, États-Unis", "lieu": [41.31, -72.93],
    "site": "https://artgallery.yale.edu",
    "couleur": "#00356b",
    "licence": "Images du domaine public, données CC0 (Yale University Art Gallery)",
@@ -3732,7 +3732,7 @@
   {
    "cle": "yale-britannique",
    "nom": "Yale Center for British Art",
-   "ville": "New Haven, États-Unis",
+   "ville": "New Haven, États-Unis", "lieu": [41.31, -72.93],
    "site": "https://britishart.yale.edu",
    "couleur": "#00356b",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -3770,7 +3770,7 @@
   {
    "cle": "palais-pekin",
    "nom": "Musée du Palais",
-   "ville": "Pékin, Chine",
+   "ville": "Pékin, Chine", "lieu": [39.91, 116.4],
    "site": "https://en.dpm.org.cn",
    "couleur": "#9b2226",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -3808,7 +3808,7 @@
   {
    "cle": "shanghai",
    "nom": "Musée de Shanghai",
-   "ville": "Shanghai, Chine",
+   "ville": "Shanghai, Chine", "lieu": [31.22, 121.46],
    "site": "https://www.shanghaimuseum.net",
    "couleur": "#7f5539",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -3846,7 +3846,7 @@
   {
    "cle": "buenos-aires",
    "nom": "Musée national des Beaux-Arts",
-   "ville": "Buenos Aires, Argentine",
+   "ville": "Buenos Aires, Argentine", "lieu": [-34.61, -58.38],
    "site": "https://www.bellasartes.gob.ar",
    "couleur": "#3a86b7",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -3884,7 +3884,7 @@
   {
    "cle": "pinacotheque-sao-paulo",
    "nom": "Pinacothèque de São Paulo",
-   "ville": "São Paulo, Brésil",
+   "ville": "São Paulo, Brésil", "lieu": [-23.55, -46.64],
    "site": "https://www.pinacoteca.org.br",
    "couleur": "#b5532a",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -3922,7 +3922,7 @@
   {
    "cle": "brasiliana",
    "nom": "Brasiliana Iconográfica",
-   "ville": "Rio de Janeiro, Brésil",
+   "ville": "Rio de Janeiro, Brésil", "lieu": [-22.91, -43.18],
    "site": "https://www.brasilianaiconografica.art.br",
    "couleur": "#2d6a4f",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -3960,7 +3960,7 @@
   {
    "cle": "museu-paulista",
    "nom": "Museu Paulista",
-   "ville": "São Paulo, Brésil",
+   "ville": "São Paulo, Brésil", "lieu": [-23.55, -46.64],
    "site": "https://museudoipiranga.org.br",
    "couleur": "#bc6c25",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -3998,7 +3998,7 @@
   {
    "cle": "erevan",
    "nom": "Galerie nationale d'Arménie",
-   "ville": "Erevan, Arménie",
+   "ville": "Erevan, Arménie", "lieu": [40.18, 44.51],
    "site": "https://gallery.am",
    "couleur": "#a4343a",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -4036,7 +4036,7 @@
   {
    "cle": "la-havane",
    "nom": "Musée national des Beaux-Arts de Cuba",
-   "ville": "La Havane, Cuba",
+   "ville": "La Havane, Cuba", "lieu": [23.13, -82.38],
    "site": "https://www.bellasartes.co.cu",
    "couleur": "#1d4e89",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -4074,7 +4074,7 @@
   {
    "cle": "pays-de-galles",
    "nom": "Bibliothèque nationale du pays de Galles",
-   "ville": "Aberystwyth, Royaume-Uni",
+   "ville": "Aberystwyth, Royaume-Uni", "lieu": [52.42, -4.08],
    "site": "https://www.library.wales",
    "couleur": "#6d1f2f",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -4112,7 +4112,7 @@
   {
    "cle": "national-trust",
    "nom": "National Trust",
-   "ville": "Swindon, Royaume-Uni",
+   "ville": "Swindon, Royaume-Uni", "lieu": [51.56, -1.78],
    "site": "https://www.nationaltrust.org.uk",
    "couleur": "#406618",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -4150,7 +4150,7 @@
   {
    "cle": "edimbourg",
    "nom": "Galeries nationales d'Écosse",
-   "ville": "Édimbourg, Royaume-Uni",
+   "ville": "Édimbourg, Royaume-Uni", "lieu": [55.95, -3.2],
    "site": "https://www.nationalgalleries.org",
    "couleur": "#1b3a5c",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -4188,7 +4188,7 @@
   {
    "cle": "gand",
    "nom": "Musée des Beaux-Arts de Gand",
-   "ville": "Gand, Belgique",
+   "ville": "Gand, Belgique", "lieu": [51.05, 3.72],
    "site": "https://www.mskgent.be",
    "couleur": "#345995",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -4226,7 +4226,7 @@
   {
    "cle": "bratislava",
    "nom": "Galerie nationale slovaque",
-   "ville": "Bratislava, Slovaquie",
+   "ville": "Bratislava, Slovaquie", "lieu": [48.15, 17.11],
    "site": "https://www.sng.sk",
    "couleur": "#444444",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -4264,7 +4264,7 @@
   {
    "cle": "petit-palais",
    "nom": "Petit Palais",
-   "ville": "Paris, France",
+   "ville": "Paris, France", "lieu": [48.85, 2.35],
    "site": "https://www.petitpalais.paris.fr",
    "couleur": "#b08d57",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -4302,7 +4302,7 @@
   {
    "cle": "greenwich",
    "nom": "Royal Museums Greenwich",
-   "ville": "Londres, Royaume-Uni",
+   "ville": "Londres, Royaume-Uni", "lieu": [51.51, -0.13],
    "site": "https://www.rmg.co.uk",
    "couleur": "#0b3954",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -4340,7 +4340,7 @@
   {
    "cle": "tallinn",
    "nom": "Musée d'art d'Estonie",
-   "ville": "Tallinn, Estonie",
+   "ville": "Tallinn, Estonie", "lieu": [59.44, 24.75],
    "site": "https://kunstimuuseum.ekm.ee",
    "couleur": "#2f6690",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -4378,7 +4378,7 @@
   {
    "cle": "dresde",
    "nom": "Collections d'art de Dresde",
-   "ville": "Dresde, Allemagne",
+   "ville": "Dresde, Allemagne", "lieu": [51.05, 13.74],
    "site": "https://www.skd.museum",
    "couleur": "#5b2333",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -4416,7 +4416,7 @@
   {
    "cle": "liverpool",
    "nom": "Walker Art Gallery",
-   "ville": "Liverpool, Royaume-Uni",
+   "ville": "Liverpool, Royaume-Uni", "lieu": [53.41, -2.98],
    "site": "https://www.liverpoolmuseums.org.uk/walker-art-gallery",
    "couleur": "#8a1c4a",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -4454,7 +4454,7 @@
   {
    "cle": "glasgow",
    "nom": "Musées de Glasgow",
-   "ville": "Glasgow, Royaume-Uni",
+   "ville": "Glasgow, Royaume-Uni", "lieu": [55.87, -4.26],
    "site": "https://www.glasgowlife.org.uk/museums",
    "couleur": "#4b3f72",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -4492,7 +4492,7 @@
   {
    "cle": "fitzwilliam",
    "nom": "Fitzwilliam Museum",
-   "ville": "Cambridge, Royaume-Uni",
+   "ville": "Cambridge, Royaume-Uni", "lieu": [52.2, 0.12],
    "site": "https://www.fitzmuseum.cam.ac.uk",
    "couleur": "#7b2d26",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -4530,7 +4530,7 @@
   {
    "cle": "karlsruhe",
    "nom": "Kunsthalle de Karlsruhe",
-   "ville": "Karlsruhe, Allemagne",
+   "ville": "Karlsruhe, Allemagne", "lieu": [49.01, 8.4],
    "site": "https://www.kunsthalle-karlsruhe.de",
    "couleur": "#c44536",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -4568,7 +4568,7 @@
   {
    "cle": "new-york-historical",
    "nom": "New York Historical",
-   "ville": "New York, États-Unis",
+   "ville": "New York, États-Unis", "lieu": [40.71, -74.01],
    "site": "https://www.nyhistory.org",
    "couleur": "#1f3c88",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -4606,7 +4606,7 @@
   {
    "cle": "bibliotheque-belgique",
    "nom": "Bibliothèque royale de Belgique",
-   "ville": "Bruxelles, Belgique",
+   "ville": "Bruxelles, Belgique", "lieu": [50.85, 4.35],
    "site": "https://www.kbr.be",
    "couleur": "#3d405b",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -4644,7 +4644,7 @@
   {
    "cle": "birmingham",
    "nom": "Musées de Birmingham",
-   "ville": "Birmingham, Royaume-Uni",
+   "ville": "Birmingham, Royaume-Uni", "lieu": [52.48, -1.9],
    "site": "https://www.birminghammuseums.org.uk",
    "couleur": "#5f0f40",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -4682,7 +4682,7 @@
   {
    "cle": "ashmolean",
    "nom": "Ashmolean Museum",
-   "ville": "Oxford, Royaume-Uni",
+   "ville": "Oxford, Royaume-Uni", "lieu": [51.75, -1.26],
    "site": "https://www.ashmolean.org",
    "couleur": "#002147",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -4720,7 +4720,7 @@
   {
    "cle": "manchester",
    "nom": "Manchester Art Gallery",
-   "ville": "Manchester, Royaume-Uni",
+   "ville": "Manchester, Royaume-Uni", "lieu": [53.48, -2.24],
    "site": "https://manchesterartgallery.org",
    "couleur": "#8d5b4c",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -4758,7 +4758,7 @@
   {
    "cle": "detroit",
    "nom": "Detroit Institute of Arts",
-   "ville": "Détroit, États-Unis",
+   "ville": "Détroit, États-Unis", "lieu": [42.33, -83.05],
    "site": "https://dia.org",
    "couleur": "#004e7c",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -4796,7 +4796,7 @@
   {
    "cle": "dordrecht",
    "nom": "Musée de Dordrecht",
-   "ville": "Dordrecht, Pays-Bas",
+   "ville": "Dordrecht, Pays-Bas", "lieu": [51.81, 4.67],
    "site": "https://www.dordrechtsmuseum.nl",
    "couleur": "#9c6644",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -4834,7 +4834,7 @@
   {
    "cle": "versailles",
    "nom": "Château de Versailles",
-   "ville": "Versailles, France",
+   "ville": "Versailles, France", "lieu": [48.8, 2.13],
    "site": "https://www.chateauversailles.fr",
    "couleur": "#a98238",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -4872,7 +4872,7 @@
   {
    "cle": "princeton",
    "nom": "Musée d'art de l'université de Princeton",
-   "ville": "Princeton, États-Unis",
+   "ville": "Princeton, États-Unis", "lieu": [40.35, -74.66],
    "site": "https://artmuseum.princeton.edu",
    "couleur": "#e77500",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -4910,7 +4910,7 @@
   {
    "cle": "bowes",
    "nom": "Bowes Museum",
-   "ville": "Barnard Castle, Royaume-Uni",
+   "ville": "Barnard Castle, Royaume-Uni", "lieu": [54.54, -1.92],
    "site": "https://www.thebowesmuseum.org.uk",
    "couleur": "#4a4e69",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -4948,7 +4948,7 @@
   {
    "cle": "groningue",
    "nom": "Groninger Museum",
-   "ville": "Groningue, Pays-Bas",
+   "ville": "Groningue, Pays-Bas", "lieu": [53.22, 6.57],
    "site": "https://www.groningermuseum.nl",
    "couleur": "#e0a100",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -4986,7 +4986,7 @@
   {
    "cle": "leeuwarden",
    "nom": "Fries Museum",
-   "ville": "Leeuwarden, Pays-Bas",
+   "ville": "Leeuwarden, Pays-Bas", "lieu": [53.2, 5.81],
    "site": "https://www.friesmuseum.nl",
    "couleur": "#264653",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -5024,7 +5024,7 @@
   {
    "cle": "plantin-moretus",
    "nom": "Musée Plantin-Moretus",
-   "ville": "Anvers, Belgique",
+   "ville": "Anvers, Belgique", "lieu": [51.22, 4.4],
    "site": "https://museumplantinmoretus.be",
    "couleur": "#6b705c",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -5062,7 +5062,7 @@
   {
    "cle": "providence",
    "nom": "RISD Museum",
-   "ville": "Providence, États-Unis",
+   "ville": "Providence, États-Unis", "lieu": [41.82, -71.41],
    "site": "https://risdmuseum.org",
    "couleur": "#222222",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -5100,7 +5100,7 @@
   {
    "cle": "bristol",
    "nom": "Bristol Museum & Art Gallery",
-   "ville": "Bristol, Royaume-Uni",
+   "ville": "Bristol, Royaume-Uni", "lieu": [51.46, -2.6],
    "site": "https://www.bristolmuseums.org.uk",
    "couleur": "#00798c",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -5138,7 +5138,7 @@
   {
    "cle": "wallace",
    "nom": "Wallace Collection",
-   "ville": "Londres, Royaume-Uni",
+   "ville": "Londres, Royaume-Uni", "lieu": [51.51, -0.13],
    "site": "https://www.wallacecollection.org",
    "couleur": "#7a1f3d",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -5176,7 +5176,7 @@
   {
    "cle": "york",
    "nom": "York Art Gallery",
-   "ville": "York, Royaume-Uni",
+   "ville": "York, Royaume-Uni", "lieu": [53.96, -1.08],
    "site": "https://www.yorkartgallery.org.uk",
    "couleur": "#6a4c93",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -5214,7 +5214,7 @@
   {
    "cle": "cardiff",
    "nom": "Musée national de Cardiff",
-   "ville": "Cardiff, Royaume-Uni",
+   "ville": "Cardiff, Royaume-Uni", "lieu": [51.48, -3.18],
    "site": "https://museum.wales/cardiff",
    "couleur": "#b23a48",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -5252,7 +5252,7 @@
   {
    "cle": "chantilly",
    "nom": "Musée Condé",
-   "ville": "Chantilly, France",
+   "ville": "Chantilly, France", "lieu": [49.19, 2.47],
    "site": "https://chateaudechantilly.fr",
    "couleur": "#1e4d6b",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -5290,7 +5290,7 @@
   {
    "cle": "enschede",
    "nom": "Rijksmuseum Twenthe",
-   "ville": "Enschede, Pays-Bas",
+   "ville": "Enschede, Pays-Bas", "lieu": [52.22, 6.9],
    "site": "https://www.rijksmuseumtwenthe.nl",
    "couleur": "#bb4430",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -5328,7 +5328,7 @@
   {
    "cle": "reims",
    "nom": "Musée des Beaux-Arts de Reims",
-   "ville": "Reims, France",
+   "ville": "Reims, France", "lieu": [49.27, 4.03],
    "site": "https://musees-reims.fr",
    "couleur": "#8f2d56",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -5366,7 +5366,7 @@
   {
    "cle": "clark",
    "nom": "Clark Art Institute",
-   "ville": "Williamstown, États-Unis",
+   "ville": "Williamstown, États-Unis", "lieu": [42.71, -73.2],
    "site": "https://www.clarkart.edu",
    "couleur": "#386641",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -5404,7 +5404,7 @@
   {
    "cle": "lenbachhaus",
    "nom": "Lenbachhaus",
-   "ville": "Munich, Allemagne",
+   "ville": "Munich, Allemagne", "lieu": [48.14, 11.58],
    "site": "https://www.lenbachhaus.de",
    "couleur": "#d4a017",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -5442,7 +5442,7 @@
   {
    "cle": "nuremberg",
    "nom": "Germanisches Nationalmuseum",
-   "ville": "Nuremberg, Allemagne",
+   "ville": "Nuremberg, Allemagne", "lieu": [49.45, 11.08],
    "site": "https://www.gnm.de",
    "couleur": "#7d4f50",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -5480,7 +5480,7 @@
   {
    "cle": "saint-louis",
    "nom": "Musée d'art de Saint-Louis",
-   "ville": "Saint-Louis, États-Unis",
+   "ville": "Saint-Louis, États-Unis", "lieu": [38.63, -90.2],
    "site": "https://www.slam.org",
    "couleur": "#24527a",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -5518,7 +5518,7 @@
   {
    "cle": "san-francisco",
    "nom": "Musées des Beaux-Arts de San Francisco",
-   "ville": "San Francisco, États-Unis",
+   "ville": "San Francisco, États-Unis", "lieu": [37.77, -122.42],
    "site": "https://www.famsf.org",
    "couleur": "#b7472a",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -5556,7 +5556,7 @@
   {
    "cle": "dallas",
    "nom": "Musée d'art de Dallas",
-   "ville": "Dallas, États-Unis",
+   "ville": "Dallas, États-Unis", "lieu": [32.78, -96.81],
    "site": "https://dma.org",
    "couleur": "#33658a",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -5594,7 +5594,7 @@
   {
    "cle": "strasbourg",
    "nom": "Musée des Beaux-Arts de Strasbourg",
-   "ville": "Strasbourg, France",
+   "ville": "Strasbourg, France", "lieu": [48.58, 7.75],
    "site": "https://www.musees.strasbourg.eu",
    "couleur": "#a63d40",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -5632,7 +5632,7 @@
   {
    "cle": "pouchkine",
    "nom": "Musée Pouchkine",
-   "ville": "Moscou, Russie",
+   "ville": "Moscou, Russie", "lieu": [55.75, 37.62],
    "site": "https://pushkinmuseum.art",
    "couleur": "#3b5249",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -5670,7 +5670,7 @@
   {
    "cle": "dijon",
    "nom": "Musée des Beaux-Arts de Dijon",
-   "ville": "Dijon, France",
+   "ville": "Dijon, France", "lieu": [47.31, 5.01],
    "site": "https://beaux-arts.dijon.fr",
    "couleur": "#7b2d43",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -5708,7 +5708,7 @@
   {
    "cle": "grenoble",
    "nom": "Musée de Grenoble",
-   "ville": "Grenoble, France",
+   "ville": "Grenoble, France", "lieu": [45.18, 5.71],
    "site": "https://www.museedegrenoble.fr",
    "couleur": "#2b59c3",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -5746,7 +5746,7 @@
   {
    "cle": "venise",
    "nom": "Galeries de l'Académie",
-   "ville": "Venise, Italie",
+   "ville": "Venise, Italie", "lieu": [45.44, 12.33],
    "site": "https://www.gallerieaccademia.it",
    "couleur": "#8b1e3f",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -5784,7 +5784,7 @@
   {
    "cle": "kunstmuseum-la-haye",
    "nom": "Kunstmuseum",
-   "ville": "La Haye, Pays-Bas",
+   "ville": "La Haye, Pays-Bas", "lieu": [52.08, 4.3],
    "site": "https://www.kunstmuseum.nl",
    "couleur": "#c9a227",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -5822,7 +5822,7 @@
   {
    "cle": "belfast",
    "nom": "Ulster Museum",
-   "ville": "Belfast, Royaume-Uni",
+   "ville": "Belfast, Royaume-Uni", "lieu": [54.6, -5.93],
    "site": "https://www.nationalmuseumsni.org",
    "couleur": "#40798c",
    "licence": "Œuvres du domaine public (Wikimedia Commons)",
@@ -5860,7 +5860,7 @@
   {
    "cle": "art-asiatique",
    "nom": "Musée national d’art asiatique (Smithsonian)",
-   "ville": "Washington, États-Unis",
+   "ville": "Washington, États-Unis", "lieu": [38.9, -77.04],
    "site": "https://asia.si.edu",
    "couleur": "#8c4a2f",
    "licence": "Images et données CC0 (Smithsonian Open Access)",
@@ -5899,7 +5899,7 @@
   {
    "cle": "art-africain",
    "nom": "Musée national d’art africain (Smithsonian)",
-   "ville": "Washington, États-Unis",
+   "ville": "Washington, États-Unis", "lieu": [38.9, -77.04],
    "site": "https://africa.si.edu",
    "couleur": "#a65e2e",
    "licence": "Images et données CC0 (Smithsonian Open Access)",
@@ -5938,7 +5938,7 @@
   {
    "cle": "portraits-smithsonian",
    "nom": "National Portrait Gallery – photographies, estampes et silhouettes",
-   "ville": "Washington, États-Unis",
+   "ville": "Washington, États-Unis", "lieu": [38.9, -77.04],
    "site": "https://npg.si.edu",
    "couleur": "#34495e",
    "licence": "Images et données CC0 (Smithsonian Open Access)",
@@ -5977,7 +5977,7 @@
   {
    "cle": "hirshhorn",
    "nom": "Hirshhorn Museum (Smithsonian)",
-   "ville": "Washington, États-Unis",
+   "ville": "Washington, États-Unis", "lieu": [38.9, -77.04],
    "site": "https://hirshhorn.si.edu",
    "couleur": "#7d6608",
    "licence": "Images et données CC0 (Smithsonian Open Access)",
@@ -6016,7 +6016,7 @@
   {
    "cle": "art-americain",
    "nom": "Smithsonian American Art Museum – estampes, dessins et photographies",
-   "ville": "Washington, États-Unis",
+   "ville": "Washington, États-Unis", "lieu": [38.9, -77.04],
    "site": "https://americanart.si.edu",
    "couleur": "#0f6e8c",
    "licence": "Images et données CC0 (Smithsonian Open Access)",
@@ -6055,7 +6055,7 @@
   {
    "cle": "cooper-hewitt",
    "nom": "Cooper Hewitt, Smithsonian Design Museum",
-   "ville": "New York, États-Unis",
+   "ville": "New York, États-Unis", "lieu": [40.71, -74.01],
    "site": "https://www.cooperhewitt.org",
    "couleur": "#2d6a6a",
    "licence": "Images et données CC0 (Smithsonian Open Access)",
@@ -6094,7 +6094,7 @@
   {
    "cle": "walters-objets",
    "nom": "Walters Art Museum – manuscrits et objets",
-   "ville": "Baltimore, États-Unis",
+   "ville": "Baltimore, États-Unis", "lieu": [39.29, -76.61],
    "site": "https://thewalters.org",
    "couleur": "#784212",
    "licence": "Images et données CC0 (Walters Art Museum)",
