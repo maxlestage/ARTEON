@@ -169,9 +169,9 @@ jobs:
             cp target/monde/*.json target/monde-garde/
             echo "neuve=1" >> "$GITHUB_OUTPUT"
           fi
-          # La place qui reste sous le gigaoctet de GitHub Pages, les données (150 Mo) mises à part : environ
-          # 8 Ko par vignette. Les autres vignettes viennent du musée.
-          reste=$(( 950 - 150 - $(du -sm --apparent-size dist | cut -f1) ))
+          # La place qui reste, avec de la marge, sous les 1 000 Mo de GitHub Pages, les données (190 Mo) mises à
+          # part : environ 8 Ko par vignette. Les autres vignettes viennent du musée.
+          reste=$(( 880 - 190 - $(du -sm --apparent-size dist | cut -f1) ))
           export ARTEON_VIGNETTES=$(( reste > 0 ? reste * 125 : 0 ))
           echo "$ARTEON_VIGNETTES vignettes au plus sur le site"
           python3 outils/monde_web.py target/monde target/collections-cache/vignettes dist
