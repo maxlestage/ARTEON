@@ -480,7 +480,7 @@ private struct EnginePlan: View {
             List {
                 if exhibition.hasPlan {
                     Section {
-                        TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+                        SwiftUI.TimelineView(.periodic(from: .now, by: 0.5)) { _ in
                             FloorPlanView(exhibition: exhibition, selected: $selected, visitor: visit.place)
                         }
                         .frame(maxWidth: .infinity, maxHeight: 360)
