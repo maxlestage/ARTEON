@@ -50,6 +50,7 @@
   <button id="pause" aria-pressed="false"></button>
   <button id="apres">→</button>
   <button id="libre" aria-pressed="false"></button>
+  <button id="voix" aria-pressed="false" hidden></button>
   <button id="ouvrir-plan"></button>
   <button id="casque" hidden></button>
 </nav>
@@ -84,6 +85,7 @@ const MOTS = {
   libre: ["Visite libre", "Free visit", "Visita libre", "Freier Rundgang", "Visita libera", "Visita livre"],
   plan: ["Plan", "Plan", "Plano", "Plan", "Pianta", "Planta"],
   casque: ["Réalité virtuelle", "Virtual reality", "Realidad virtual", "Virtuelle Realität", "Realtà virtuale", "Realidade virtual"],
+  voix: ["Commentée", "Narrated", "Comentada", "Kommentiert", "Commentata", "Comentada"],
   planTitre: ["Plan et œuvres", "Plan and works", "Plano y obras", "Plan und Werke", "Pianta e opere", "Planta e obras"],
   planAide: ["Le plan du musée : choisir une salle y mène", "The museum plan: choosing a room takes you there", "El plano del museo: elegir una sala lleva a ella", "Der Museumsplan: Ein Raum führt dorthin", "La pianta del museo: scegliere una sala vi conduce", "A planta do museu: escolher uma sala leva até ela"],
   fermer: ["Fermer", "Close", "Cerrar", "Schließen", "Chiudi", "Fechar"],
@@ -96,6 +98,8 @@ const MOTS = {
   details: ["À regarder de près", "Look closely", "Para mirar de cerca", "Genauer hinsehen", "Da guardare da vicino", "Para ver de perto"],
   anecdote: ["Le saviez-vous ?", "Did you know?", "¿Sabía que…?", "Wussten Sie schon?", "Lo sapevate?", "Sabia que…?"],
 };
+// Les langues où les longues notices sont traduites ; ailleurs, elles sont encore en anglais.
+const LONGUES = { fr: 1, en: 1, es: 1 };
 const demande = new URLSearchParams(location.search);
 const langue = [demande.get("langue"), ...navigator.languages.map((l) => l.slice(0, 2)), "fr"].find((l) => LANGUES.includes(l));
 const mot = (cle) => MOTS[cle][LANGUES.indexOf(langue)];
@@ -106,6 +110,7 @@ for (const cle of ["avant", "apres"]) $(cle).setAttribute("aria-label", mot(cle)
 for (const cle of ["pause", "libre"]) $(cle).textContent = mot(cle);
 $("ouvrir-plan").textContent = mot("plan");
 $("casque").textContent = mot("casque");
+$("voix").textContent = mot("voix");
 $("titre-plan").textContent = mot("planTitre");
 $("plan").setAttribute("aria-label", mot("planAide"));
 for (const b of document.querySelectorAll(".fermer")) { b.textContent = mot("fermer"); b.onclick = () => b.closest("dialog").close(); }
@@ -122,7 +127,7 @@ function lireNotice(o) {
   };
   texte.replaceChildren();
   // Les longues notices ne sont pas encore traduites en allemand, italien et portugais : elles y sont en anglais.
-  texte.lang = ["de", "it", "pt"].includes(langue) ? "en" : langue;
+  texte.lang = langue in LONGUES ? langue : "en";
   $("titre-notice").textContent = o.title;
   ajouter("p", [o.artist_label ?? o.artist, o.year].filter(Boolean).join(", "));
   ajouter("p", [o.technique, o.collection].filter(Boolean).join(" · "));
@@ -357,6 +362,24 @@ async function commencer() {
   };
   addEventListener("hashchange", demandee);
   demandee();
+  // La visite commentée : la voix du navigateur lit le cartel, la note et l'anecdote, et la visite l'attend.
+  const commenter = (i) => {
+    speechSynthesis.cancel();
+    const o = cartels[i], w = notices.get(o?.slug);
+    visite.attendre(commentee && !!o);
+    if (!commentee || !o) return;
+    const phrase = new SpeechSynthesisUtterance([o.titre, o.artiste, o.annee, w?.note, langue in LONGUES ? w?.notice.anecdote : ""].filter(Boolean).join(". "));
+    phrase.lang = langue;
+    const voix = speechSynthesis.getVoices().find((v) => v.lang.startsWith(langue));
+    if (voix) phrase.voice = voix;
+    phrase.onend = phrase.onerror = () => { if (parole === phrase) visite.attendre(false); };
+    parole = phrase;
+    speechSynthesis.speak(phrase);
+  };
+  let commentee = false, parole = null;
+  $("voix").hidden = !("speechSynthesis" in globalThis);
+  $("voix").onclick = () => { commentee = !commentee; $("voix").setAttribute("aria-pressed", commentee); commenter(vue ?? -1); };
+  addEventListener("pagehide", () => globalThis.speechSynthesis?.cancel());
   $("avant").onclick = () => { saut = -1; };
   $("apres").onclick = () => { saut = 1; };
   boutons();
@@ -398,6 +421,7 @@ async function commencer() {
     if ($("fenetre").open) situer(i, visite.place());
     if (i !== vue) {
       vue = i;
+      if (commentee) commenter(i);
       cartel.replaceChildren();
       if (i >= 0) {
         const nom = document.createElement("strong");

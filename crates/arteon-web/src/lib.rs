@@ -8,7 +8,7 @@ use web_sys::HtmlCanvasElement;
 
 /// Une visite en cours (`arteon_render::Visite`).
 #[wasm_bindgen]
-pub struct Visite(arteon_render::Visite);
+pub struct Visite(arteon_render::Visite, bool);
 
 fn erreur(e: impl std::fmt::Display) -> JsError {
     JsError::new(&e.to_string())
@@ -28,7 +28,7 @@ impl Visite {
         }
         let instance = wgpu::util::new_instance_with_webgpu_detection(voulue).await;
         let surface = instance.create_surface(wgpu::SurfaceTarget::Canvas(toile)).map_err(erreur)?;
-        arteon_render::Visite::ouvrir(&instance, surface, taille, musee).await.map(Visite).map_err(erreur)
+        arteon_render::Visite::ouvrir(&instance, surface, taille, musee).await.map(|v| Visite(v, false)).map_err(erreur)
     }
 
     /// Ce qui dessine : « WebGPU » ou « WebGL 2 ».
@@ -88,6 +88,11 @@ impl Visite {
         self.0.place().to_vec()
     }
 
+    /// La visite guidée ne quitte pas l'œuvre où elle s'arrête, tant que c'est vrai (on la commente).
+    pub fn attendre(&mut self, devant: bool) {
+        self.1 = devant;
+    }
+
     /// Une image de plus, `dt` secondes après la précédente : `avance` et `cote` vont de -1 à 1,
     /// `tourne` et `penche` sont en radians. Rend l'œuvre regardée : le rang du tableau, le nombre de
     /// tableaux plus le rang de la sculpture, ou -1.
@@ -111,6 +116,7 @@ impl Visite {
             forward: avance,
             strafe: cote,
             run: court,
+            wait: self.1,
             turn: tourne,
             tilt: penche,
             ..Default::default()
