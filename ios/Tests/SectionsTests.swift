@@ -17,6 +17,25 @@ private func museum(_ key: String, _ name: String, _ count: Int) -> CollectionMu
 }
 
 @Suite struct SectionsTests {
+    /// « Mon musée » : les favoris des expositions et ceux du monde, dans l'ordre où ils ont été choisis.
+    @Test func favouritesHangInAMuseumOfTheirOwn() throws {
+        let catalogue = try fixture()
+        let shown = catalogue.allWorks.prefix(2).map { $0.0.key($0.1) }
+        let world = CollectionIndex(WorldCollections(version: 1, date: "", museums: [museum("met", "Met", 2)], works: WorkList([
+            CollectionWork(id: "met-1", title: "Iris", artist: "Vincent van Gogh", museum: "met", thumbURL: "https://met.org/1.jpg"),
+            CollectionWork(id: "met-2", title: "Sans image", artist: "", museum: "met"),
+        ])))
+        let key = { WorkKey(exhibition: WorldCollections.favoritePrefix, work: $0) }
+        let works = PersonalMuseum.works([shown[1], key("met-1"), key("met-2"), key("met-3"), shown[0]], catalogue, world)
+        #expect(works.map(\.id) == [shown[1].text, "met-1", shown[0].text])
+        // L'image d'une œuvre d'exposition est dans l'application ; son adresse mène à sa fiche.
+        #expect(works[0].thumbURL == catalogue.work(shown[1])?.1.image && works[0].imageURL == works[0].thumbURL)
+        #expect(WorkKey(works[0].id) == shown[1] && WorkKey(works[1].id) == nil)
+        #expect(PersonalMuseum.works([shown[0]], catalogue, nil).count == 1)
+        // Le moteur lit ce hall (crates/arteon-render/tests/personnel.rs).
+        #expect(try JSONSerialization.jsonObject(with: Data(PersonalMuseum.hall.utf8)) is [String: Any])
+    }
+
     @Test func wordsAndPhrasesAreFound() {
         var table = WordTable()
         table.add("night", 0)

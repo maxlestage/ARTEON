@@ -27,6 +27,8 @@ enum Route: Hashable {
     case gallery(String, work: String?)
     case artist(String)
     case timeline
+    /// Les favoris du visiteur, accrochés dans un musée à lui.
+    case personalMuseum
     /// La carte des musées du monde.
     case atlas
     case sections(SectionKind)

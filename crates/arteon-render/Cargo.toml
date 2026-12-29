@@ -23,5 +23,7 @@ wgpu = { version = "31", default-features = false, features = ["webgpu", "webgl"
 
 [dev-dependencies]
 arteon-catalogue = { path = "../arteon-catalogue" }
+arteon-scene = { path = "../arteon-scene", features = ["serde"] }
+serde_json = "1"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 pollster = "0.4"

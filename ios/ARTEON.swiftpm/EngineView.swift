@@ -106,6 +106,8 @@ final class EngineSceneView: UIView {
 
     private let exhibition: Exhibition
     private let visit: EngineVisit
+    /// Dans « Mon musée », les œuvres à accrocher ; `nil` : l'aile d'une exposition.
+    private let favorites: [CollectionWork]?
     /// La visite, dans le moteur.
     private var engine: OpaquePointer?
     private var museum: EngineMuseum?
@@ -120,9 +122,10 @@ final class EngineSceneView: UIView {
     private var pixels = CGSize.zero
     private var seen: Int32 = -1
 
-    init(exhibition: Exhibition, visit: EngineVisit) {
+    init(exhibition: Exhibition, visit: EngineVisit, favorites: [CollectionWork]?) {
         self.exhibition = exhibition
         self.visit = visit
+        self.favorites = favorites
         super.init(frame: .zero)
         isOpaque = true
         backgroundColor = .black
@@ -165,7 +168,8 @@ final class EngineSceneView: UIView {
 
     private func open() {
         guard visit.failure == nil else { return }
-        guard let data = LocalServer.shared.answer("moteur/\(exhibition.slug).json")?.data,
+        let hall = favorites == nil ? LocalServer.shared.answer("moteur/\(exhibition.slug).json")?.data : Data(PersonalMuseum.hall.utf8)
+        guard let data = hall,
               let museum = try? JSONDecoder().decode(EngineMuseum.self, from: data) else {
             fail(L("Ce musée n'est pas dans l'application.", "This museum is not in the app.", "Este museo no está en la aplicación."))
             return
@@ -255,13 +259,19 @@ final class EngineSceneView: UIView {
     /// L'aile : des œuvres des collections du monde liées à l'exposition, accrochées pendant la visite une
     /// fois leurs images arrivées. Sans Internet, ou sans mur libre, le musée reste comme il est.
     private func hang() {
-        guard hanging == nil, engine != nil, let museum, let collections else { return }
+        guard hanging == nil, engine != nil, let museum, favorites != nil || collections != nil else { return }
+        let (favorites, collections) = (favorites, collections)
         let exhibition = exhibition
         hanging = Task { [weak self] in
-            let works = await Task.detached(priority: .utility) {
-                let rule = LocalServer.shared.answer("monde/liens_expositions.json").flatMap { WingRule.of(exhibition.slug, in: $0.data) }
-                return collections.wing(of: exhibition, rule: rule, limit: 24)
-            }.value
+            let works: [CollectionWork]
+            if let favorites {
+                works = favorites
+            } else {
+                works = await Task.detached(priority: .utility) {
+                    let rule = LocalServer.shared.answer("monde/liens_expositions.json").flatMap { WingRule.of(exhibition.slug, in: $0.data) }
+                    return collections?.wing(of: exhibition, rule: rule, limit: 24) ?? []
+                }.value
+            }
             let images = await Self.images(of: works)
             let hung = works.filter { images[$0.id] != nil }
             let guests = hung.map { work in
@@ -278,6 +288,8 @@ final class EngineSceneView: UIView {
             wing = hung.map(\.id)
             // Pour les captures d'écran : tout droit dans l'aile.
             if UserDefaults.standard.bool(forKey: "aile") { visit.target = wing.first }
+            // Rien à voir dans le hall de « Mon musée » : la visite commence devant la première œuvre.
+            if favorites != nil, visit.target == nil { visit.target = wing.first }
             visit.wing = hung
             blurry = Dictionary(guests.map { ($0.slug, $0.proportions) }, uniquingKeysWith: { first, _ in first })
             seen = -1
@@ -428,8 +440,11 @@ private struct EngineScene: UIViewRepresentable {
     let exhibition: Exhibition
     let visit: EngineVisit
     let collections: CollectionIndex?
+    let favorites: [CollectionWork]?
 
-    func makeUIView(context: Context) -> EngineSceneView { EngineSceneView(exhibition: exhibition, visit: visit) }
+    func makeUIView(context: Context) -> EngineSceneView {
+        EngineSceneView(exhibition: exhibition, visit: visit, favorites: favorites)
+    }
     func updateUIView(_ view: EngineSceneView, context: Context) { view.collections = collections }
 }
 
@@ -540,7 +555,7 @@ private struct EnginePlan: View {
                     }
                 }
                 if selected == nil, !visit.wing.isEmpty {
-                    Section(L("L'aile des collections du monde", "The world collections wing", "El ala de las colecciones del mundo")) {
+                    Section(rooms.isEmpty ? exhibition.name : L("L'aile des collections du monde", "The world collections wing", "El ala de las colecciones del mundo")) {
                         ForEach(visit.wing) { work in
                             row(work.id, work.title, work.byline, CollectionThumb(work: work, contentMode: .fill))
                         }
@@ -559,9 +574,10 @@ private struct EnginePlan: View {
 }
 
 /// Une exposition en 3D : visite guidée ou libre, plan, et la fiche de l'œuvre regardée ; ouverte devant
-/// une œuvre si `work`.
+/// une œuvre si `work`. Avec `favorites`, c'est « Mon musée » (PersonalMuseum).
 struct EngineView: View {
     let exhibition: Exhibition
+    private let favorites: [CollectionWork]?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(CatalogueStore.self) private var store
@@ -569,8 +585,9 @@ struct EngineView: View {
     @State private var siteGallery = false
     @State private var plan = UserDefaults.standard.bool(forKey: "plan")
 
-    init(exhibition: Exhibition, work: String?) {
+    init(exhibition: Exhibition, work: String?, favorites: [CollectionWork]? = nil) {
         self.exhibition = exhibition
+        self.favorites = favorites
         _visit = State(initialValue: EngineVisit(work: work))
     }
 
@@ -594,11 +611,17 @@ struct EngineView: View {
                     } description: {
                         Text(failure)
                     } actions: {
-                        siteGalleryButton.buttonStyle(.glassProminent)
+                        if favorites == nil { siteGalleryButton.buttonStyle(.glassProminent) }
                     }
                     .foregroundStyle(.white)
                 } else {
-                    EngineScene(exhibition: exhibition, visit: visit, collections: store.collections)
+                    EngineScene(exhibition: exhibition, visit: visit, collections: store.collections, favorites: favorites)
+                    if favorites != nil, visit.wing.isEmpty {
+                        ProgressView(L("Vos œuvres arrivent…", "Your works are arriving…", "Sus obras están llegando…"))
+                            .padding()
+                            .background(.regularMaterial, in: .rect(cornerRadius: 14))
+                            .frame(maxHeight: .infinity)
+                    }
                     controls
                         .padding(.bottom, screen.safeAreaInsets.bottom + 8)
                         .onGeometryChange(for: Double.self) { $0.size.height } action: { height in
@@ -625,8 +648,8 @@ struct EngineView: View {
                 Button(L("Plan et œuvres", "Plan and works", "Plano y obras"), systemImage: "map") { plan = true }
                     .disabled(visit.failure != nil)
             }
-            ToolbarItem(placement: .secondaryAction) { siteGalleryButton }
-            if let first = visit.wing.first, guest == nil {
+            if favorites == nil { ToolbarItem(placement: .secondaryAction) { siteGalleryButton } }
+            if let first = visit.wing.first, guest == nil, favorites == nil {
                 ToolbarItem(placement: .primaryAction) {
                     Button(L("L'aile des collections du monde", "The world collections wing", "El ala de las colecciones del mundo"),
                            systemImage: "globe") { visit.target = first.id }
@@ -659,7 +682,9 @@ struct EngineView: View {
             if let work {
                 plate(.work(WorkKey(exhibition: exhibition.slug, work: work.slug)), work.title, work.byline)
             } else if let guest {
-                plate(.collectionWork(guest.id), guest.title, guest.byline)
+                // Une œuvre d'exposition garde son adresse (« van-gogh/tournesols ») dans « Mon musée ».
+                let shown = favorites == nil ? nil : WorkKey(guest.id).flatMap { store.catalogue?.work($0) == nil ? nil : $0 }
+                plate(shown.map(Route.work) ?? .collectionWork(guest.id), guest.title, guest.byline)
             }
             HStack(spacing: 10) {
                 if !visit.free {

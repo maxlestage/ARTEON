@@ -49,6 +49,7 @@ propre serveur** : aucun service d'ARTEON n'est nécessaire.
   ouverte devant l'œuvre choisie. La galerie du site (WebGL 2, servie par l'application à
   l'adresse `arteon://musee/…`) reste dans son menu, avec l'éditeur du musée ; elle la
   remplace dans Swift Playgrounds, où la bibliothèque du moteur n'est pas.
+- **Mon musée** : les favoris, accrochés en 3D dans un musée bâti pour eux.
 - **Artistes** : les quelque 400 artistes, ateliers et cultures de A à Z (index sur le
   côté), chacun avec sa biographie à lire ou à écouter, toutes ses œuvres et ses
   expositions.

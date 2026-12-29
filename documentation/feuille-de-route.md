@@ -249,4 +249,7 @@ créé que lorsqu'il a un premier usage réel, dans cet ordre :
 - [x] L'atlas du monde, dans Explorer (29 décembre 2026) : les 154 musées sur une carte, dans leurs 104 villes
   (coordonnées de GeoNames) ; toucher une ville montre ses musées, puis leurs œuvres.
 
+- [x] Mon musée (29 décembre 2026) : les favoris du visiteur, accrochés dans des salles bâties pour eux par le
+  nouveau moteur (soixante au plus) ; un bouton des Favoris l'ouvre.
+
 Ensuite : Studio, chronologie du monde, communauté, éducation et conservation.

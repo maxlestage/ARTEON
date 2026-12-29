@@ -109,6 +109,9 @@ struct MainView: View {
         } else if target.hasPrefix("musee:") {
             tab = .museums
             museumsPath.append(Route.building(String(target.dropFirst(6))))
+        } else if target == "mon-musee" {
+            tab = .favorites
+            favoritesPath.append(Route.personalMuseum)
         } else if target == "atlas" {
             tab = .explore
             explorePath.append(Route.atlas)
@@ -154,6 +157,8 @@ struct RouteView: View {
     let route: Route
     let catalogue: Catalogue
 
+    @Environment(CatalogueStore.self) private var store
+
     var body: some View {
         switch route {
         case .exhibition(let slug):
@@ -180,6 +185,18 @@ struct RouteView: View {
             }
         case .artist(let name):
             ArtistView(catalogue: catalogue, name: name)
+        case .personalMuseum:
+            #if canImport(ArteonMoteur)
+            if store.collections == nil, !store.collectionsError, store.favorites.contains(where: { $0.exhibition == WorldCollections.favoritePrefix }) {
+                // Les favoris du monde ne sont connus qu'une fois leur liste relue.
+                ProgressView().task { await store.loadCollections() }
+            } else {
+                EngineView(exhibition: PersonalMuseum.exhibition, work: nil,
+                           favorites: PersonalMuseum.works(store.favorites, catalogue, store.collections))
+            }
+            #else
+            missing
+            #endif
         case .atlas:
             AtlasView()
         case .timeline:

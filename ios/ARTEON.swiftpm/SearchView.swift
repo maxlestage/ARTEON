@@ -130,6 +130,15 @@ struct FavoritesView: View {
                     )
                     .padding(.top, 40)
                 } else {
+                    #if canImport(ArteonMoteur)
+                    NavigationLink(value: Route.personalMuseum) {
+                        Label(L("Visiter mon musée en 3D", "Visit my museum in 3D", "Visitar mi museo en 3D"), systemImage: "building.columns")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 6)
+                    }
+                    .buttonStyle(.glassProminent)
+                    #endif
                     WorkGrid(items: favorites, showExhibition: true)
                     if !worldFavorites.isEmpty {
                         Text(L("Dans les collections du monde", "In the world collections", "En las colecciones del mundo"))
