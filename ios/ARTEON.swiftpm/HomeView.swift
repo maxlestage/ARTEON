@@ -48,7 +48,7 @@ struct HomeView: View {
                     (catalogue.workCount + store.harvested, L("œuvres", "works", "obras"), Color.arteonSun),
                     (store.artistTotal, L("artistes", "artists", "artistas"), Color.purple),
                     (catalogue.roomCount, L("salles en 3D", "3D rooms", "salas en 3D"), Color.green),
-                    (store.collections?.collections.museums.count ?? 0, L("musées du monde", "museums of the world", "museos del mundo"), Color.orange),
+                    (store.museumTotal, L("musées du monde", "museums of the world", "museos del mundo"), Color.orange),
                 ])
                 .padding(.horizontal)
 

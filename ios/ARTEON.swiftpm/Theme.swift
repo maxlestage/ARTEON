@@ -49,9 +49,10 @@ enum Route: Hashable {
 }
 
 extension View {
-    /// `-bas YES` au lancement : la page s'ouvre sur sa fin (pour les captures d'écran de la CI).
+    /// `-bas YES` au lancement : la page s'ouvre sur sa fin, `-part 0.2` : au cinquième (pour les captures d'écran de la CI).
     func openedAtBottomForScreenshots() -> some View {
-        defaultScrollAnchor(UserDefaults.standard.bool(forKey: "bas") ? .bottom : nil)
+        let part = UserDefaults.standard.double(forKey: "part")
+        return defaultScrollAnchor(UserDefaults.standard.bool(forKey: "bas") ? .bottom : part > 0 ? UnitPoint(x: 0.5, y: part) : nil)
     }
 }
 

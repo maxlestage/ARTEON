@@ -445,7 +445,9 @@ struct WorldCollectionsCard: View {
                             L("\(store.harvested.formatted()) œuvres de \($0.collections.museums.count) grands musées.",
                               "\(store.harvested.formatted()) works from \($0.collections.museums.count) major museums.",
                               "\(store.harvested.formatted()) obras de \($0.collections.museums.count) grandes museos.")
-                        } ?? L("Des dizaines de milliers d'œuvres du domaine public.", "Tens of thousands of public-domain works.", "Decenas de miles de obras de dominio público."))
+                        } ?? (store.harvested > 1000
+                            ? L("\(store.harvested.formatted()) œuvres du domaine public.", "\(store.harvested.formatted()) public-domain works.", "\(store.harvested.formatted()) obras de dominio público.")
+                            : L("Des centaines de milliers d'œuvres du domaine public.", "Hundreds of thousands of public-domain works.", "Cientos de miles de obras de dominio público.")))
                             .monospacedDigit()
                             .contentTransition(.numericText(value: Double(store.harvested)))
                             .animation(.snappy, value: store.harvested)

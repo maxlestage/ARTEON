@@ -37,9 +37,12 @@ final class CatalogueStore {
     /// Tous les artistes : ceux des expositions et ceux des collections du monde. Compté avec les
     /// index, sans recopier leurs dizaines de milliers de clés à chaque affichage.
     var artistTotal: Int {
-        let world = collections?.artistKeys ?? []
+        // À l'ouverture, en attendant l'index : le compte de la dernière visite.
+        guard let world = collections?.artistKeys else { return max(defaults.integer(forKey: Keys.artists), index?.artistKeys.count ?? 0) }
         return world.count + (index?.artistKeys ?? []).count { !world.contains($0) }
     }
+    /// Les musées du monde dont l'application a des œuvres.
+    var museumTotal: Int { collections?.collections.museums.count ?? defaults.integer(forKey: Keys.museums) }
     private var plan: SectionPlan?
     /// Les fichiers dont vient `plan`.
     private var planned: [Data?] = []
@@ -66,6 +69,8 @@ final class CatalogueStore {
         static let arrivals = "dernieresArrivees"
         static let day = "jourDesArrivees"
         static let dayCount = "arriveesDuJour"
+        static let artists = "artistesConnus"
+        static let museums = "museesConnus"
     }
 
     /// D'où viennent les œuvres : dans les tests, un dossier et des musées d'essai.
@@ -179,6 +184,10 @@ final class CatalogueStore {
 
     private func keepArrivals() {
         defaults.set(harvested, forKey: Keys.collected)
+        if collections != nil {
+            defaults.set(artistTotal, forKey: Keys.artists)
+            defaults.set(museumTotal, forKey: Keys.museums)
+        }
         defaults.set(arrivalsDay, forKey: Keys.day)
         defaults.set(arrivedThatDay, forKey: Keys.dayCount)
         if !arrivals.isEmpty { defaults.set(arrivals.map(\.id), forKey: Keys.arrivals) }

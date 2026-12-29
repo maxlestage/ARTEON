@@ -142,6 +142,8 @@ jobs:
           cp ~/Library/Logs/DiagnosticReports/ARTEON*.ips captures/ 2>/dev/null || true
           if [ "$MOTEUR" = true ]; then ls -la captures; exit 0; fi
           name=01-accueil wait=15 shoot
+          # Le ruban des œuvres qui défilent, plus bas dans l'accueil.
+          name=01-accueil-ruban wait=60 shoot -part 0.04
           name=02-exposition shoot -ouvrir van-gogh
           name=03-oeuvre shoot -ouvrir van-gogh/tournesols
           name=04-musees shoot -onglet musees

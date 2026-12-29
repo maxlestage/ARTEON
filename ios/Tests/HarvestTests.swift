@@ -458,6 +458,7 @@ private func harvester(_ museum: FakeMuseum, _ folder: URL, version: Int = 1, li
         #expect(next.harvested == 5 && next.arrivedToday == 5)
         await next.loadCollections()
         #expect(next.arrivals.map(\.id) == store.arrivals.map(\.id))
+        #expect(next.museumTotal == store.museumTotal && next.artistTotal == store.artistTotal && store.museumTotal > 0)
     }
 
     /// Un serveur qui demande de ralentir est laissé tranquille.
