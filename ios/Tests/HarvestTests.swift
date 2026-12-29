@@ -80,6 +80,12 @@ private func harvester(_ museum: FakeMuseum, _ folder: URL, version: Int = 1, li
         // La plus riche est dessinée la dernière ; un musée sans œuvre n'y est pas.
         #expect(cities.map(\.count) == cities.map(\.count).sorted() && !cities.contains { $0.museums.contains { $0.count == 0 } })
         #expect(cities.reduce(0) { $0 + $1.count } == museums.reduce(0) { $0 + $1.count })
+        // Une liste téléchargée avant l'atlas ne dit pas où sont ses musées : on le sait par la ville.
+        var old = museums
+        for i in old.indices { old[i].place = nil }
+        #expect(AtlasCity.cities(old).isEmpty)
+        let known = Dictionary(cities.map { ($0.id, [$0.latitude, $0.longitude]) }, uniquingKeysWith: { a, _ in a })
+        #expect(AtlasCity.cities(old, known: known).map(\.id) == cities.map(\.id))
         let paris = try #require(cities.first { $0.id == "Paris, France" })
         #expect(paris.museums.count > 1 && abs(paris.latitude - 48.85) < 0.1 && abs(paris.longitude - 2.35) < 0.1)
     }

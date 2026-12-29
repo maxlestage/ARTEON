@@ -41,15 +41,22 @@ struct AtlasCity: Identifiable, Hashable, Sendable {
     var count: Int { museums.reduce(0) { $0 + $1.count } }
 
     /// Les villes de ces musées, de la moins riche à la plus riche : sur la carte, la plus riche est dessus.
-    static func cities(_ museums: [CollectionMuseum]) -> [AtlasCity] {
-        Dictionary(grouping: museums.filter { $0.place?.count == 2 && $0.count > 0 }, by: \.city)
+    /// `known` : où sont les villes, pour un musée qui ne le dit pas (une liste téléchargée avant l'atlas).
+    static func cities(_ museums: [CollectionMuseum], known: [String: [Double]] = [:]) -> [AtlasCity] {
+        Dictionary(grouping: museums.filter { $0.count > 0 }, by: \.city)
             .compactMap { city, museums -> AtlasCity? in
-                guard let place = museums.first?.place else { return nil }
+                guard let place = museums.lazy.compactMap(\.place).first ?? known[city], place.count == 2 else { return nil }
                 return AtlasCity(id: city, latitude: place[0], longitude: place[1],
                                  museums: museums.sorted { ($1.count, $0.name) < ($0.count, $1.name) })
             }
             .sorted { ($0.count, $1.id) < ($1.count, $0.id) }
     }
+
+    /// Les villes de la liste livrée avec l'application.
+    static let embedded: [String: [Double]] = {
+        let museums = LocalServer.shared.embedded.answer("monde/moisson.json").flatMap { HarvestPlan.parse($0.data) }?.museums ?? []
+        return Dictionary(museums.compactMap { m in m.place.map { (m.city, $0) } }, uniquingKeysWith: { first, _ in first })
+    }()
 }
 
 /// Une œuvre des collections du monde. L'application en a des centaines de milliers, rangées dans une

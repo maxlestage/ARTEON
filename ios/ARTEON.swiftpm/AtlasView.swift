@@ -20,7 +20,7 @@ struct AtlasView: View {
     }
 
     var body: some View {
-        let cities = AtlasCity.cities(store.collections?.collections.museums ?? [])
+        let cities = AtlasCity.cities(store.collections?.collections.museums ?? [], known: AtlasCity.embedded)
         Map(position: $camera) {
             ForEach(cities) { city in
                 Annotation(localizedCollectionText(city.id), coordinate: Self.point(city), anchor: .center) {
