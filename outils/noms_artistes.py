@@ -38,7 +38,40 @@ SONS = [("tsch", "ch"), ("sch", "ch"), ("tch", "ch"), ("sh", "ch"), ("kh", "h"),
 FAMILLES = set("kano utagawa katsushika tosa torii kitagawa utamaro ando suzuki watanabe tani mori maruyama matsumura kikugawa "
                "keisai totoya yashima wang zhang chen li liu zhao shen wu xu yang huang zhou kim yi".split())
 # Les formes trop différentes pour être devinées : surnoms, initiales, dates voisines (relues une par une).
-SURS = {"domenichino": "le dominiquin", "pietro perugino": "le perugin", "antonio da correggio": "le correge",
+SURS = {"adolphe ladurner": "guillaume adolphe ladurner", "benjamin constant": "jean joseph benjamin constant",
+        "charles nicolas storm van s gravesande": "carel nicolaas storm van s gravesande",
+        "cornelius janson van ceulen the younger": "cornelis (ii) janssens van ceulen",
+        "daniel dupuis": "daniel jean baptiste dupuis", "francois langlois": "francois langlois dit chartres",
+        "franz gabriel fiesinger": "gabriel fiesinger", "frederick francis foottet": "frederick foottet",
+        "gion seitoku": "seitoku gion", "giovanni antonio da pordenone": "le pordenone",
+        "giovanni battista brustoloni": "giambattista brustolon", "hans leonard schaufelein": "hans schaufelein",
+        "hans ulrich franckh": "hans ulrich franck", "hans wechtlin": "johannes wechtlin",
+        "herman jansz muller": "harmen jansz muller", "hyacinthe louis aubry lecomte": "jean baptiste aubry lecomte",
+        "hyacinthe louis victor jean baptiste aubry lecomte": "jean baptiste aubry lecomte",
+        "isidore stanislaus henri helman": "isidore stanislas henri helman", "jacob coelemans": "jacques coelemans",
+        "jacobus smies": "jacob smies", "jacopo cestaro": "giacomo cestaro",
+        "janus lutma the younger": "johannes lutma", "jean baptiste clesinger": "auguste clesinger",
+        "jean baptiste lemoyne ii": "jean baptiste lemoyne", "jean philippe george": "philippe george",
+        "johan jakob neuss": "johann jakob neuss", "john hoskins i": "john hoskins",
+        "john hoskins the elder": "john hoskins", "john van der gucht": "john vandergucht",
+        "lambert suavius": "lambert zutman dit suavius", "louis carrogis de carmontelle": "carmontelle",
+        "louis pierre alphonse bichebois": "alphonse bichebois", "maria margaretha van os": "maria margrita van os",
+        "master allaert claesz": "allaert claesz", "matthias nicoles marie vivier": "mathias nicolas marie vivier",
+        "matthias von kinkelbach quad": "matthias quad",
+        "mihail petrowitsch clodt von jurgensburg": "mikhail petrovitch klodt",
+        "nicolas de larmessin nuorempi / den yngre / the younger": "nicolas iv de larmessin",
+        "nicolas ozanne": "nicolas marie ozanne", "nicolas van houy": "nicolas de hoey",
+        "patas": "charles emmanuel patas", "peter paul joseph noel": "paul noel",
+        "philipp friedrich von hetsch": "philipp friedrich hetsch",
+        "philipp jacques loutherbourg": "philipp jakob loutherbourg",
+        "pieter dircksz van santvoort": "pieter dircksz santvoort", "raku donyu": "donyu",
+        "robetta": "cristofano robetta", "romanino": "il romanino",
+        "savelli sperandio": "sperandio di bartolommeo de savelli", "shigeharu": "ryusai shigeharu",
+        "simon wynhoutsz frisius": "simon frisius", "søren emil carlsen": "emil carlsen",
+        "t frantisek simon": "tavik frantisek simon", "takemoto": "takemoto hayata",
+        "utagawa toyoshige": "utagawa toyokuni ii", "willem van nieuwlandt ii": "guilliam van nieulandt",
+        "yamamoto shinryo baiitsu": "yamamoto baiitsu",
+"domenichino": "le dominiquin", "pietro perugino": "le perugin", "antonio da correggio": "le correge",
         "henry fuseli": "johann heinrich fussli", "quinten massijs": "quentin metsys",
         "a j russell": "andrew joseph russell", "a lommelin": "adriaen lommelin",
         "alade joseph lorentz": "alcide joseph lorentz", "alexey bogolyubov": "alexei petrovitch bogoliouboff",
@@ -75,7 +108,33 @@ SURS = {"domenichino": "le dominiquin", "pietro perugino": "le perugin", "antoni
         "wilhelm j burger": "wilhelm burger", "william de morgan": "william frend de morgan",
         "wincenty de lesseur": "wincenty fryderyck lesseur", "wolfgang huber": "wolf huber"}
 # Des artistes bien distincts de ceux qui leur ressemblent (relus un par un).
-DISTINCTS = {"a m allen", "abraham dircksz santvoort", "barend w arendsen", "c jay taylor", "c w woodward",
+DISTINCTS = {"abner reeder", "alexandre joseph boens", "alphee dubois", "anna louisa geertruyda bosboom toussaint",
+             "antoon bauduin", "baron paul des granges", "bengt richter", "benjamin franklin smith", "c w j johnson",
+             "carl friedrich patzschke", "carl rau", "charles e barber", "charles julian light", "charles laborde",
+             "charles meunier", "charles smith allen", "chauncey bradley ives", "christiaan bos", "david wilson",
+             "dr james leon williams", "dr william abraham bell", "dr william robertson", "edouard louis geerts",
+             "edward c moore", "edward m estabrooke", "emery walker", "emile morren", "esther behrens", "felix hess",
+             "fenna de meyier", "francis j moulton", "francis n mitchell", "frederick h langdon davies",
+             "frederick t stuart", "fridolin becker", "georg christoph schmidt", "george christian gebelein",
+             "george wainwright harvey", "giovanni battista bonacina", "giovanni battista caracciolo",
+             "henri beraldi", "henry brown", "henry dewitt moulton", "henry dmochowski saunders", "henry king",
+             "ida josephine burgess", "isaac alexander de vries", "j h field", "j w wentzel",
+             "jacob laurensz van der vinne", "james bartlett rich", "james douglas richardson", "james peters",
+             "james w williams", "jan jansz van der vinne", "jan karel jacob de jonge", "jan rosen",
+             "jean auguste marc", "jean baptiste alfred cornilliet", "jean dubois", "jean louis toussaint caron",
+             "jo davidson", "joel de lange", "johan gerard lubbers", "johan hendrik willem swellengrebel",
+             "johann friedrich wilhelm muller", "johann heinrich martin bosse", "johannes cornelis zurcher",
+             "johannes franciscus christ", "john a spencer", "john adams elder", "john chandler moore",
+             "john eastman palmer", "john i smart", "john moyr smith", "john robert parsons", "john rowson smith",
+             "john stuart", "josef lobmeyr senior", "joseph edwards", "joseph roettiers", "julius wagner",
+             "karel frederik van den berg", "kaspar braun", "leon evely", "louis desire dupont", "ludowyk smits",
+             "macowin tuttle", "maria tesch", "marquis fayette king", "mary russell", "o g mason",
+             "ottmar elliger the younger", "owen carter jones", "paulus jolly", "pieter anne haaxman", "raku tannyu",
+             "robert ball hughes", "robert lovett sr", "rudolf mayer", "samuel buell", "samuel coleman",
+             "teunis d dubois", "vincent van der vinne van lee", "walter beekerk", "wesley j cady",
+             "william cleveland", "william george henry wright", "william h baker", "william joseph taylor",
+             "william r howell", "william smith pelletreau", "wouter muller",
+             "a m allen", "abraham dircksz santvoort", "barend w arendsen", "c jay taylor", "c w woodward",
              "charles amand durand", "charles aubry", "cherry kearton", "cornelis hofstede de groot",
              "cornelius jabez hughes", "daniel chester french", "donald mennie", "edward b koster", "edwin davis french",
              "elias hainzelmann", "francois godefroy", "frank mason good", "frederick garrison hall",
@@ -92,7 +151,8 @@ DISTINCTS = {"a m allen", "abraham dircksz santvoort", "barend w arendsen", "c j
              "william chaffers", "william henry brown", "william kinnimond burton", "william l gill", "william saunders",
              "william stinson soule"}
 # Mêmes dates et un mot en commun, mais deux personnes (relus un par un).
-AUTRES = {("raoul lamourdedieu", "raoul dufy"), ("mabel loomis todd", "ralph todd"),
+AUTRES = {("peter vischer", "peter vischer the younger"),
+          ("raoul lamourdedieu", "raoul dufy"), ("mabel loomis todd", "ralph todd"),
           ("bayard henry tyler", "james gale tyler"), ("gyokuzan asahi", "asahi meido"),
           ("george holland", "john joseph holland"), ("louise girard", "alexis francois girard"),
           ("michael s brown", "eliphalet m brown"), ("kathe kohlsaat", "kathe kollwitz"),
@@ -143,6 +203,14 @@ def meme_personne(cle, autre, vie, sa_vie):
     # Un parent ou un homonyme : le nom de famille en commun, mais ni le prénom, ni la naissance, ni la mort.
     if len(a) > 1 and len(b) > 1 and (ecarts[0] > 0 or ecarts[1] > 10) and a[0] in seuls(a, b) and b[0] in seuls(b, a):
         return 0
+    if ecarts[1] < 99 and len(a) > 1 and len(b) > 1:
+        # Rien qu'un prénom en commun (« Zacharias Dolendo », « Zacharias Wehme »).
+        if a[-1] in seuls(a, b) and b[-1] in seuls(b, a) and (ecarts[0] or ecarts[1] > 2):
+            return 0
+        # Le même nom de famille, mais ni la même naissance, ni la même mort, et l'une à plus de sept ans.
+        # « Hans Ulrich Franckh » et « Hans Ulrich Franck » restent à relire : tous les mots de l'un sont dans l'autre.
+        if ecarts[0] and ecarts[1] > 7 and seuls(a, b) and seuls(b, a):
+            return 0
     if famille >= 0.7 or prenom >= 0.8 and ecarts[1] <= 3 or set(map(son, a)) <= set(map(son, b)):
         return None
     return 0
@@ -256,7 +324,11 @@ def main():
         nom = noms.most_common(1)[0][0]
         # Un prénom seul (« Benjamin ») ne dit pas qui c'est.
         if choix or douteux and cle not in DISTINCTS or len(siens) == 1 and prenoms[siens[0]] >= 12:
-            doutes.append((n, nom, ne, mort))
+            # Les artistes connus à qui le comparer.
+            autour = [k for k in par_vie[ne, mort] if mots(k)] + [k for m in siens if prenoms[m] < 12 for k in par_mot[m]
+                      if abs((connus[k][1] or 9999) - ne) <= 5 or abs((connus[k][2] or 9999) - mort) <= 5]
+            autour.sort(key=lambda k: -difflib.SequenceMatcher(None, cle, k).ratio())
+            doutes.append((n, nom, ne, mort, [f"{k} {connus[k][1]}-{connus[k][2]}" for k in dict.fromkeys(choix or autour)][:3]))
         elif mort <= 1955 and 15 < mort - ne < 110 and nom[0].isupper() and not re.search(r"\d|\((?-i:[a-zà-ÿ])|\b(after|circle|school|workshop|company|studio)\b", nom, re.I) \
                 and not re.search(r"[()]", nom) and not ENTREPRISE.search(nom) and not re.search(r"\bhouse of\b|glass(house|works)|porcelain|workshops?", nom, re.I):
             nouveaux.append([nom, ne, mort, n])
@@ -276,7 +348,7 @@ def main():
         print("réunis :", [(k, v) for k, v in reunis.items() if k not in alias or alias[k] != v][:20])
         print("à relire :", [f"{k} = {v}" for k, v in reunis.items() if difflib.SequenceMatcher(None, k, v).ratio() < 0.7])
         print("nouveaux :", sorted(nouveaux, key=lambda a: -a[3])[:60])
-        print("doutes :", sorted(doutes, reverse=True)[:60])
+        print("doutes :", *(" | ".join(map(str, d)) for d in sorted(doutes, reverse=True)), sep="\n  ")
         print("rapprochés :", [f"{k} = {v}" for k, v in reunis.items() if connus[v][1:3] != [*map(int, vus[k][1].most_common(1)[0][0])]])
         return
     (MONDE / "alias.json").write_text(json.dumps(dict(sorted(alias.items())), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

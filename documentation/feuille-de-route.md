@@ -106,7 +106,7 @@ Règles, pour chaque tâche :
 - [x] Ceux de la New York Public Library, de la Wellcome et du SMK (28 décembre 2026) : 505 artistes de plus,
   43 930 dans l'annuaire. « Unknown », « Ubekendt dansk », « Unidentified artist, Italy » ne passent plus pour des
   artistes : 3 300 œuvres sous « Artiste inconnu », leur origine gardée.
-- [ ] Environ 950 cas incertains restent à relire, chacun de peu d'œuvres ; les 140 plus fréquents l'ont été le 28 décembre 2026 (`python3 outils/noms_artistes.py <listes> --essai` les montre).
+- [ ] Environ 670 cas incertains restent à relire, de une ou deux œuvres le plus souvent (`python3 outils/noms_artistes.py <listes> --essai` les montre, avec les artistes à comparer) ; 260 de plus réglés le 29 décembre 2026, 45 381 artistes dans l'annuaire.
 
 ## 2. L'application
 
