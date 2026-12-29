@@ -66,6 +66,11 @@ impl Visite {
         self.0.aller(i);
     }
 
+    /// Où est le visiteur sur le plan : x, z (en mètres) et son cap (il regarde vers sin, cos).
+    pub fn place(&self) -> Vec<f32> {
+        self.0.place().to_vec()
+    }
+
     /// Une image de plus, `dt` secondes après la précédente : `avance` et `cote` vont de -1 à 1,
     /// `tourne` et `penche` sont en radians. Rend l'œuvre regardée : le rang du tableau, le nombre de
     /// tableaux plus le rang de la sculpture, ou -1.

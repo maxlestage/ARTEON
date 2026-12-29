@@ -221,7 +221,11 @@ créé que lorsqu'il a un premier usage réel, dans cet ordre :
 - [x] Le nouveau moteur est la galerie 3D de l'application (29 décembre 2026, décidé par le titulaire) : pour les
   57 expositions et leurs 582 œuvres, avec le plan (où l'on est), la liste des œuvres et l'ouverture devant une
   œuvre. La galerie du site reste dans le menu, pour l'éditeur du musée et si le moteur ne démarre pas.
-- [ ] Alpha : une exposition, trois plateformes, un seul moteur.
+- [x] Le plan, la liste des œuvres et l'ouverture devant une œuvre dans la page web du nouveau moteur, pour les 57
+  expositions (29 décembre 2026) : vu dans Chromium, sur ordinateur et sur téléphone.
+- [ ] Le nouveau moteur dans le site, à la place de la galerie actuelle : les six langues, les notices, l'aile.
+- [ ] Alpha : une exposition, trois plateformes, un seul moteur. Faits : l'application et la page web ; reste la
+  réalité virtuelle.
 - [x] Flutter est retiré (28 décembre 2026, décidé par le titulaire) : aucun contenu ni écran n'existait que là.
   ARTEON n'a plus d'application Android ; le site y reste accessible. Le dossier est dans l'historique Git,
   jusqu'au commit `0e451a8`.

@@ -15,6 +15,24 @@
   button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: rgb(20 18 15 / .82); color: inherit; font: inherit; cursor: pointer; }
   button:disabled { opacity: .45; cursor: default; }
   button[aria-pressed=true] { background: #d9b25f; color: #14120f; }
+  dialog { width: min(34rem, calc(100vw - 32px)); max-height: 86dvh; box-sizing: border-box; padding: 16px; border: 0; border-radius: 16px;
+    background: #f7f4ec; color: #1d1a16; overflow: auto; }
+  dialog::backdrop { background: rgb(20 18 15 / .55); }
+  dialog header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  dialog h2 { margin: 0; font-size: 1.15rem; }
+  dialog h3 { margin: 16px 0 4px; font-size: 1rem; }
+  dialog button { color: #f4efe4; }
+  #plan { display: block; width: 100%; max-height: 46dvh; margin-top: 12px; }
+  #plan .salle { stroke: #33302e; stroke-width: .2; cursor: pointer; }
+  #plan .salle:hover, #plan .salle:focus-visible { stroke: #b07a1e; stroke-width: .45; outline: none; }
+  #plan .porte { stroke: #f7f4ec; stroke-width: .5; }
+  #plan .oeuvre { stroke: #b07a1e; stroke-width: .3; stroke-linecap: round; }
+  #plan text { font: 700 2px system-ui, sans-serif; fill: rgb(51 48 46 / .75); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  #liste button { display: block; width: 100%; min-height: 44px; padding: 6px 12px; border-radius: 10px; background: none; color: inherit; text-align: left; }
+  #liste button:hover, #liste button:focus-visible { background: rgb(29 26 22 / .08); }
+  #liste button[aria-current=true] { background: #ecd9ab; }
+  #liste small { display: block; opacity: .7; }
+  @media (max-width: 420px) { nav { gap: 6px; } nav button { padding: 0 11px; } }
   #moteur { position: fixed; right: 12px; top: 12px; font-size: 12px; opacity: .7; color: #14120f; }
 </style>
 </head>
@@ -27,7 +45,13 @@
   <button id="pause" aria-pressed="false">Pause</button>
   <button id="apres" aria-label="Œuvre suivante">→</button>
   <button id="libre" aria-pressed="false">Visite libre</button>
+  <button id="ouvrir-plan">Plan</button>
 </nav>
+<dialog id="fenetre" aria-labelledby="titre-plan">
+  <header><h2 id="titre-plan">Plan et œuvres</h2><button id="fermer-plan">Fermer</button></header>
+  <svg id="plan" role="group" aria-label="Le plan du musée : choisir une salle y mène"></svg>
+  <div id="liste"></div>
+</dialog>
 <script type="module">
 import init, { Visite } from "./arteon_web.js";
 
@@ -74,11 +98,71 @@ function ecrire(visite, i, o) {
   visite.cartel(i, w, h, new Uint8Array(c.getImageData(0, 0, w, h).data.buffer));
 }
 
+// Le plan, en mètres (x vers l'est, z vers le sud), et les œuvres salle par salle. Choisir une œuvre ou
+// une salle y mène. Rend de quoi montrer le visiteur.
+function planifier({ salles, oeuvres, sculptures }, aller) {
+  const svg = $("plan"), liste = $("liste"), rangs = new Map();
+  const forme = (nom, attributs, dans = svg) => {
+    const e = document.createElementNS("http://www.w3.org/2000/svg", nom);
+    for (const [k, v] of Object.entries(attributs)) e.setAttribute(k, v);
+    return dans.appendChild(e);
+  };
+  // Un point d'un mur, à `p` mètres de son milieu.
+  const mur = (s, cote, p) => cote === "North" ? [s.x + p, s.z - s.depth / 2] : cote === "South" ? [s.x + p, s.z + s.depth / 2]
+    : cote === "West" ? [s.x - s.width / 2, s.z + p] : [s.x + s.width / 2, s.z + p];
+  const trait = (s, cote, p, largeur, classe) => {
+    const [[x1, y1], [x2, y2]] = [mur(s, cote, p - largeur / 2), mur(s, cote, p + largeur / 2)];
+    forme("line", { x1, y1, x2, y2, class: classe });
+  };
+  const parSalle = salles.map(() => []);
+  oeuvres.forEach((o, i) => parSalle[o.tableau.room].push([i, o]));
+  sculptures.forEach((s, i) => parSalle[s.statue.room].push([oeuvres.length + i, s]));
+  const xs = salles.flatMap((s) => [s.x - s.width / 2, s.x + s.width / 2]), zs = salles.flatMap((s) => [s.z - s.depth / 2, s.z + s.depth / 2]);
+  const [x, z] = [Math.min(...xs) - 2, Math.min(...zs) - 2];
+  svg.setAttribute("viewBox", `${x} ${z} ${Math.max(...xs) + 2 - x} ${Math.max(...zs) + 2 - z}`);
+  salles.forEach((s, n) => {
+    const premiere = parSalle[n][0]?.[0];
+    const salle = forme("rect", { x: s.x - s.width / 2, y: s.z - s.depth / 2, width: s.width, height: s.depth, class: "salle",
+      fill: s.corridor ? "#cfc6b8" : `rgb(${s.walls})` });
+    forme("title", {}, salle).textContent = s.name;
+    if (premiere === undefined) return;
+    salle.setAttribute("role", "button"); salle.setAttribute("tabindex", "0"); salle.setAttribute("aria-label", s.name);
+    salle.onclick = () => aller(premiere);
+    salle.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); aller(premiere); } };
+  });
+  for (const s of salles) for (const d of s.doors) trait(s, d.side, d.position, d.width, "porte");
+  for (const { tableau: t } of oeuvres) trait(salles[t.room], t.side, t.position, t.width, "oeuvre");
+  for (const { statue: s } of sculptures) forme("circle", { cx: s.x, cy: s.z, r: s.radius, fill: "#b07a1e" });
+  for (const s of salles) if (s.number) forme("text", { x: s.x, y: s.z }).textContent = s.number;
+  const moi = forme("g", { "pointer-events": "none" });
+  forme("path", { d: "M0 0L2.6 -1.5A3 3 0 0 1 2.6 1.5Z", fill: "rgb(30 90 200 / .4)" }, moi);
+  forme("circle", { r: .7, fill: "#1e5ac8", stroke: "#fff", "stroke-width": .25 }, moi);
+  salles.forEach((s, n) => {
+    if (!parSalle[n].length) return;
+    liste.appendChild(document.createElement("h3")).textContent = s.name;
+    for (const [i, o] of parSalle[n]) {
+      const b = liste.appendChild(document.createElement("button")), d = document.createElement("small");
+      d.textContent = `${o.artiste}, ${o.annee}`;
+      b.append(o.titre, d);
+      b.onclick = () => aller(i);
+      rangs.set(i, b);
+    }
+  });
+  return (vue, [px, pz, cap]) => {
+    moi.setAttribute("transform", `translate(${px} ${pz}) rotate(${Math.atan2(Math.cos(cap), Math.sin(cap)) * 180 / Math.PI})`);
+    for (const [i, b] of rangs) b.setAttribute("aria-current", i === vue);
+  };
+}
+
 async function commencer() {
   dire("Le musée ouvre…");
   await init();
-  const texte = await (await fetch("musee.json")).text();
-  const { titre, oeuvres, sculptures } = JSON.parse(texte), cartels = [...oeuvres, ...sculptures];
+  // `?exposition=van-gogh#tournesols` : quel musée, et devant quelle œuvre.
+  const slug = new URLSearchParams(location.search).get("exposition") ?? "van-gogh";
+  const reponse = await fetch(`moteur/${encodeURIComponent(slug)}.json`);
+  if (!reponse.ok) throw new Error(`l'exposition « ${slug} » n'est pas ici`);
+  const texte = await reponse.text();
+  const musee = JSON.parse(texte), { titre, oeuvres, sculptures } = musee, cartels = [...oeuvres, ...sculptures];
   document.title = `${titre} – ARTEON 2.0 (essai)`;
   [toile.width, toile.height] = mesurer();
   const visite = await Visite.ouvrir(toile, texte);
@@ -92,6 +176,16 @@ async function commencer() {
   };
   $("pause").onclick = () => { pause = !pause; boutons(); };
   $("libre").onclick = () => { libre = !libre; boutons(); toile.focus(); };
+  const aller = (i) => { visite.aller(i); $("fenetre").close(); toile.focus(); };
+  const situer = planifier(musee, aller);
+  $("ouvrir-plan").onclick = () => $("fenetre").showModal();
+  $("fermer-plan").onclick = () => $("fenetre").close();
+  const demandee = () => {
+    const i = cartels.findIndex((o) => o.slug === decodeURIComponent(location.hash.slice(1)));
+    if (i >= 0) visite.aller(i);
+  };
+  addEventListener("hashchange", demandee);
+  demandee();
   $("avant").onclick = () => { saut = -1; };
   $("apres").onclick = () => { saut = 1; };
   boutons();
@@ -118,6 +212,7 @@ async function commencer() {
     const i = visite.avancer(dt, libre, pause, saut, axe(["ArrowUp", "KeyW"], ["ArrowDown", "KeyS"]), axe(["KeyD"], ["KeyA"]),
       touches.has("ShiftLeft"), tourne + axe(["ArrowRight"], ["ArrowLeft"]) * 1.6 * Math.min(dt, 0.1), penche);
     saut = 0; tourne = penche = 0;
+    if ($("fenetre").open) situer(i, visite.place());
     if (i !== vue) {
       vue = i;
       cartel.replaceChildren();
