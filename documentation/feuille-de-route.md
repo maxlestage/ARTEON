@@ -77,7 +77,7 @@ Règles, pour chaque tâche :
   « Cartes et plans » (28 décembre 2026).
 - [x] La Yale University Art Gallery, par ses données liées CC0 (29 décembre 2026) : 222 945 fiches lues, 59 903
   œuvres libres (estampes, orfèvrerie, textiles, antiques), récoltées par `yale.yml` en six heures, puis chaque
-  semaine.
+  semaine. 1 068 artistes de plus, 45 177 dans l'annuaire : orfèvres et graveurs américains surtout.
 - [x] Le Smithsonian American Art Museum, par ses données ouvertes CC0 : 6 477 œuvres que Wikidata ne connaît pas,
   surtout des estampes, des dessins, des pastels et des photographies ; 107 artistes de plus, 44 037 dans l'annuaire (puis 44 109 après relecture des cas incertains)
   (28 décembre 2026).
@@ -106,7 +106,7 @@ Règles, pour chaque tâche :
 - [x] Ceux de la New York Public Library, de la Wellcome et du SMK (28 décembre 2026) : 505 artistes de plus,
   43 930 dans l'annuaire. « Unknown », « Ubekendt dansk », « Unidentified artist, Italy » ne passent plus pour des
   artistes : 3 300 œuvres sous « Artiste inconnu », leur origine gardée.
-- [ ] Environ 860 cas incertains restent à relire, chacun de peu d'œuvres ; les 140 plus fréquents l'ont été le 28 décembre 2026 (`python3 outils/noms_artistes.py <listes> --essai` les montre).
+- [ ] Environ 950 cas incertains restent à relire, chacun de peu d'œuvres ; les 140 plus fréquents l'ont été le 28 décembre 2026 (`python3 outils/noms_artistes.py <listes> --essai` les montre).
 
 ## 2. L'application
 

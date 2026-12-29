@@ -92,7 +92,12 @@ DISTINCTS = {"a m allen", "abraham dircksz santvoort", "barend w arendsen", "c j
              "william chaffers", "william henry brown", "william kinnimond burton", "william l gill", "william saunders",
              "william stinson soule"}
 # Mêmes dates et un mot en commun, mais deux personnes (relus un par un).
-AUTRES = {("aldin veranus brown", "grafton tyler brown"), ("thomas walter wilson", "laurence wilson"),
+AUTRES = {("raoul lamourdedieu", "raoul dufy"), ("mabel loomis todd", "ralph todd"),
+          ("bayard henry tyler", "james gale tyler"), ("gyokuzan asahi", "asahi meido"),
+          ("george holland", "john joseph holland"), ("louise girard", "alexis francois girard"),
+          ("michael s brown", "eliphalet m brown"), ("kathe kohlsaat", "kathe kollwitz"),
+          ("rufus merriman", "reuben merriman"), ("t young", "august young"),
+          ("aldin veranus brown", "grafton tyler brown"), ("thomas walter wilson", "laurence wilson"),
           ("frank eugene smith", "william thomas smith"), ("willem lodewijk andrea", "lodewijk hendrik arends"),
           ("rosa jenik", "mario carl rosa"), ("eustace alfred reynolds ball", "henry reynolds steer"),
           ("th storm van s gravesande lammers van toorenburg", "carel nicolaas storm van s gravesande"),
