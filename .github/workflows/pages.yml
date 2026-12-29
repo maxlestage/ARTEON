@@ -119,6 +119,7 @@ jobs:
           SITE_URL: https://example.org/ARTEON
         run: |
           echo "BASE_PATH=$BASE_PATH SITE_URL=$SITE_URL"
+          python3 outils/moisson.py public/direct/moisson.json
           cargo run --locked --release -- export dist
           ls -R dist
 

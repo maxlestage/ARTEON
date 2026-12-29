@@ -85,6 +85,7 @@ jobs:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
           SITE_URL: ${{ steps.pages.outputs.base_url }}
         run: |
+          python3 outils/moisson.py public/direct/moisson.json
           cargo run --locked --release -- export dist
           python3 outils/partage.py dist "$SITE_URL"
 

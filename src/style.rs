@@ -537,6 +537,48 @@ body.viewer-open { overflow: hidden; }
 
 /* ─── Le nombre d'œuvres de la visite 3D ──────────────────────────────── */
 .visit-size { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0 0 1rem; }
+/* ─── Les collections du monde, en direct ─────────────────────────────── */
+.direct { display: flex; align-items: center; gap: .9rem; padding: .9rem 1.2rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--fg); }
+.direct-lien { display: block; margin: 1rem 0 3rem; text-decoration: none; }
+.direct-mots { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.direct-texte { font-variant-numeric: tabular-nums; }
+.direct-detail { color: var(--muted); font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.direct-point { width: .7rem; height: .7rem; border-radius: 50%; background: var(--green); flex: none; }
+.direct[data-etat="cherche"] .direct-point { background: var(--red); animation: direct 1.1s ease-in-out infinite alternate; }
+.direct[data-etat="horsligne"] .direct-point, .direct[data-etat="pause"] .direct-point { background: var(--muted); }
+@keyframes direct { to { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .direct-point { animation: none !important; } }
+.direct-pause { font: inherit; font-size: .88rem; padding: .4rem .9rem; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--fg); cursor: pointer; }
+.monde-direct [hidden] { display: none !important; }
+.monde-direct progress { display: block; width: 100%; height: 4px; margin-top: .5rem; accent-color: var(--accent); }
+.monde-direct input[type=search] { width: 100%; margin: 1.4rem 0 0; padding: .8rem 1.1rem; font: inherit; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--fg); }
+.puces { display: flex; flex-wrap: wrap; gap: .5rem; }
+.puces .chip { padding: .35rem .9rem; border-radius: 999px; font-size: .92rem; text-decoration: none; color: var(--fg); border: 1px solid var(--line); background: var(--card); }
+.puces .chip span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.monde-direct-musees { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
+.monde-direct-musee { display: flex; flex-direction: column; padding-bottom: .9rem; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--card); color: var(--fg); text-decoration: none; }
+.monde-direct-musee > :not(div) { margin: 0 1rem; }
+.monde-direct-musee span { color: var(--muted); font-size: .88rem; }
+.monde-direct-musee em { font-style: normal; font-size: .88rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.monde-direct-vitrine { display: flex; gap: 2px; height: 8rem; margin-bottom: .7rem; border-bottom: 5px solid var(--musee, var(--accent)); background: var(--line); }
+.monde-direct-vitrine img { flex: 1; width: 0; min-width: 0; height: 100%; object-fit: cover; }
+.monde-direct-retour { display: inline-block; margin-top: 1.4rem; }
+.monde-direct .page-intro { padding-top: 1.5rem; }
+.monde-direct-vue { scroll-margin-top: 5rem; }
+.monde-direct-compte { font-variant-numeric: tabular-nums; }
+.monde-direct-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 11rem), 1fr)); gap: 1.2rem 1rem; }
+.monde-direct-carte { display: flex; flex-direction: column; gap: .15rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: zoom-in; content-visibility: auto; contain-intrinsic-size: auto 16rem; }
+.monde-direct-carte img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: var(--line); margin-bottom: .3rem; }
+.monde-direct-carte strong { font-size: .92rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.monde-direct-carte span { color: var(--muted); font-size: .85rem; }
+.monde-direct-suite { height: 4rem; }
+#monde-direct-fiche { width: min(64rem, 100vw); max-width: none; max-height: 100dvh; margin: auto; padding: 0; border: 0; border-radius: var(--radius); background: var(--bg); color: var(--fg); overflow: auto; }
+#monde-direct-fiche::backdrop { background: rgba(8,8,14,.8); }
+#monde-direct-fiche > img { display: block; width: 100%; max-height: 72dvh; object-fit: contain; background: #101018; }
+.monde-direct-cartel { padding: 1.2rem 1.4rem 1.8rem; }
+.monde-direct-cartel h2 { margin: 0 0 .3rem; }
+.monde-direct-texte { max-width: 44rem; }
+.monde-direct-fermer { position: sticky; top: .7rem; float: right; z-index: 1; width: 2.6rem; height: 2.6rem; margin: .7rem .7rem -3.3rem 0; border: 0; border-radius: 50%; background: rgba(16,16,24,.75); color: #fff; font-size: 1rem; cursor: pointer; }
 .viewer-links { display: flex; flex-wrap: wrap; gap: .5rem; margin: .8rem 0 2rem; }
 iframe.scene { display: block; width: 100%; border: 0; }
 .visit-size-label { font-weight: 700; margin-right: .3rem; }

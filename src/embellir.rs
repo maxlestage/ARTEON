@@ -86,6 +86,7 @@ pub fn middleware() -> impl Middleware {
                 .get("content-type")
                 .and_then(|v| v.to_str().ok())
                 .is_some_and(|t| t.starts_with("text/html"));
+        ouvrir(&path, &mut res, html);
         let Some(d) = courant().filter(|_| html) else {
             return res;
         };
@@ -98,6 +99,23 @@ pub fn middleware() -> impl Middleware {
         res.headers_mut().remove("content-length");
         *res.body_mut() = neuf.into();
         res
+    }
+}
+
+/// Les gardes du serveur, ouvertes juste ce qu'il faut (GitHub Pages n'en pose pas) : les pages en direct
+/// (public/direct/) demandent elles-mêmes les listes et les fiches des musées, et la galerie (visite/) est une
+/// page dans une page, avec son script et son WebAssembly.
+fn ouvrir(path: &str, res: &mut Response, html: bool) {
+    if path.starts_with("/visite/") {
+        res.set_header("content-security-policy", "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; \
+             style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https:; object-src 'none'; \
+             base-uri 'self'; frame-ancestors 'self'");
+        res.set_header("x-frame-options", "SAMEORIGIN");
+        res.set_header("permissions-policy", "xr-spatial-tracking=(self), fullscreen=(self)");
+    } else if path.starts_with("/direct/") {
+        res.set_header("content-security-policy", "default-src 'self'; connect-src 'self' https:; object-src 'none'");
+    } else if html && let Some(regles) = res.get_header("content-security-policy").map(|r| r.replace("connect-src 'self'", "connect-src 'self' https:")) {
+        res.set_header("content-security-policy", regles);
     }
 }
 

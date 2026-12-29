@@ -255,4 +255,8 @@ créé que lorsqu'il a un premier usage réel, dans cet ordre :
 - [x] La visite commentée (29 décembre 2026) : dans la galerie 3D, la voix de l'appareil lit le cartel, la note et
   l'anecdote de chaque œuvre, et la visite attend qu'elle ait fini avant de repartir.
 
+- [x] Le site se met à jour seul, comme l'application (29 décembre 2026) : la page `/collections` lit les listes de la
+  branche `listes` dans le navigateur (899 299 œuvres libres de 153 musées), les garde, et ne redemande que celles qui
+  ont changé ; le nombre d'œuvres de l'accueil monte de même (`public/direct/`).
+
 Ensuite : Studio, chronologie du monde, communauté, éducation et conservation.

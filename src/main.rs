@@ -6,6 +6,7 @@
 //!     cargo run --release -- export dist  # le site en fichiers statiques
 
 use paquets::prelude::*;
+use paquets::serde_json;
 
 use arteon::artworks::{Artist, Artwork, EXHIBITIONS, Exhibition, Notice, Sculpture, Side, Work};
 use arteon::langue::{Lang, lang, set_lang, t, u};
@@ -117,7 +118,7 @@ fn burger_menu(current: &str) -> Element {
                         .child(entry("/#expositions", t("Les expositions", "Exhibitions", "Exposiciones"), t("en 3D", "in 3D", "en 3D")))
                         .child(li().class("burger-wide").child(exhibitions_list))
                         .child(entry("/musees/", t("Les musées", "Museums", "Museos"), t("plans et bâtiments", "plans and buildings", "planos y edificios")))
-                        .child(entry("/monde/", t("Les collections du monde", "World collections", "Colecciones del mundo"), t("domaine public", "public domain", "dominio público")))
+                        .child(entry("/collections", t("Les collections du monde", "World collections", "Colecciones del mundo"), t("domaine public", "public domain", "dominio público")))
                         .child(group(t("Explorer", "Explore", "Explorar")))
                         .child(entry("/explorer/", t("Les artistes de A à Z", "Artists from A to Z", "Artistas de la A a la Z"), t("tous les artistes", "every artist", "todos los artistas")))
                         .child(entry("/explorer/#/styles", t("Styles et genres", "Styles and genres", "Estilos y géneros"), t("mouvements, techniques", "movements, techniques", "movimientos, técnicas")))
@@ -482,7 +483,7 @@ fn site_footer() -> Element {
                         (t("Accueil", "Home", "Inicio"), "/".to_owned(), false),
                         (t("Toutes les expositions", "All the exhibitions", "Todas las exposiciones"), "/#expositions".to_owned(), false),
                         (t("Les musées", "Museums", "Museos"), "/musees/".to_owned(), false),
-                        (t("Les collections du monde", "World collections", "Colecciones del mundo"), "/monde/".to_owned(), false),
+                        (t("Les collections du monde", "World collections", "Colecciones del mundo"), "/collections".to_owned(), false),
                         (t("Explorer les artistes", "Explore the artists", "Explorar los artistas"), "/explorer/".to_owned(), false),
                         (t("Crédits et licences", "Credits and licences", "Créditos y licencias"), "/credits".to_owned(), false),
                         (t("Ajouter une œuvre", "Add an artwork", "Añadir una obra"), "/ajouter".to_owned(), false),
@@ -772,6 +773,126 @@ fn features() -> Element {
 
 // ─── L'accueil du musée ──────────────────────────────────────────────────────
 
+/// Les textes que lisent les pages en direct (public/direct/), en JSON : « # » y tient la place d'une valeur.
+fn direct_texts(texts: &[(&str, &'static str)], categories: bool) -> String {
+    let mut json: serde_json::Map<String, serde_json::Value> = texts.iter().map(|(k, v)| ((*k).to_owned(), (*v).into())).collect();
+    if categories {
+        // Les catégories des collections, écrites en français dans les données ; leurs noms sont ceux de
+        // l'application (outils/interface.py les range dans traductions/textes.json).
+        static TABLE: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
+        let table = TABLE.get_or_init(|| serde_json::from_str(include_str!("../traductions/textes.json")).unwrap_or_default());
+        let names = table.as_object().into_iter().flatten().filter_map(|(fr, e)| {
+            let known = e["ou"].as_array()?.iter().any(|ou| ou == "catégorie");
+            let name = match lang() {
+                Lang::Fr => fr.clone(),
+                Lang::En => e["en"].as_str()?.to_owned(),
+                Lang::Es => e["es"].as_str()?.to_owned(),
+                other => arteon::langue::translated(other, fr, e["en"].as_str()?).to_owned(),
+            };
+            known.then(|| (fr.clone(), name.into()))
+        });
+        json.insert("categories".to_owned(), serde_json::Value::Object(names.collect()));
+    }
+    serde_json::Value::Object(json).to_string()
+}
+
+/// Le bandeau « en direct » : son état, ce qui vient d'arriver.
+fn direct_bar(text: &'static str) -> Element {
+    div()
+        .class("direct")
+        .attr("data-etat", "cherche")
+        .attr("aria-live", "polite")
+        .child(span().class("direct-point").attr("aria-hidden", "true"))
+        .child(div().class("direct-mots").child(strong().class("direct-texte").text(text)).child(span().class("direct-detail")))
+}
+
+/// Les collections du monde, en direct : la page se remplit et se remet à jour seule, d'après les listes que
+/// lit aussi l'application iPhone (public/direct/page.js).
+async fn live_collections(_req: Request) -> Page {
+    let texts = [
+            ("arrivent", t("En direct · # œuvres reçues", "Live · # works received", "En directo · # obras recibidas")),
+            ("ajour", t("À jour · # œuvres", "Up to date · # works", "Al día · # obras")),
+            ("pause", t("En pause · # œuvres reçues", "Paused · # works received", "En pausa · # obras recibidas")),
+            ("musees", t("# musées", "# museums", "# museos")),
+            ("suspendre", t("Suspendre", "Pause", "Suspender")),
+            ("reprendre", t("Reprendre", "Resume", "Reanudar")),
+            ("oeuvres", t("# œuvres", "# works", "# obras")),
+            ("encore", t("d'autres arrivent…", "more are arriving…", "llegan más…")),
+            ("rien", t("Aucune œuvre ne répond à cette recherche.", "No work matches this search.", "Ninguna obra responde a esta búsqueda.")),
+            ("recherche", t("Recherche : #", "Search: #", "Búsqueda: #")),
+            ("chez", t("Voir chez #", "See at #", "Ver en #")),
+            ("sansTitre", t("Sans titre", "Untitled", "Sin título")),
+            ("inconnu", t("Artiste inconnu", "Unknown artist", "Artista desconocido")),
+            ("prehistoire", t("Avant l'histoire", "Prehistory", "Prehistoria")),
+            ("fermer", t("Fermer", "Close", "Cerrar")),
+            ("libre", t("Œuvre du domaine public", "Public-domain work", "Obra de dominio público")),
+            ("horsligne", t("Les listes des musées n'ont pas répondu : elles seront redemandées dès que la connexion revient.", "The museums' lists did not respond: they will be requested again as soon as the connection is back.", "Las listas de los museos no han respondido: se volverán a pedir en cuanto vuelva la conexión.")),
+    ];
+    let block = |title: &'static str, class: &'static str| section().child(h2().class("section-title").text(title)).child(div().class(class));
+    let content = div()
+        .id("collections")
+        .class("monde-direct")
+        .attr("data-textes", direct_texts(&texts, true))
+        .child(
+            section()
+                .class("page-intro")
+                .child(p().class("kicker").text(t("Domaine public", "Public domain", "Dominio público")))
+                .child(h1().text(t("Les collections du monde", "World collections", "Colecciones del mundo")))
+                .child(p().class("lead").text(t(
+                    "Les œuvres libres de droits des grands musées, reçues directement de leurs listes. La page se remplit \
+                     et se met à jour toute seule ; ce qui est reçu reste dans votre navigateur pour la prochaine visite.",
+                    "The copyright-free works of the great museums, straight from their lists. The page fills up and updates \
+                     by itself; what has been received stays in your browser for your next visit.",
+                    "Las obras libres de derechos de los grandes museos, recibidas directamente de sus listas. La página se llena \
+                     y se actualiza sola; lo recibido queda en su navegador para la próxima visita.",
+                ))),
+        )
+        .child(
+            direct_bar(t("Ouverture des collections…", "Opening the collections…", "Abriendo las colecciones…"))
+                .child(button().attr("type", "button").class("direct-pause").attr("hidden", "")),
+        )
+        .child(progress().attr("hidden", "").attr("aria-hidden", "true"))
+        .child(
+            form().attr("role", "search").child(
+                input()
+                    .attr("type", "search")
+                    .attr("aria-label", t("Chercher une œuvre ou un artiste", "Search for a work or an artist", "Buscar una obra o un artista"))
+                    .attr("placeholder", t("Chercher une œuvre ou un artiste", "Search for a work or an artist", "Buscar una obra o un artista")),
+            ),
+        )
+        .child(
+            div()
+                .class("monde-direct-accueil")
+                .child(block(t("Par catégorie", "By category", "Por categoría"), "monde-direct-categories puces"))
+                .child(block(t("Par siècle", "By century", "Por siglo"), "monde-direct-siecles puces"))
+                .child(block(t("Les musées", "The museums", "Los museos"), "monde-direct-musees")),
+        )
+        .child(
+            section()
+                .class("monde-direct-vue")
+                .attr("hidden", "")
+                .child(a().class("monde-direct-retour").href("#").text(t("← Toutes les collections", "← All the collections", "← Todas las colecciones")))
+                .child(h2().class("section-title monde-direct-titre"))
+                .child(p().class("monde-direct-lieu"))
+                .child(p().class("monde-direct-compte").attr("aria-live", "polite"))
+                .child(div().class("monde-direct-grille"))
+                .child(div().class("monde-direct-suite").attr("aria-hidden", "true")),
+        )
+        .child(dialog().id("monde-direct-fiche"));
+    layout(
+        t("Les collections du monde", "World collections", "Colecciones del mundo"),
+        t(
+            "Des centaines de milliers d'œuvres du domaine public, reçues en direct des musées du monde.",
+            "Hundreds of thousands of public-domain works, received live from the museums of the world.",
+            "Cientos de miles de obras de dominio público, recibidas en directo de los museos del mundo.",
+        ),
+        "/collections",
+        None,
+        content,
+    )
+    .head(r#"<script type="module" src="/direct/page.js"></script>"#)
+}
+
 async fn home(_req: Request) -> Page {
     let works: usize = embellir::chiffres().map_or_else(
         || exhibitions().iter().map(|e| e.artworks.len() + e.sculptures.len()).sum(),
@@ -835,9 +956,23 @@ async fn home(_req: Request) -> Page {
             section()
                 .class("stats")
                 .child(div().class("stat reveal").child(strong().text(EXHIBITIONS.len().to_string())).child(span().text(t("expositions", "exhibitions", "exposiciones"))))
-                .child(div().class("stat reveal").child(strong().text(embellir::nombre(works, lang()))).child(span().text(t("œuvres", "works", "obras"))))
+                .child(div().class("stat reveal").child(strong().attr("data-direct", "oeuvres").text(embellir::nombre(works, lang()))).child(span().text(t("œuvres", "works", "obras"))))
                 .child(div().class("stat reveal").child(strong().text(embellir::nombre(artist_count(), lang()))).child(span().text(t("artistes", "artists", "artistas"))))
                 .child(div().class("stat reveal").child(strong().text(rooms.to_string())).child(span().text(t("salles en 3D", "rooms in 3D", "salas en 3D")))),
+        )
+        // Le nombre d'œuvres monte tout seul avec les collections du monde (public/direct/accueil.js).
+        .child(
+            a().href(u("/collections")).class("direct-lien").child(
+                direct_bar(t("Les collections du monde, en direct", "World collections, live", "Colecciones del mundo, en directo"))
+                    .id("direct")
+                    .attr("data-oeuvres", works.to_string())
+                    .attr("data-textes", direct_texts(&[
+                        ("arrivees", t("# œuvres arrivées depuis votre dernière visite", "# works have arrived since your last visit", "# obras llegadas desde su última visita")),
+                        ("musees", t("En direct de # musées", "Live from # museums", "En directo de # museos")),
+                        ("jour", t("Dernières œuvres reçues le #", "Latest works received on #", "Últimas obras recibidas el #")),
+                        ("horsligne", t("Hors ligne : les œuvres du monde reviendront avec la connexion", "Offline: the works of the world will be back with the connection", "Sin conexión: las obras del mundo volverán con la red")),
+                    ], false)),
+            ),
         )
         .child({
             let current: Vec<&'static Exhibition> = exhibitions().iter().filter(|e| e.ephemeral).collect();
@@ -895,6 +1030,7 @@ async fn home(_req: Request) -> Page {
         None,
         content,
     )
+    .head(r#"<script type="module" src="/direct/accueil.js"></script>"#)
 }
 
 /// Installer ARTEON comme une application, sur téléphone ou sur ordinateur.
@@ -2503,6 +2639,7 @@ pub(crate) fn routes() -> Vec<String> {
         list.push(if p.is_empty() { "/".to_owned() } else { p.to_owned() });
         list.push(format!("{p}/ajouter"));
         list.push(format!("{p}/credits"));
+        list.push(format!("{p}/collections"));
         for ex in arteon::langue::exhibitions(l) {
             list.push(format!("{p}/{}", ex.slug));
             list.push(format!("{p}/{}/galerie", ex.slug));
@@ -2583,6 +2720,7 @@ fn app() -> App {
         app.get(if p.is_empty() { "/" } else { p }, move |req: Request| in_lang!(l, home(req)));
         app.get(&format!("{p}/ajouter"), move |req: Request| in_lang!(l, add_artwork(req)));
         app.get(&format!("{p}/credits"), move |req: Request| in_lang!(l, credits(req)));
+        app.get(&format!("{p}/collections"), move |req: Request| in_lang!(l, live_collections(req)));
         // Le catalogue complet, pour l'application iPhone et iPad : un par langue.
         let catalogue_json = catalogue_json(l);
         app.get(&format!("{p}/catalogue.json"), move |_req: Request| async move {

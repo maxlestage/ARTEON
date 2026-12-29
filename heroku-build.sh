@@ -35,6 +35,9 @@ else
   echo "       désactivées (EPHEMERES=0) ou Python absent"
 fi
 
+echo "-----> Les musées de la page en direct"
+python3 outils/moisson.py public/direct/moisson.json || echo "       (elle lira ceux du dépôt)"
+
 echo "-----> Le serveur"
 cargo build --release --bin arteon
 mkdir -p target/release
