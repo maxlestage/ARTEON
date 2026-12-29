@@ -1198,8 +1198,115 @@ fn others(ex: &Exhibition) -> Element {
         )
 }
 
-async fn gallery_page(_req: Request, ex: &'static Exhibition) -> Page {
+/// La galerie du nouveau moteur (`outils/visite.sh --site visite`) est-elle là ? Sinon, le site garde la sienne.
+pub(crate) fn visite_prete() -> bool {
+    static PRETE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *PRETE.get_or_init(|| std::path::Path::new("visite/index.html").is_file())
+}
+
+/// La galerie 3D : le nouveau moteur (`crates/arteon-web`), dans sa page. L'adresse de la page dit devant
+/// quelle œuvre s'ouvrir (`#tournesols`) et combien d'œuvres du monde accrocher (`?oeuvres=48`).
+async fn gallery_page(req: Request, ex: &'static Exhibition) -> Page {
+    if !visite_prete() {
+        return editor_page(req, ex).await;
+    }
     let here = format!("/{}/galerie", ex.slug);
+    let page = format!("/visite/index.html?exposition={}&langue={}", ex.slug, lang().code());
+    let script = "<script>addEventListener('DOMContentLoaded',function(){var f=document.getElementById('visite'),l=document.getElementById('visite-seule'),\
+                  o=new URLSearchParams(location.search).get('oeuvres'),a=f.dataset.page+(o?'&oeuvres='+encodeURIComponent(o):'');\
+                  function m(){f.src=a+location.hash;l.href=a+location.hash}m();addEventListener('hashchange',m)})</script>";
+    let content = div()
+        .child(tabs(ex, &here))
+        .child(
+            section()
+                .class("page-intro")
+                .child(p().class("kicker").text(tf!("Visite · {}", "Tour · {}", "Visita · {}", ex.short_name)))
+                .child(h1().text(t("Le musée en 3D", "The museum in 3D", "El museo en 3D")))
+                .child(p().class("lead").text(t(
+                    "En visite guidée, la caméra traverse les salles et s'arrête devant chaque œuvre. En visite libre, on \
+                     marche où l'on veut. Le plan montre où l'on est et mène à une salle ou à une œuvre.",
+                    "On the guided tour, the camera moves through the rooms and stops in front of each work. On the free visit, \
+                     you walk wherever you like. The plan shows where you are and takes you to a room or a work.",
+                    "En la visita guiada, la cámara recorre las salas y se detiene ante cada obra. En la visita libre, se camina \
+                     por donde se quiera. El plano muestra dónde se está y lleva a una sala o a una obra.",
+                ))),
+        )
+        .child(if ex.ephemeral { nav() } else { visit_size(ex, &here) })
+        .child(
+            div().class("viewer").child(
+                iframe()
+                    .id("visite")
+                    .class("scene scene-gallery")
+                    .attr("title", t("Le musée en 3D", "The museum in 3D", "El museo en 3D"))
+                    .attr("allow", "fullscreen; xr-spatial-tracking")
+                    .attr("data-page", page.clone()),
+            ),
+        )
+        .child(
+            p().class("viewer-links")
+                .child(a().id("visite-seule").class("chip").href(page).text(t("Plein écran", "Full screen", "Pantalla completa")))
+                .child(
+                    a().class("chip")
+                        .href(u(&format!("/{}/editeur", ex.slug)))
+                        .text(t("Éditeur du musée", "Museum editor", "Editor del museo")),
+                ),
+        )
+        .child(room_legend(ex));
+    layout(
+        tf!("Galerie 3D · {}", "3D gallery · {}", "Galería 3D · {}", ex.short_name),
+        tf!("Visite guidée en 3D de l'exposition {}.", "Guided 3D tour of the exhibition {}.", "Visita guiada en 3D de la exposición {}.", ex.title),
+        &here,
+        Some(ex.accent),
+        content,
+    )
+    .head(script)
+}
+
+/// Les salles et leurs œuvres, sous la galerie.
+fn room_legend(ex: &'static Exhibition) -> Element {
+    div().class("grid room-legend").children(ex.galleries().map(|(i, room)| {
+            div()
+                .class("card")
+                .child(h3().text(room.name))
+                .child(p().class("muted").text(room.theme))
+                .child(
+                    ul().children(ex.works_in_room(i).into_iter().map(|a| {
+                        li().child(strong().text(a.title)).child(span().class("muted").text(format!(" · {}", a.year)))
+                    }))
+                    .children(ex.sculptures_in_room(i).into_iter().map(|s| {
+                        li().child(strong().text(s.title)).child(span().class("muted").text(tf!(" · {}, sculpture", " · {}, sculpture", " · {}, escultura", s.year)))
+                    })),
+                )
+        }))
+}
+
+/// Combien d'œuvres du monde accrocher dans l'aile ajoutée au musée.
+fn visit_size(ex: &'static Exhibition, here: &str) -> Element {
+    let own = ex.artworks.len() + ex.sculptures.len();
+    nav()
+        .class("visit-size")
+        .attr("aria-label", t("Le nombre d'œuvres de la visite", "Number of works in the tour", "Número de obras de la visita"))
+        .child(span().class("visit-size-label").text(t(
+            "Œuvres dans la visite :",
+            "Works in the tour:",
+            "Obras en la visita:",
+        )))
+        .children([0usize, 24, 48, 96, 120].into_iter().map(|n| {
+            a().class("chip")
+                .href(u(&format!("{here}?oeuvres={n}")))
+                .attr("data-oeuvres", n.to_string())
+                .text(if n == 0 {
+                    tf!("{} (l'accrochage d'origine)", "{} (the original hang)", "{} (el montaje original)", own)
+                } else {
+                    tf!("{} + {} des collections", "{} + {} from the collections", "{} + {} de las colecciones", own, n)
+                })
+        }))
+}
+
+/// La galerie du site et son éditeur (`viewer.rs`, `ui.rs`) : à `/<exposition>/editeur`, et à
+/// `/<exposition>/galerie` quand le nouveau moteur n'est pas là.
+async fn editor_page(_req: Request, ex: &'static Exhibition) -> Page {
+    let here = format!("/{}/{}", ex.slug, if visite_prete() { "editeur" } else { "galerie" });
     let content = div()
         .child(tabs(ex, &here))
         .child(
@@ -1230,41 +1337,10 @@ async fn gallery_page(_req: Request, ex: &'static Exhibition) -> Page {
         .child(if ex.ephemeral {
             nav()
         } else {
-            let own = ex.artworks.len() + ex.sculptures.len();
-            nav()
-                .class("visit-size")
-                .attr("aria-label", t("Le nombre d'œuvres de la visite", "Number of works in the tour", "Número de obras de la visita"))
-                .child(span().class("visit-size-label").text(t(
-                    "Œuvres dans la visite :",
-                    "Works in the tour:",
-                    "Obras en la visita:",
-                )))
-                .children([0usize, 24, 48, 96, 120].into_iter().map(|n| {
-                    a().class("chip")
-                        .href(u(&format!("/{}/galerie?oeuvres={n}", ex.slug)))
-                        .attr("data-oeuvres", n.to_string())
-                        .text(if n == 0 {
-                            tf!("{} (l'accrochage d'origine)", "{} (the original hang)", "{} (el montaje original)", own)
-                        } else {
-                            tf!("{} + {} des collections", "{} + {} from the collections", "{} + {} de las colecciones", own, n)
-                        })
-                }))
+            visit_size(ex, &here)
         })
         .child(div().class("viewer").child(island("gallery", island_props(ex), gallery_scene)))
-        .child(div().class("grid room-legend").children(ex.galleries().map(|(i, room)| {
-            div()
-                .class("card")
-                .child(h3().text(room.name))
-                .child(p().class("muted").text(room.theme))
-                .child(
-                    ul().children(ex.works_in_room(i).into_iter().map(|a| {
-                        li().child(strong().text(a.title)).child(span().class("muted").text(format!(" · {}", a.year)))
-                    }))
-                    .children(ex.sculptures_in_room(i).into_iter().map(|s| {
-                        li().child(strong().text(s.title)).child(span().class("muted").text(tf!(" · {}, sculpture", " · {}, sculpture", " · {}, escultura", s.year)))
-                    })),
-                )
-        })));
+        .child(room_legend(ex));
     layout(
         tf!("Galerie 3D · {}", "3D gallery · {}", "Galería 3D · {}", ex.short_name),
         tf!("Visite guidée en 3D de l'exposition {}.", "Guided 3D tour of the exhibition {}.", "Visita guiada en 3D de la exposición {}.", ex.title),
@@ -2430,6 +2506,9 @@ pub(crate) fn routes() -> Vec<String> {
         for ex in arteon::langue::exhibitions(l) {
             list.push(format!("{p}/{}", ex.slug));
             list.push(format!("{p}/{}/galerie", ex.slug));
+            if visite_prete() {
+                list.push(format!("{p}/{}/editeur", ex.slug));
+            }
             list.push(format!("{p}/{}/oeuvres", ex.slug));
             for work in ex.works() {
                 list.push(format!("{p}/{}/oeuvres/{}", ex.slug, work.slug()));
@@ -2519,6 +2598,9 @@ fn app() -> App {
             app.get(&format!("{p}/{}/galerie", ex.slug), move |req: Request| {
                 in_lang!(l, gallery_page(req, ex))
             });
+            if visite_prete() {
+                app.get(&format!("{p}/{}/editeur", ex.slug), move |req: Request| in_lang!(l, editor_page(req, ex)));
+            }
             app.get(&format!("{p}/{}/oeuvres", ex.slug), move |req: Request| {
                 in_lang!(l, catalogue(req, ex))
             });
@@ -2537,6 +2619,9 @@ fn app() -> App {
     let data =
         std::env::var("ARTEON_DONNEES").unwrap_or_else(|_| arteon::artworks::DATA_DIR.to_owned());
     app.static_dir("/donnees", &data);
+    if visite_prete() {
+        app.static_dir("/visite", "visite");
+    }
     // L'API : toutes les œuvres d'un artiste, en direct des musées (src/api.rs).
     api::routes(&mut app);
     // Le relais vers Nuage, pour le workflow des collections (jeton OIDC de GitHub).

@@ -45,7 +45,7 @@ PAR_FICHIER = 1000
 # Les vignettes hébergées sur le site (WebP, ~7 Ko) : au plus tant, pour que le site reste
 # sous la limite de GitHub Pages (1 Go) en laissant ~180 Mo aux catalogues des artistes
 # (dist/api). Au-delà, l'œuvre est montrée quand même : sa vignette vient du musée.
-MAX_HEBERGEES = 65_000
+MAX_HEBERGEES = int(os.environ.get("ARTEON_VIGNETTES", 65_000))
 
 
 def fine(n):

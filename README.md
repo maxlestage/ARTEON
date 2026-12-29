@@ -247,7 +247,7 @@ Le catalogue complet de chaque exposition est sur le site (`/<exposition>/oeuvre
 - `src/main.rs` : le serveur et les pages.
 - `src/style.rs` : le CSS, sous forme de constante Rust.
 - `src/export.rs` : l'export du site en fichiers statiques, pour GitHub Pages.
-- `.github/workflows/pages.yml` : compilation, tests, export, vérification et déploiement sur GitHub Pages.
+- `.github/workflows/pages.yml` : compilation, tests, export et vérification du site ; `.github/workflows/site.yml` : sa publication sur GitHub Pages.
 
 La visite guidée est calculée à partir du plan et des œuvres : depuis le hall d'entrée, les salles sont parcourues de proche en proche par leurs portes, avec un arrêt devant chaque œuvre (d'autant plus loin qu'elle est grande), un détour autour des bancs et des socles, puis le retour à l'entrée. C'est une fonction pure (`tour_pose`), testée sans navigateur : un test vérifie que le visiteur ne traverse jamais un mur.
 
@@ -321,11 +321,11 @@ Tout se fait depuis le navigateur du téléphone, avec le [buildpack emk/rust](h
 
 ## Publier sur GitHub Pages
 
-> **Le musée est en ligne sur Heroku** (`https://arteon-a0yh.onrender.com/`). Ce qui ne tient pas dans une application Heroku (500 Mo au plus) — les collections du monde (`/monde/`), Explorer, Musées et les catalogues complets des artistes (`/api/…`), près d'un gigaoctet — est fait chaque lundi par le workflow [`nuage.yml`](.github/workflows/nuage.yml) et rangé sur **Nuage**, le stockage d'ARTEON sur Heroku (sous `site/…`) ; le serveur les y lit quand on les demande, à leur adresse habituelle ([`src/nuage.rs`](src/nuage.rs), avec la variable `NUAGE_TOKEN` de l'application Heroku). Le workflow n'a besoin d'aucun secret : il présente au serveur le jeton d'identité que GitHub signe pour la construction, et le serveur, après vérification, obtient lui-même de Nuage les liens d'envoi ([`src/relais.rs`](src/relais.rs)). Le dépôt peut donc être privé : GitHub Pages n'est plus nécessaire. Le workflow `pages.yml` compile, teste et exporte le site à chaque push, sans le publier ; pour publier de nouveau sur Pages (dépôt public, ou compte payant), mettre la variable du dépôt `PUBLIER_PAGES` à `1`.
+Le workflow [`site.yml`](.github/workflows/site.yml) (« Publier le site ») construit le site et le met en ligne : les expositions en six langues, la galerie 3D du nouveau moteur et les collections du monde. Il part à chaque push sur `master` qui touche au site, chaque lundi pour les nouvelles œuvres, et à la main depuis l'onglet **Actions** (« Run workflow »). Avant de publier, [`outils/verifier_site.py`](outils/verifier_site.py) vérifie les pages, les images et la galerie de chaque exposition ; après, le workflow vérifie que le site répond.
 
-Le site est publié par le workflow `.github/workflows/pages.yml` à chaque push sur la branche par défaut (`master`), ou à la main depuis l'onglet **Actions** (« Run workflow »). Sur les autres branches et les pull requests, il compile, teste, exporte et vérifie le site sans le déployer.
+Réglage unique du dépôt : **Settings → Pages → Build and deployment → Source : GitHub Actions**. GitHub Pages demande un dépôt public, ou un compte payant ; le site, lui, est toujours public.
 
-Réglage unique du dépôt : **Settings → Pages → Build and deployment → Source : GitHub Actions**. Le workflow essaie de l'activer tout seul ; si le premier déploiement échoue avec « Pages not enabled », il suffit de faire ce réglage puis de relancer le workflow.
+Sur chaque branche, `pages.yml` (« Vérifier le site ») compile, teste et exporte le site sans le publier.
 
 Adresse du site : `https://<compte>.github.io/ARTEON/`.
 
@@ -337,6 +337,7 @@ cargo install wasm-bindgen-cli --version 0.2.130 --locked   # la version de Carg
 cargo build --lib --target wasm32-unknown-unknown --profile wasm-release
 wasm-bindgen --target web --no-typescript --remove-name-section --out-dir pkg \
   target/wasm32-unknown-unknown/wasm-release/arteon.wasm
+outils/visite.sh --site visite                                # la galerie 3D (sans elle, le site garde l'ancienne)
 BASE_PATH=/ARTEON cargo run --release -- export dist
 ```
 

@@ -229,7 +229,10 @@ créé que lorsqu'il a un premier usage réel, dans cet ordre :
   navigateur, ou `&langue=en` ; vue en allemand et en anglais.
 - [x] L'aile des collections du monde dans la page web du nouveau moteur (29 décembre 2026) : 24 œuvres, ou
   `&oeuvres=0` à `120`, d'après `monde/donnees/expo-<exposition>.json` ; essayée avec une liste d'essai.
-- [ ] Le nouveau moteur dans le site, à la place de la galerie actuelle : les adresses de la galerie et l'export.
+- [x] Le nouveau moteur est la galerie 3D du site (29 décembre 2026) : à `/<exposition>/galerie`, dans les six
+  langues ; l'ancienne, avec l'éditeur, est à `/<exposition>/editeur`. Sans le dossier `visite`
+  (`outils/visite.sh --site visite`), le site garde l'ancienne.
+- [x] Le site est publié sur GitHub Pages par `site.yml` (29 décembre 2026).
 - [ ] Alpha : une exposition, trois plateformes, un seul moteur. Faits : l'application et la page web ; reste la
   réalité virtuelle.
 - [x] Flutter est retiré (28 décembre 2026, décidé par le titulaire) : aucun contenu ni écran n'existait que là.

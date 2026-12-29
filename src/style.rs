@@ -537,6 +537,8 @@ body.viewer-open { overflow: hidden; }
 
 /* ─── Le nombre d'œuvres de la visite 3D ──────────────────────────────── */
 .visit-size { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0 0 1rem; }
+.viewer-links { display: flex; flex-wrap: wrap; gap: .5rem; margin: .8rem 0 2rem; }
+iframe.scene { display: block; width: 100%; border: 0; }
 .visit-size-label { font-weight: 700; margin-right: .3rem; }
 .visit-size .chip { padding: .3rem .8rem; border-radius: 999px; font-size: .85rem; text-decoration: none; color: var(--fg); border: 1px solid var(--line); background: var(--card); }
 .visit-size .chip.current { background: var(--accent-fill, var(--accent)); border-color: var(--accent); color: var(--accent-fg, #fff); }

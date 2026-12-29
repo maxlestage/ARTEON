@@ -1,0 +1,155 @@
+# Publie le site sur GitHub Pages : les expositions en six langues, la galerie 3D du nouveau moteur et
+# les collections du monde.
+#
+# Il part à chaque push sur master qui touche au site, chaque lundi pour les nouvelles œuvres, et à la
+# demande : Actions → « Publier le site » → Run workflow.
+#
+# Une seule fois, dans le dépôt : Settings → Pages → Source : « GitHub Actions ».
+name: Publier le site
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "src/**"
+      - "crates/**"
+      - "expositions/**"
+      - "modeles/**"
+      - "public/**"
+      - "traductions/**"
+      - "outils/**"
+      - "build.rs"
+      - "build/**"
+      - "Cargo.*"
+      - ".github/workflows/site.yml"
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Un seul déploiement à la fois ; celui en cours va jusqu'au bout.
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  construire:
+    name: Construire
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    outputs:
+      adresse: ${{ steps.pages.outputs.base_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # L'adresse du site : https://<compte>.github.io/<dépôt>/, ou un domaine personnalisé.
+      - name: L'adresse du site
+        id: pages
+        uses: actions/configure-pages@v6
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+
+      # À la version exacte de Cargo.lock.
+      - name: Installer wasm-bindgen
+        run: |
+          version=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"$/\1/p')
+          test -n "$version"
+          curl -sSfL --retry 3 "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${version}/wasm-bindgen-${version}-x86_64-unknown-linux-musl.tar.gz" \
+            | tar -xz --strip-components=1 -C "$HOME/.cargo/bin"
+          python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow
+
+      - name: La galerie 3D (nouveau moteur)
+        run: outils/visite.sh --site visite
+
+      - name: L'éditeur et les vitrines (WebAssembly)
+        run: |
+          cargo build --locked --lib --target wasm32-unknown-unknown --profile wasm-release
+          wasm-bindgen --target web --no-typescript --remove-name-section --remove-producers-section \
+            --out-dir pkg target/wasm32-unknown-unknown/wasm-release/arteon.wasm
+
+      - name: Les pages
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          cargo run --locked --release -- export dist
+          python3 outils/partage.py dist "$SITE_URL"
+
+      # Les vignettes et les fiches déjà reçues des musées : seules les nouveautés se téléchargent.
+      - uses: actions/cache/restore@v6
+        with:
+          path: target/collections-cache
+          key: site-collections-${{ github.run_id }}
+          restore-keys: site-collections-
+
+      # Un musée qui ne répond pas est sauté ; sans aucune œuvre, le site se publie sans elles.
+      - name: Les collections du monde
+        continue-on-error: true
+        timeout-minutes: 40
+        run: |
+          minutes=${{ github.event_name == 'schedule' && 15 || 5 }}
+          python3 outils/collections_monde.py --total 50000 --minutes $minutes --minutes-reserve $minutes --sans-grandes \
+            --sortie target/monde --cache target/collections-cache
+          rm -rf target/collections-cache/grandes-*
+          # La place qui reste sous le gigaoctet de GitHub Pages, les données (150 Mo) mises à part : environ
+          # 8 Ko par vignette. Les autres vignettes viennent du musée.
+          reste=$(( 950 - 150 - $(du -sm --apparent-size dist | cut -f1) ))
+          export ARTEON_VIGNETTES=$(( reste > 0 ? reste * 125 : 0 ))
+          echo "$ARTEON_VIGNETTES vignettes au plus sur le site"
+          python3 outils/monde_web.py target/monde target/collections-cache/vignettes dist
+
+      # Une fois par jour au plus : chaque cache pèse lourd.
+      - name: Le jour (pour la clé du cache)
+        id: jour
+        run: echo "jour=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache/save@v6
+        continue-on-error: true
+        with:
+          path: target/collections-cache
+          key: site-collections-${{ steps.jour.outputs.jour }}
+
+      - name: Vérifier avant de publier
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: python3 outils/verifier_site.py dist "$BASE_PATH"
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+          include-hidden-files: true # .nojekyll
+
+  publier:
+    name: Publier
+    needs: construire
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publication.outputs.page_url }}
+    steps:
+      - id: publication
+        uses: actions/deploy-pages@v5
+
+      - name: Le site répond
+        env:
+          ADRESSE: ${{ steps.publication.outputs.page_url }}
+        run: |
+          for page in "" van-gogh/galerie/ visite/index.html visite/moteur/van-gogh.json; do
+            curl -sSfL --retry 8 --retry-delay 10 --retry-all-errors -o /dev/null -w "%{http_code} %{url_effective}\n" "${ADRESSE%/}/$page"
+          done

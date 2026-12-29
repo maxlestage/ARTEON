@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" data-racine="">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -65,6 +65,8 @@ import init, { Visite } from "./arteon_web.js";
 
 const $ = (id) => document.getElementById(id);
 const toile = $("toile"), cartel = $("cartel");
+// Où sont les images des tableaux et les collections du monde : ici, ou dans le site (outils/visite.sh).
+const RACINE = document.documentElement.dataset.racine;
 
 // Les mots de la page, dans l'ordre : français, anglais, espagnol, allemand, italien, portugais.
 const LANGUES = ["fr", "en", "es", "de", "it", "pt"];
@@ -161,12 +163,12 @@ function poser(visite, i, image) {
 // réparties sur toute la liste, avec leur image : le double est demandé, car des musées ne laissent pas
 // lire les leurs. Sans liste, ou sans Internet, le musée reste comme il est.
 async function inviter(slug, combien) {
-  const reponse = await fetch(`monde/donnees/expo-${slug}.json`).catch(() => null);
+  const reponse = await fetch(`${RACINE}monde/donnees/expo-${slug}.json`).catch(() => null);
   if (!reponse?.ok || !combien) return [];
   const toutes = (await reponse.json()).filter((l) => l[0]), n = Math.min(combien * 2, toutes.length);
   const choisies = Array.from({ length: n }, (_, k) => toutes[Math.floor(k * toutes.length / n)]);
   const invitees = await Promise.all(choisies.map(async ([id, titre, artiste, annee, vignette]) => {
-    const adresse = vignette || `monde/v/${id}.webp`;
+    const adresse = vignette || `${RACINE}monde/v/${id}.webp`;
     const bitmap = await lireImage(adresse).catch(() => null);
     return bitmap && { bitmap, oeuvre: { slug: id, titre, artiste: artiste || "", annee: annee || "", image: adresse, proportions: bitmap.width / bitmap.height } };
   }));
@@ -345,7 +347,7 @@ async function commencer() {
   oeuvres.forEach((o, i) => ecrire(visite, i, o));
   let arrivees = 0;
   for (const [i, o] of oeuvres.entries()) {
-    await lireImage(o.image).then((image) => { poser(visite, i, image); arrivees += 1; }, (e) => console.error(o.image, e));
+    await lireImage(RACINE + o.image).then((image) => { poser(visite, i, image); arrivees += 1; }, (e) => console.error(o.image, e));
     globalThis.arteon.arrivees = arrivees;
   }
   for (const [i, s] of sculptures.entries()) {

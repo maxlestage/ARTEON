@@ -54,7 +54,8 @@ pub async fn export(mut app: App, out: &Path, base: &str) -> io::Result<usize> {
         let html = res.text();
         // La présentation et la galerie de chaque exposition contiennent une scène 3D :
         // sans le bundle, elles resteraient vides.
-        let is_scene = route.ends_with("/galerie")
+        let is_scene = route.ends_with("/editeur")
+            || (route.ends_with("/galerie") && !crate::visite_prete())
             || arteon::artworks::EXHIBITIONS
                 .iter()
                 .any(|e| route == format!("/{}", e.slug));
@@ -106,7 +107,12 @@ pub async fn export(mut app: App, out: &Path, base: &str) -> io::Result<usize> {
         ("public", ""),
         ("pkg", "pkg/"),
         (arteon::artworks::DATA_DIR, "donnees/"),
+        // La galerie du nouveau moteur (outils/visite.sh), si elle a été préparée.
+        ("visite", "visite/"),
     ] {
+        if folder == "visite" && !crate::visite_prete() {
+            continue;
+        }
         let root = std::path::absolute(folder)?;
         for file in files(&root) {
             let relative = file.strip_prefix(&root).map_err(io::Error::other)?;

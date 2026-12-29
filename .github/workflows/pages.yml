@@ -1,17 +1,6 @@
-# Vérifie ARTEON à chaque push : le site est compilé, testé et exporté en fichiers
-# statiques (présentation, galerie 3D, catalogues, pages des œuvres), avec les îlots 3D
-# compilés en WebAssembly.
-#
-# Le musée est en ligne sur Heroku (heroku.yml) : depuis que le dépôt est privé, GitHub Pages
-# n'est plus disponible (il l'est pour un dépôt public, ou avec un compte payant). La
-# publication sur Pages, la moisson des collections du monde et les catalogues des artistes
-# (des heures de calcul, à décompter des minutes d'Actions d'un dépôt privé) ne tournent plus
-# que si la variable du dépôt PUBLIER_PAGES vaut 1 (Settings → Secrets and variables →
-# Actions → Variables), et alors à la demande (Actions → GitHub Pages → Run workflow) ou à
-# chaque push sur la branche par défaut.
-#
-# Pour publier sur Pages : PUBLIER_PAGES = 1, et Settings → Pages → Source : « GitHub Actions ».
-name: GitHub Pages
+# Vérifie le site à chaque push : il est compilé, testé et exporté en fichiers statiques. La publication
+# est dans site.yml.
+name: Vérifier le site
 
 on:
   push:
@@ -23,7 +12,7 @@ permissions:
 
 # Un seul déploiement à la fois ; celui en cours va jusqu'au bout.
 concurrency:
-  group: pages-${{ github.ref }}
+  group: verifier-site-${{ github.ref }}
   cancel-in-progress: false
 
 env:
@@ -35,8 +24,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pages: write
-      id-token: write
       actions: write # pour effacer les anciens caches (outils/caches.sh)
     steps:
       - uses: actions/checkout@v7
@@ -126,164 +113,14 @@ jobs:
           wasm-bindgen --target web --no-typescript --remove-name-section --remove-producers-section \
             --out-dir pkg target/wasm32-unknown-unknown/wasm-release/arteon.wasm
 
-      # Donne le chemin du site (`/ARTEON` pour https://<compte>.github.io/ARTEON/, ou
-      # rien avec un domaine personnalisé). Seulement là où l'on déploie.
-      - name: Configurer Pages
-        id: pages
-        if: vars.PUBLIER_PAGES == '1' && github.event_name != 'pull_request' && github.ref_name == (github.event.repository.default_branch || 'master')
-        uses: actions/configure-pages@v6
-        # Si Pages ne peut pas être activé automatiquement, l'export continue avec le
-        # chemin `/<dépôt>` (le bon pour https://<compte>.github.io/<dépôt>/).
-        continue-on-error: true
-        with:
-          enablement: true
-
       - name: Export statique
         env:
-          BASE_PATH: ${{ steps.pages.outputs.base_path || format('/{0}', github.event.repository.name) }}
-          # L'adresse complète du site, pour les images de partage (src/main.rs, share_image).
-          SITE_URL: ${{ steps.pages.outputs.base_url || format('https://{0}.github.io/{1}', github.repository_owner, github.event.repository.name) }}
+          BASE_PATH: /ARTEON
+          SITE_URL: https://example.org/ARTEON
         run: |
           echo "BASE_PATH=$BASE_PATH SITE_URL=$SITE_URL"
           cargo run --locked --release -- export dist
           ls -R dist
-
-      # Les images de partage (Open Graph) de chaque page, en français, anglais et espagnol :
-      # l'accueil, chaque exposition et chaque œuvre (outils/partage.py, moins d'une minute).
-      # Les pages exportées y renvoient : sans elles, un lien partagé n'aurait pas d'image.
-      - name: Images de partage
-        if: vars.PUBLIER_PAGES == '1'
-        env:
-          SITE_URL: ${{ steps.pages.outputs.base_url || format('https://{0}.github.io/{1}', github.repository_owner, github.event.repository.name) }}
-        run: |
-          python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet pillow \
-            || python3 -m pip install --quiet --break-system-packages pillow
-          python3 outils/partage.py dist "$SITE_URL"
-          for l in fr en es de it pt; do
-            test -s "dist/partage/$l/arteon.jpg" || { echo "carte de partage manquante : $l"; exit 1; }
-            for toml in expositions/*.toml; do
-              test -s "dist/partage/$l/$(basename "$toml" .toml).jpg" || { echo "carte manquante : $l/$(basename "$toml" .toml)"; exit 1; }
-            done
-          done
-          du -sh dist/partage
-
-      # Les collections du monde (des dizaines de milliers d'œuvres du domaine public) : la
-      # page /monde/, ses données et ses vignettes. Le cache est celui de l'application iOS
-      # (même moisson) : seules les nouveautés se téléchargent. Sur la branche par défaut.
-      - uses: actions/cache/restore@v6
-        if: vars.PUBLIER_PAGES == '1' && github.event_name != 'pull_request' && github.ref_name == (github.event.repository.default_branch || 'master')
-        with:
-          path: target/collections-cache
-          key: collections-v1-${{ github.run_id }}
-          restore-keys: collections-v1-
-
-      # L'annuaire de tous les artistes (outils/monde/annuaire.json) : refait chaque lundi
-      # d'après Wikidata ; si Wikidata ne répond pas, celui du dépôt reste.
-      - name: L'annuaire de tous les artistes
-        if: github.event_name == 'schedule' && github.event.schedule == '17 5 * * 1'
-        continue-on-error: true
-        timeout-minutes: 50
-        run: python3 outils/annuaire.py --minutes 40
-
-      - name: Les collections du monde (site)
-        if: vars.PUBLIER_PAGES == '1' && github.event_name != 'pull_request' && github.ref_name == (github.event.repository.default_branch || 'master')
-        continue-on-error: true
-        timeout-minutes: 150
-        run: |
-          python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet pillow \
-            || python3 -m pip install --quiet --break-system-packages pillow
-          # Après une modification du site, la moisson est courte (le cache a déjà presque
-          # tout) pour une mise en ligne rapide ; la grande moisson est celle du lundi.
-          # (la grande moisson : le lundi, ou à la demande)
-          if [ "${{ github.event.schedule }}" = "17 5 * * 1" ]; then fiches=15; reserve=20; else fiches=4; reserve=4; fi
-          python3 outils/collections_monde.py --total 50000 --minutes $fiches --minutes-reserve $reserve --sans-grandes \
-            --sortie target/monde --cache target/collections-cache
-          python3 outils/monde_web.py target/monde target/collections-cache/vignettes dist
-          du -sh dist dist/monde
-
-      # Ce que la moisson a appris (fiches de Chicago et du Met, vignettes de la réserve) est
-      # gardé : la construction suivante repart de là, et les collections grandissent.
-      # Une sauvegarde par jour (et une pour la grande moisson du lundi), pas une par mise en
-      # ligne : à 1,3 Go pièce, dix mises en ligne dans la journée dépassaient les 10 Go de
-      # cache du dépôt, et GitHub effaçait alors les autres caches (celui de l'API compris).
-      - name: Le jour (pour la clé du cache)
-        id: jour
-        if: always()
-        run: echo "jour=$(date -u +%F)" >> "$GITHUB_OUTPUT"
-
-      # Ce qui ne sert pas au site (les images en grand d'anciennes moissons) ne se garde pas.
-      - name: Alléger le cache des collections
-        if: always()
-        continue-on-error: true
-        run: |
-          rm -rf target/collections-cache/grandes-*
-          du -sh target/collections-cache/* 2>/dev/null | sort -h | tail -12 || true
-
-      - uses: actions/cache/save@v6
-        if: always() && vars.PUBLIER_PAGES == '1' && github.event_name != 'pull_request' && github.ref_name == (github.event.repository.default_branch || 'master')
-        continue-on-error: true
-        with:
-          path: target/collections-cache
-          key: collections-v1-pages-${{ github.event_name }}-${{ steps.jour.outputs.jour }}
-
-      - name: Ménage des caches (collections)
-        if: always() && vars.PUBLIER_PAGES == '1' && github.event_name != 'pull_request' && github.ref_name == (github.event.repository.default_branch || 'master')
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash outils/caches.sh collections-v1-
-
-      # L'API publiée en fichiers : le catalogue complet de chaque artiste (expositions, puis
-      # tous les artistes des collections, des plus riches aux moins riches), calculé par le moteur de l'API
-      # Paquets (src/api.rs) en direct des musées, dans dist/api/. Le site et l'application
-      # la lisent d'abord : elle marche sans serveur. Les réponses de moins d'une semaine sont
-      # reprises du cache ; le reste se calcule au fil des constructions (25 minutes par fois).
-      - uses: actions/cache/restore@v6
-        if: vars.PUBLIER_PAGES == '1' && github.event_name != 'pull_request' && github.ref_name == (github.event.repository.default_branch || 'master')
-        with:
-          path: target/api-cache
-          key: api-v1-${{ github.run_id }}
-          restore-keys: api-v1-
-
-      - name: L'API statique (les œuvres de chaque artiste)
-        if: vars.PUBLIER_PAGES == '1' && github.event_name != 'pull_request' && github.ref_name == (github.event.repository.default_branch || 'master')
-        continue-on-error: true
-        timeout-minutes: 110
-        run: |
-          # 25 minutes de calcul après une modification ; 90 pour la construction du lundi.
-          # (45 minutes aux passages de toutes les trois heures : personne n'attend la mise en ligne)
-          if [ "${{ github.event.schedule }}" = "17 5 * * 1" ]; then minutes=90
-          elif [ "${{ github.event_name }}" = "push" ]; then minutes=25; else minutes=45; fi
-          python3 outils/api_noms.py dist 100000 > target/noms.txt
-          wc -l target/noms.txt
-          # Les styles, les genres, les techniques et les sujets (outils/monde/sujets.json) : un
-          # catalogue par sujet, gardé une semaine dans le même cache ; 10 minutes au plus (ils
-          # sont près de 190, à cinq par minute : la première fois, ils se remplissent en
-          # quatre constructions ; ensuite l'étape ne dure que quelques secondes).
-          ARTEON_API_CACHE=target/api-cache ./target/release/arteon sujets dist/api/sujets 10 2> target/sujets.log || true
-          tail -3 target/sujets.log
-          # La place qui reste sous la limite de GitHub Pages (1 Go), le site en trois langues compris.
-          # (la taille des fichiers, pas la place qu'ils occupent sur le disque : c'est elle qui compte)
-          reste=$(( 960 - $(du -sm --apparent-size dist | cut -f1) ))
-          [ "$reste" -gt 0 ] || reste=1
-          echo "place pour l'API : ${reste} Mo"
-          ARTEON_API_MO=$reste ARTEON_API_CACHE=target/api-cache ./target/release/arteon api dist/api target/noms.txt $minutes 4 2> target/api.log || true
-          # Ce qui a manqué pendant le calcul : le nombre de refus par service et par code.
-          sed -E 's#^api : https?://([^/]+)/.* ([^:]*)$#\1 :\2#' target/api.log | sort | uniq -c | sort -rn | head -12
-          du -sh --apparent-size dist/api dist
-
-      - uses: actions/cache/save@v6
-        if: always() && vars.PUBLIER_PAGES == '1' && github.event_name != 'pull_request' && github.ref_name == (github.event.repository.default_branch || 'master')
-        with:
-          path: target/api-cache
-          key: api-v1-${{ github.run_id }}
-
-      - name: Ménage des caches (catalogues)
-        if: always() && vars.PUBLIER_PAGES == '1' && github.event_name != 'pull_request' && github.ref_name == (github.event.repository.default_branch || 'master')
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash outils/caches.sh api-v1-
 
       - name: Vérifier l'export
         run: |
@@ -319,25 +156,3 @@ jobs:
             test "$pages" -gt 0 || { echo "aucune page d'œuvre pour $slug"; exit 1; }
             echo "✓ $slug ($pages pages d'œuvres)"
           done
-
-      - uses: actions/upload-pages-artifact@v5
-        if: vars.PUBLIER_PAGES == '1' && github.event_name != 'pull_request'
-        with:
-          path: dist
-          # Le fichier .nojekyll (src/export.rs) commence par un point.
-          include-hidden-files: true
-
-  deploy:
-    name: Déployer sur GitHub Pages
-    needs: build
-    if: vars.PUBLIER_PAGES == '1' && github.event_name != 'pull_request' && github.ref_name == (github.event.repository.default_branch || 'master')
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v5
