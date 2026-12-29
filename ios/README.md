@@ -24,7 +24,7 @@ propre serveur** : aucun service d'ARTEON n'est nécessaire.
 
 ## Ce qu'elle fait
 
-- **Musée** : l'œuvre du jour, « reprendre la visite » (les dernières œuvres vues), les
+- **Musée** : quatre tableaux au hasard qui se retournent, un fil d'œuvres qui arrivent des musées, l'œuvre du jour, « reprendre la visite » (les dernières œuvres vues), les
   expositions filtrées par style ou « en ce moment ».
 - **Exposition** : sa couverture, son bâtiment, ses salles et leurs œuvres, ses artistes ;
   la **visite en 3D**, le **diaporama** et l'**introduction lue à voix haute**.

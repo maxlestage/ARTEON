@@ -264,5 +264,8 @@ créé que lorsqu'il a un premier usage réel, dans cet ordre :
   comptent en direct dans `/collections` (69 163 artistes).
 - [x] Le site entier se republie chaque jour et dès que les listes sont refaites, avec les expositions de la semaine ;
   une page ouverte passe d'elle-même à la nouvelle version (`public/direct/version.js`).
+- [x] L'application au niveau du site (29 décembre 2026) : le même accueil vivant (`ios/ARTEON.swiftpm/Alive.swift`), et
+  les listes lues plusieurs à la fois, chaque œuvre six fois plus vite. Mesuré sous Linux, réseau simulé : 521 734
+  œuvres en 16 s au lieu de 137 ; relues à l'ouverture en 2 s au lieu de 7. À voir sur un vrai iPhone.
 
 Ensuite : Studio, chronologie du monde, communauté, éducation et conservation.
