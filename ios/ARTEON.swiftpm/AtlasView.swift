@@ -5,14 +5,14 @@ import SwiftUI
 /// ville montre ses musées ; de là, leurs œuvres.
 struct AtlasView: View {
     @Environment(CatalogueStore.self) private var store
-    @State private var camera = MapCameraPosition.region(Self.world)
+    @State private var camera = MapCameraPosition.region(Self.europe)
     /// La ville choisie ; `-ville "Paris, France"` au lancement l'ouvre (pour les captures d'écran de la CI).
     @State private var selected = UserDefaults.standard.string(forKey: "ville")
 
-    /// L'Europe et l'Atlantique d'abord : la plupart des musées y sont.
-    private static let world = MKCoordinateRegion(
-        center: CLLocationCoordinate2D(latitude: 38, longitude: -20),
-        span: MKCoordinateSpan(latitudeDelta: 90, longitudeDelta: 140)
+    /// L'Europe d'abord : la plupart des musées y sont, trop près les uns des autres sur une carte du monde.
+    private static let europe = MKCoordinateRegion(
+        center: CLLocationCoordinate2D(latitude: 49, longitude: 8),
+        span: MKCoordinateSpan(latitudeDelta: 30, longitudeDelta: 30)
     )
 
     private static func point(_ city: AtlasCity) -> CLLocationCoordinate2D {
@@ -61,7 +61,7 @@ struct AtlasView: View {
 
     /// Un disque d'autant plus grand que la ville a d'œuvres.
     private func dot(_ city: AtlasCity) -> some View {
-        let size = 14 + 7 * log10(Double(max(city.count, 1)))
+        let size = 10 + 5 * log10(Double(max(city.count, 1)))
         return Button {
             withAnimation(.snappy) { selected = selected == city.id ? nil : city.id }
         } label: {
